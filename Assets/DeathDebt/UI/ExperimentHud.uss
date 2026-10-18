@@ -1,0 +1,129 @@
+/* Low-distraction HUD (GDD v1.1 §8): high contrast, never painfully bright, no flashing. */
+
+.hud-root {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+}
+
+.crosshair {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 4px; height: 4px;
+    margin-left: -2px; margin-top: -2px;
+    border-radius: 2px;
+    background-color: rgba(230, 230, 230, 0.75);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0.5);
+}
+
+.first-run-prompt {
+    position: absolute;
+    left: 0; right: 0; bottom: 72px;
+    -unity-text-align: middle-center;
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: rgba(225, 225, 225, 0.85);
+    opacity: 1;
+    transition-property: opacity;
+    transition-duration: 1.5s;
+    transition-timing-function: ease-in-out;
+}
+
+.first-run-prompt.hud-hidden {
+    opacity: 0;
+}
+
+.pause-overlay {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(10, 10, 12, 0.6);
+}
+
+.pause-panel {
+    width: 620px;
+    padding: 28px 32px;
+    background-color: rgb(34, 34, 38);
+    border-width: 1px;
+    border-color: rgb(80, 80, 88);
+    border-radius: 6px;
+}
+
+.pause-title {
+    font-size: 30px;
+    -unity-font-style: bold;
+    color: rgb(235, 235, 235);
+    margin-bottom: 8px;
+}
+
+.pause-section {
+    font-size: 16px;
+    color: rgb(170, 170, 178);
+    margin-bottom: 12px;
+}
+
+.setting-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.setting-label {
+    width: 170px;
+    font-size: 16px;
+    color: rgb(220, 220, 220);
+}
+
+.setting-slider {
+    flex-grow: 1;
+}
+
+.setting-value {
+    width: 64px;
+    font-size: 16px;
+    -unity-text-align: middle-right;
+    color: rgb(220, 220, 220);
+}
+
+.setting-toggle {
+    margin: 6px 0;
+}
+
+.setting-toggle Label {
+    font-size: 16px;
+    color: rgb(220, 220, 220);
+    min-width: 330px;
+}
+
+.pause-note {
+    font-size: 13px;
+    color: rgb(150, 150, 158);
+    white-space: normal;
+    margin: 6px 0 16px 0;
+}
+
+.pause-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+.pause-button {
+    font-size: 16px;
+    padding: 8px 18px;
+    margin-left: 10px;
+    color: rgb(235, 235, 235);
+    background-color: rgb(60, 60, 68);
+    border-color: rgb(95, 95, 105);
+}
+
+.pause-button:hover {
+    background-color: rgb(75, 75, 85);
+}
+
+.pause-button.secondary {
+    margin-left: 0;
+    margin-top: 8px;
+    align-self: flex-start;
+}

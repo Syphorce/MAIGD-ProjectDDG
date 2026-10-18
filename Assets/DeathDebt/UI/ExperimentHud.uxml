@@ -1,0 +1,39 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ExperimentHud.uss" />
+    <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
+        <ui:VisualElement name="crosshair" class="crosshair" picking-mode="Ignore" />
+        <ui:Label name="first-run-prompt" class="first-run-prompt" text="WASD MOVE · MOUSE LOOK · SPACE JUMP · M MAP" picking-mode="Ignore" />
+
+        <ui:VisualElement name="pause-overlay" class="pause-overlay">
+            <ui:VisualElement class="pause-panel">
+                <ui:Label text="PAUSED" class="pause-title" />
+                <ui:Label text="Comfort settings" class="pause-section" />
+
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Field of view" class="setting-label" />
+                    <ui:Slider name="fov-slider" low-value="60" high-value="85" class="setting-slider" />
+                    <ui:Label name="fov-value" text="70°" class="setting-value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Mouse sensitivity" class="setting-label" />
+                    <ui:Slider name="sensitivity-slider" low-value="0.02" high-value="0.5" class="setting-slider" />
+                    <ui:Label name="sensitivity-value" text="0.10" class="setting-value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Map scale" class="setting-label" />
+                    <ui:Slider name="minimap-slider" low-value="0.5" high-value="2" class="setting-slider" />
+                    <ui:Label name="minimap-value" text="1.00×" class="setting-value" />
+                </ui:VisualElement>
+                <ui:Toggle name="invert-toggle" label="Invert look Y" class="setting-toggle" />
+                <ui:Toggle name="smoothing-toggle" label="Look smoothing (off = recommended)" class="setting-toggle" />
+                <ui:Button name="preset-button" text="Apply comfortable camera preset" class="pause-button secondary" />
+                <ui:Label text="Camera bob, roll, shake, FOV kicks and screen effects are always off." class="pause-note" />
+
+                <ui:VisualElement class="pause-actions">
+                    <ui:Button name="resume-button" text="Resume (Esc)" class="pause-button" />
+                    <ui:Button name="restart-button" text="Restart (R)" class="pause-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

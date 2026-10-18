@@ -1,0 +1,124 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
+
+namespace DeathDebt.Editor
+{
+    /// <summary>
+    /// Creates the first-person player and the experiment systems in the active scene, wired together.
+    /// Re-running replaces both. Requires the arena (for its PlayerSpawn).
+    /// </summary>
+    public static class PlayerRigBuilder
+    {
+        public const string PlayerName = "Player";
+        public const string SystemsName = "ExperimentSystems";
+        const string ComfortPath = "Assets/DeathDebt/Settings/ComfortDefaults.asset";
+        const string InputPath = "Assets/DeathDebt/Input/DeathDebtControls.inputactions";
+        const string HudUxmlPath = "Assets/DeathDebt/UI/ExperimentHud.uxml";
+        const string ThemePath = "Assets/DeathDebt/UI/DeathDebtTheme.tss";
+        const string PanelSettingsPath = "Assets/DeathDebt/UI/HudPanelSettings.asset";
+
+        [MenuItem("Death Debt/Create Player Rig In Active Scene")]
+        static void BuildMenu() => Build();
+
+        public static GameObject Build()
+        {
+            var tuning = AssetDatabase.LoadAssetAtPath<ExperimentTuning>(ArenaBuilder.TuningPath);
+            var comfortDefaults = AssetDatabase.LoadAssetAtPath<ComfortDefaults>(ComfortPath);
+            var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
+            var spawn = GameObject.Find($"{ArenaBuilder.RootName}/PlayerSpawn");
+            if (tuning == null || comfortDefaults == null || actions == null || spawn == null)
+            {
+                Debug.LogError("[PlayerRigBuilder] Missing tuning, comfort defaults, input actions or Arena/PlayerSpawn.");
+                return null;
+            }
+
+            foreach (var name in new[] { PlayerName, SystemsName })
+            {
+                var old = GameObject.Find(name);
+                if (old != null) Undo.DestroyObjectImmediate(old);
+            }
+            // Any leftover cameras (e.g. a scene default) would fight the player camera.
+            foreach (var stray in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+                Undo.DestroyObjectImmediate(stray.gameObject);
+
+            var systems = new GameObject(SystemsName);
+            Undo.RegisterCreatedObjectUndo(systems, "Create Player Rig");
+            var comfort = systems.AddComponent<ComfortSettingsService>();
+            comfort.defaults = comfortDefaults;
+            var input = systems.AddComponent<InputRouter>();
+            input.actionsAsset = actions;
+
+            var player = new GameObject(PlayerName);
+            Undo.RegisterCreatedObjectUndo(player, "Create Player Rig");
+            player.transform.SetPositionAndRotation(spawn.transform.position, Quaternion.Euler(0f, spawn.transform.eulerAngles.y, 0f));
+            FirstPersonPlayerMotor.ConfigureController(player.AddComponent<CharacterController>(), tuning);
+            var motor = player.AddComponent<FirstPersonPlayerMotor>();
+
+            var camGo = new GameObject("PlayerCamera");
+            camGo.transform.SetParent(player.transform, false);
+            camGo.tag = "MainCamera";
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            cam.farClipPlane = 100f;
+            camGo.AddComponent<AudioListener>();
+            camGo.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = false;
+            var rig = camGo.AddComponent<CameraComfortController>();
+            rig.tuning = tuning;
+            rig.comfort = comfort;
+            camGo.transform.localPosition = new Vector3(0f, tuning.eyeHeight, 0f);
+            cam.fieldOfView = comfortDefaults.fieldOfView;
+
+            motor.tuning = tuning;
+            motor.input = input;
+            motor.comfort = comfort;
+            motor.cameraRig = rig;
+
+            var restart = systems.AddComponent<RestartController>();
+            restart.input = input;
+            restart.player = motor;
+            restart.spawnPoint = spawn.transform;
+
+            var pause = systems.AddComponent<PauseController>();
+            pause.input = input;
+            pause.player = motor;
+            pause.restart = restart;
+
+            BuildHud(systems, pause, comfort);
+            systems.AddComponent<FrameTimeProbe>();
+
+            EditorSceneManager.MarkSceneDirty(player.scene);
+            return player;
+        }
+
+        static void BuildHud(GameObject systems, PauseController pause, ComfortSettingsService comfort)
+        {
+            var hud = new GameObject("HUD");
+            hud.transform.SetParent(systems.transform, false);
+            var doc = hud.AddComponent<UIDocument>();
+            doc.panelSettings = GetOrCreatePanelSettings();
+            doc.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(HudUxmlPath);
+            var view = hud.AddComponent<ExperimentHudView>();
+            view.pause = pause;
+            view.comfort = comfort;
+        }
+
+        static PanelSettings GetOrCreatePanelSettings()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+            if (existing != null) return existing;
+            var settings = ScriptableObject.CreateInstance<PanelSettings>();
+            settings.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
+            settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            settings.referenceResolution = new Vector2Int(1920, 1080);
+            settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            settings.match = 0.5f;
+            AssetDatabase.CreateAsset(settings, PanelSettingsPath);
+            return settings;
+        }
+    }
+}
