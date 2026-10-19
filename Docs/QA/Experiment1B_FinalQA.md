@@ -39,7 +39,7 @@ PASS = direct evidence below. DEVIATION = differs from the GDD by creator approv
 | U19 | PASS | `MapTests.U19_HideShowWithM…`: triangle kept; hazards keep flying and ageing while the map is hidden |
 | U20 | PASS | `MapTests.U20_Retry_TurnsTriangleBackIntoDot`; `RunLoopTests.U13_…` (cards reset, comfort kept) |
 | U21 | PASS | `ComfortQATests.U21_SixtySeconds…`: 60 s of Waves 3–4 with 23 real hits and up to 7 live hazards. Cube/Half-Moon rotation 0.0000°; Cone turn ≤ 120.0°/s; hit tint ≤ 0.139 opacity; 0 frames with a hazard visible while the camera was inside it; camera never moved relative to the player |
-| U22 | PASS (Editor) / **build session pending** | `RunLoopTests.U22_FiveFullRetries_LeaveNothingBehind`, `HazardSpawnTests.Restart_ClearsAll_FiveTimes…`. Frame pacing: creator Editor session locked at **60.0 FPS** (36 s, p99 20.6 ms, 0 spikes > 25 ms). Uncapped Editor sessions ran at 170–212 FPS, p99 < 8 ms. A ≥ 60 s session in the standalone build is still to be logged (§6) |
+| U22 | PASS (Editor) | Leaks: `RunLoopTests.U22_FiveFullRetries_LeaveNothingBehind`, `HazardSpawnTests.Restart_ClearsAll_FiveTimes…`. Frame pacing, final creator playtest (VSync on): **~79 s locked at 60.0 FPS**, avg 16.67 ms, p95 20.28, p99 22.45, max 30.9 ms; 21 of 4728 frames (0.4 %) over 25 ms. Earlier: 36 s at 60.0 FPS with 0 spikes; uncapped sessions 170–212 FPS, p99 < 8 ms. **Standalone build pacing not measured** (no player log recorded) |
 | U23 | PASS (informal) | Human sessions, §3. No symptoms reported since DV-01/DV-02 |
 | U24 | PASS | This report plus per-gate logs (`<logs>/2026-10-1*_Gate*.md`), test summaries and captures |
 
@@ -92,7 +92,10 @@ These results are preliminary evidence, not proof of general comfort (§10.1).
 - **GDD-compliance fix found in QA:** a hazard passing through the player (during immunity) used to black out the screen through its inward-facing outline. Hazards now hide while the camera is inside them (Gate D; tests `PassThroughCamera_…`, U21).
 
 ## 6. Known issues and limitations
-1. **U22 in a standalone build:** to measure frame pacing outside the Editor, run the release build for ≥ 60 s through Waves 3–4 and close the window. The summary is written to the player log (`[FrameTimeProbe] …`).
+1. **Frame pacing outside the Editor not yet measured:**
+   - Editor pacing at 60 FPS is verified (U22).
+   - To measure the standalone player, run the release build for ≥ 60 s through Waves 3–4 and close the window. The summary goes to `%USERPROFILE%\AppData\LocalLow\DefaultCompany\ProjectDDG\Player.log` (`[FrameTimeProbe] …`).
+   - The 21 frames over 25 ms in the Editor session (max 30.9 ms, about one missed VSync interval) were too few to analyze. The creator reported no visible stutter.
 2. **Input System errors (once, not reproduced):** "Map index out of range" on `/Mouse/position`, after an agent recompiled scripts during Play Mode.
    - The game's own actions don't bind that control. Unity's default **project-wide actions** (`Assets/InputSystem_Actions.inputactions`, registered in `EditorBuildSettings`; UI map `Point` → `<Mouse>/position`) do. Their state most likely went stale during the mid-play recompile.
    - A guard test (`ComfortQATests.InputStability_…`) and every session since are clean.
