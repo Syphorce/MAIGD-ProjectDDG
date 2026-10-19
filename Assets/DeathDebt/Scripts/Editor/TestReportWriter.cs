@@ -88,6 +88,10 @@ namespace DeathDebt.Editor
                     string status = r.TestStatus == TestStatus.Passed ? "PASS" : r.TestStatus.ToString().ToUpperInvariant();
                     sb.AppendLine($"{status} {r.FullName} ({r.Duration:F2}s)");
                     if (!string.IsNullOrEmpty(r.Message)) sb.AppendLine("    " + r.Message.Trim().Replace("\n", "\n    "));
+                    // Only measurements tests report on purpose (TestContext.WriteLine("METRIC ...")), not general log noise.
+                    if (!string.IsNullOrEmpty(r.Output))
+                        foreach (var line in r.Output.Split('\n'))
+                            if (line.StartsWith("METRIC ")) sb.AppendLine("    > " + line.Trim());
                     return;
                 }
                 foreach (var child in r.Children) Append(child, sb);

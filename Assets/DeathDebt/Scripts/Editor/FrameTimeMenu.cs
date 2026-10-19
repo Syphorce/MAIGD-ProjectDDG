@@ -42,7 +42,10 @@ namespace DeathDebt.Editor
 
         static string BuildSummary(FrameTimeProbe probe)
         {
-            return $"[FrameTimeProbe] {probe.Summarize()} | {SystemInfo.graphicsDeviceName}, {Screen.width}x{Screen.height} @ {Screen.currentResolution.refreshRateRatio.value:F0} Hz, vSyncCount={QualitySettings.vSyncCount}";
+            // Screen.* inside Editor callbacks reports the calling Editor view, not the Game view; use the camera.
+            var cam = Camera.main;
+            string size = cam != null ? $"{cam.pixelWidth}x{cam.pixelHeight}" : $"{Screen.width}x{Screen.height}";
+            return $"[FrameTimeProbe] {probe.Summarize()} | {SystemInfo.graphicsDeviceName}, game view {size} @ {Screen.currentResolution.refreshRateRatio.value:F0} Hz, vSyncCount={QualitySettings.vSyncCount}";
         }
 
         static void AppendSummary(string line)

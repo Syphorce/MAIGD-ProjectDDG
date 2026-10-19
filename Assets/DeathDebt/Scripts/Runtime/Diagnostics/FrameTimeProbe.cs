@@ -22,6 +22,16 @@ namespace DeathDebt
 
         public int SampleCount => count;
 
+        // Standalone players have no Editor hook: write the session summary to the player log on quit.
+        void OnApplicationQuit()
+        {
+            if (Application.isEditor) return;
+            var cam = Camera.main;
+            string size = cam != null ? $"{cam.pixelWidth}x{cam.pixelHeight}" : $"{Screen.width}x{Screen.height}";
+            Debug.Log($"[FrameTimeProbe] {Summarize()} | {SystemInfo.graphicsDeviceName}, {size} @ {Screen.currentResolution.refreshRateRatio.value:F0} Hz, " +
+                      $"vSyncCount={QualitySettings.vSyncCount}, debugBuild={Debug.isDebugBuild}");
+        }
+
         public void ResetSamples() { count = 0; next = 0; }
 
         void Update()

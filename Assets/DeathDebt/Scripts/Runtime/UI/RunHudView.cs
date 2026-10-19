@@ -68,7 +68,7 @@ namespace DeathDebt
         void OnStateChanged(RunState state)
         {
             Show(readyPrompt, state == RunState.Ready);
-            Show(wavePanel, state == RunState.Wave || state == RunState.Cards);
+            Show(wavePanel, state == RunState.Wave); // the card menu names the cleared wave itself
             Show(defeatOverlay, state == RunState.Defeat);
             Show(victoryOverlay, state == RunState.Victory);
 

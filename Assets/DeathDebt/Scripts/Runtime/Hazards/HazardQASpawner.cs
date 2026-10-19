@@ -30,6 +30,7 @@ namespace DeathDebt
         void Awake()
         {
             if (!Debug.isDebugBuild) enabled = false;
+            if (!Application.isEditor) Debug.Log($"[HazardQASpawner] QA keys {(enabled ? "ENABLED (development build)" : "disabled (release build)")}");
         }
 
         void Update()
