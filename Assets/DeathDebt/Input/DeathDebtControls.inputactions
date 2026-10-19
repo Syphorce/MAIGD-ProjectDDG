@@ -67,29 +67,9 @@
                     "priority": 0
                 },
                 {
-                    "name": "Card1",
+                    "name": "Begin",
                     "type": "Button",
-                    "id": "040f1d94-b0be-4726-8bac-f27855a11b1c",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false,
-                    "priority": 0
-                },
-                {
-                    "name": "Card2",
-                    "type": "Button",
-                    "id": "063de0d2-8abd-4e55-8338-a61d28ac9de8",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false,
-                    "priority": 0
-                },
-                {
-                    "name": "Card3",
-                    "type": "Button",
-                    "id": "9a3d0cbf-3cb5-4ee2-a192-106a4299fb57",
+                    "id": "5b1f0a3e-9c2d-4e71-8a46-2f7d1c0b9e31",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -264,34 +244,34 @@
                 },
                 {
                     "name": "",
-                    "id": "113a12c5-ddda-4e65-b3c4-0d0ca8e1429d",
-                    "path": "<Keyboard>/1",
+                    "id": "6c2e8f41-0d3a-4b5c-9e72-81a4f3b6d0c2",
+                    "path": "<Mouse>/leftButton",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Card1",
+                    "action": "Begin",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
                     "name": "",
-                    "id": "a1ea7030-d164-41ad-a055-43ab1a24100e",
-                    "path": "<Keyboard>/2",
+                    "id": "7d3f9052-1e4b-4c6d-8f83-92b5a4c7e1d3",
+                    "path": "<Keyboard>/space",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Card2",
+                    "action": "Begin",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
                     "name": "",
-                    "id": "0afd5afe-bb23-4142-822e-e4baa2e2a50c",
-                    "path": "<Keyboard>/3",
+                    "id": "8e40a163-2f5c-4d7e-9094-a3c6b5d8f2e4",
+                    "path": "<Gamepad>/buttonSouth",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Card3",
+                    "action": "Begin",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -331,6 +311,36 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "Card1",
+                    "type": "Button",
+                    "id": "040f1d94-b0be-4726-8bac-f27855a11b1c",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Card2",
+                    "type": "Button",
+                    "id": "063de0d2-8abd-4e55-8338-a61d28ac9de8",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Card3",
+                    "type": "Button",
+                    "id": "9a3d0cbf-3cb5-4ee2-a192-106a4299fb57",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -364,6 +374,39 @@
                     "processors": "",
                     "groups": "",
                     "action": "Restart",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "113a12c5-ddda-4e65-b3c4-0d0ca8e1429d",
+                    "path": "<Keyboard>/1",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Card1",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "a1ea7030-d164-41ad-a055-43ab1a24100e",
+                    "path": "<Keyboard>/2",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Card2",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0afd5afe-bb23-4142-822e-e4baa2e2a50c",
+                    "path": "<Keyboard>/3",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Card3",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

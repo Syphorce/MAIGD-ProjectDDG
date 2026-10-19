@@ -23,6 +23,8 @@ namespace DeathDebt
         Action<HazardWarning> released;
 
         public HazardDefinition Definition { get; private set; }
+        /// <summary>Wall bearing of the entry (degrees clockwise from north), used to keep pending entries apart.</summary>
+        public float EntryBearing { get; set; }
         public bool IsActive { get; private set; }
         public float Elapsed => elapsed;
 

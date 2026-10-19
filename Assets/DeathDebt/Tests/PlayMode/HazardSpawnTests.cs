@@ -241,5 +241,45 @@ namespace DeathDebt.Tests
             Assert.Less(t, qa.cube.lifetime, "Should end at the wall before its lifetime");
             Assert.Greater(cube.transform.position.z, 12f, "Ended near the far wall");
         }
+
+        [UnityTest]
+        public IEnumerator PassThroughCamera_HidesHazard_NoFullScreenBlackout()
+        {
+            yield return LoadArena(); // player invulnerable: hazards pass through, as during immunity
+            foreach (var def in Definitions)
+            {
+                var e = eye.transform.position;
+                // Fly sideways through the eye, starting 1.5 m to the left.
+                var h = registry.Launch(def, def.Launch(e - eye.transform.right * 1.5f, eye.transform.right, player.transform.position), player.transform, 13f);
+                yield return null;
+                Assert.IsFalse(h.IsHiddenFromViewer, $"{def.displayName}: visible while approaching");
+                bool wasHidden = false;
+                float t = 0f;
+                while (t < 1.5f && h.IsActive)
+                {
+                    float d = Vector3.Distance(h.transform.position, eye.transform.position);
+                    if (d < 0.05f) Assert.IsTrue(h.IsHiddenFromViewer, $"{def.displayName}: camera inside a visible hazard");
+                    if (d > 1.2f && wasHidden) Assert.IsFalse(h.IsHiddenFromViewer, $"{def.displayName}: still hidden after passing");
+                    wasHidden |= h.IsHiddenFromViewer;
+                    t += Time.deltaTime;
+                    yield return null;
+                }
+                Assert.IsTrue(wasHidden, $"{def.displayName}: never hidden while passing through the camera");
+                registry.ClearAll();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator HazardAtCamera_IsHidden_EvenWhilePaused()
+        {
+            yield return LoadArena();
+            var e = eye.transform.position;
+            var h = registry.Launch(qa.cube, qa.cube.Launch(e + eye.transform.forward * 0.05f, eye.transform.right, player.transform.position), player.transform, 13f);
+            pause.SetPaused(true);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(h.IsHiddenFromViewer, "Paused with the camera inside a hazard must not show a black screen");
+            pause.SetPaused(false);
+        }
     }
 }

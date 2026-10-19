@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b58e721887df2f45a80b77918f3aabf, type: 3}
+  m_Name: WaveSchedule
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.WaveSchedule
+  waves:
+  - label: The Sweep
+    activeSeconds: 20
+    maxActive: 3
+    spawnInterval: 2
+    firstSpawnDelay: 1
+    families:
+    - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+      weight: 1
+      maxActive: 0
+  - label: The Lock
+    activeSeconds: 20
+    maxActive: 5
+    spawnInterval: 1.5
+    firstSpawnDelay: 1
+    families:
+    - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+      weight: 60
+      maxActive: 0
+    - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+      weight: 40
+      maxActive: 0
+  - label: The Hunt
+    activeSeconds: 20
+    maxActive: 6
+    spawnInterval: 1.2
+    firstSpawnDelay: 1
+    families:
+    - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+      weight: 40
+      maxActive: 0
+    - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+      weight: 30
+      maxActive: 0
+    - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+      weight: 30
+      maxActive: 2
+  - label: The Gauntlet
+    activeSeconds: 25
+    maxActive: 8
+    spawnInterval: 0.9
+    firstSpawnDelay: 1
+    families:
+    - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+      weight: 35
+      maxActive: 0
+    - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+      weight: 35
+      maxActive: 0
+    - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+      weight: 30
+      maxActive: 3
+  entrySeparationDegrees: 30

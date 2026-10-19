@@ -96,18 +96,16 @@ namespace DeathDebt.Editor
             health.restart = restart;
             qa.health = health;
 
-            var defeat = systems.AddComponent<DefeatController>();
-            defeat.health = health;
-            defeat.registry = registry;
-            defeat.spawner = spawner;
-            defeat.restart = restart;
-            defeat.input = input;
-            defeat.player = motor;
+            var (run, cards) = BuildRunSystems(systems, registry, spawner, health, restart, input, motor, pause);
+            qa.run = run;
 
             var hud = BuildHud(systems, pause, comfort);
+            var runHud = hud.AddComponent<RunHudView>();
+            runHud.run = run;
+            runHud.cards = cards;
             var combat = hud.AddComponent<CombatHudView>();
             combat.health = health;
-            combat.defeat = defeat;
+            combat.run = run;
             combat.registry = registry;
             combat.comfort = comfort;
             combat.eye = rig;
@@ -125,6 +123,7 @@ namespace DeathDebt.Editor
             hazards.transform.SetParent(systems.transform, false);
             var registry = hazards.AddComponent<HazardRegistry>();
             registry.restart = restart;
+            registry.viewer = rig.transform;
 
             var spawner = hazards.AddComponent<HazardSpawner>();
             spawner.tuning = tuning;
@@ -141,6 +140,44 @@ namespace DeathDebt.Editor
             qa.halfMoon = AssetDatabase.LoadAssetAtPath<HazardDefinition>($"{dir}/HalfMoonHazard.asset");
             qa.cone = AssetDatabase.LoadAssetAtPath<HazardDefinition>($"{dir}/ConeHazard.asset");
             return (registry, spawner, qa);
+        }
+
+        static (RunStateMachine, CardSelectionController) BuildRunSystems(GameObject systems, HazardRegistry registry,
+            HazardSpawner spawner, PlayerHealthAndShield health, RestartController restart, InputRouter input,
+            FirstPersonPlayerMotor motor, PauseController pause)
+        {
+            var runGo = new GameObject("Run");
+            runGo.transform.SetParent(systems.transform, false);
+
+            var mapUpgrades = runGo.AddComponent<MapUpgradeState>();
+            mapUpgrades.restart = restart;
+
+            var cards = runGo.AddComponent<CardSelectionController>();
+            cards.pool = RunContentBuilder.EnsureCards();
+            cards.input = input;
+            cards.pause = pause;
+            cards.restart = restart;
+            cards.player = motor;
+            cards.spawner = spawner;
+            cards.health = health;
+            cards.mapUpgrades = mapUpgrades;
+
+            var scheduler = runGo.AddComponent<WaveScheduler>();
+            scheduler.spawner = spawner;
+            scheduler.registry = registry;
+
+            var run = runGo.AddComponent<RunStateMachine>();
+            run.schedule = RunContentBuilder.EnsureSchedule();
+            run.scheduler = scheduler;
+            run.spawner = spawner;
+            run.registry = registry;
+            run.health = health;
+            run.restart = restart;
+            run.input = input;
+            run.player = motor;
+            run.pause = pause;
+            run.cards = cards;
+            return (run, cards);
         }
 
         static GameObject BuildHud(GameObject systems, PauseController pause, ComfortSettingsService comfort)

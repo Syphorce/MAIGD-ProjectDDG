@@ -26,8 +26,12 @@ namespace DeathDebt
         public InputAction Pause { get; private set; }
         public InputAction ToggleMap { get; private set; }
         public InputAction Restart { get; private set; }
+        /// <summary>READY → Wave 1 (click, Space or gamepad South).</summary>
+        public InputAction Begin { get; private set; }
         public InputAction MenuResume { get; private set; }
         public InputAction MenuRestart { get; private set; }
+        /// <summary>Card choice keys 1/2/3 (Menu map; cards are chosen with the pointer free).</summary>
+        public InputAction[] MenuCards { get; private set; }
 
         void Awake()
         {
@@ -41,8 +45,10 @@ namespace DeathDebt
             Pause = gameplay.FindAction("Pause", true);
             ToggleMap = gameplay.FindAction("ToggleMap", true);
             Restart = gameplay.FindAction("Restart", true);
+            Begin = gameplay.FindAction("Begin", true);
             MenuResume = menu.FindAction("Resume", true);
             MenuRestart = menu.FindAction("Restart", true);
+            MenuCards = new[] { menu.FindAction("Card1", true), menu.FindAction("Card2", true), menu.FindAction("Card3", true) };
         }
 
         void OnEnable() => SetMode(Mode.Gameplay);

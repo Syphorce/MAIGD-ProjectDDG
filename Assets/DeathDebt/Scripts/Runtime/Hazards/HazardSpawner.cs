@@ -35,6 +35,8 @@ namespace DeathDebt
         [Min(0f)] public float cubeAimRadius = 6f;
         [Min(0.02f)] public float activationRetrySeconds = 0.2f;
         [Min(1)] public int pickAttempts = 24;
+        [Tooltip("Pending warnings stay this many degrees apart (set from the wave schedule while a run is active).")]
+        [Range(0f, 90f)] public float entrySeparationDegrees = 30f;
 
         [Header("Upgrades (Gate D)")]
         [Tooltip("Early Warning card bonus added to future warnings.")]
@@ -43,6 +45,7 @@ namespace DeathDebt
         public bool spawningEnabled = true;
 
         System.Random rng = new System.Random();
+        readonly System.Collections.Generic.List<float> pendingBearings = new System.Collections.Generic.List<float>();
 
         public void SetSeed(int seed) => rng = new System.Random(seed);
 
@@ -52,8 +55,11 @@ namespace DeathDebt
         public bool RequestSpawn(HazardDefinition def)
         {
             if (!spawningEnabled || def == null) return false;
+            pendingBearings.Clear();
+            foreach (var w in registry.ActiveWarnings) pendingBearings.Add(w.EntryBearing);
             if (!HazardEntryPicker.TryPick(rng, EntryRadius, player.transform.position, minPlayerDistance,
-                                           markerAvoidDegrees, pickAttempts, out float bearing, out Vector3 entry))
+                                           markerAvoidDegrees, pickAttempts, pendingBearings, entrySeparationDegrees,
+                                           out float bearing, out Vector3 entry))
                 return false;
 
             var outward = HazardEntryPicker.DirectionFromBearing(bearing);
@@ -68,6 +74,7 @@ namespace DeathDebt
 
             var platePos = outward * (tuning.arenaRadius - plateInset) + Vector3.up * tuning.eyeHeight;
             var warning = registry.TakeWarning(def);
+            warning.EntryBearing = bearing;
             warning.Begin(def, platePos, Quaternion.LookRotation(-outward, Vector3.up), def.warningTime + warningBonusSeconds,
                           cubeHeading, () => TryActivate(def, warning, entry, cubeHeading), registry.ReleaseWarning);
             return true;

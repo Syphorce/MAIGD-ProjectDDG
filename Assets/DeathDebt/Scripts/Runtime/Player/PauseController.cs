@@ -14,13 +14,17 @@ namespace DeathDebt
         public RestartController restart;
 
         public bool IsPaused { get; private set; }
+        /// <summary>Set by the run while a card menu is open: Escape (Menu map) then opens the pause/comfort menu on top.</summary>
+        public bool AllowPauseFromMenu { get; set; }
+        /// <summary>Closing raises this with false after restoring gameplay defaults; owners of other menus re-apply theirs.</summary>
         public event Action<bool> PausedChanged;
 
         void Update()
         {
             if (!IsPaused)
             {
-                if (input.Pause.WasPressedThisFrame()) SetPaused(true);
+                if (input.Pause.WasPressedThisFrame() || (AllowPauseFromMenu && input.MenuResume.WasPressedThisFrame()))
+                    SetPaused(true);
             }
             else if (input.MenuResume.WasPressedThisFrame()) SetPaused(false);
             else if (input.MenuRestart.WasPressedThisFrame()) RestartFromMenu();

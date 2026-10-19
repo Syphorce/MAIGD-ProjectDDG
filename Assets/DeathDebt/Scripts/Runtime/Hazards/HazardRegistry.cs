@@ -11,6 +11,8 @@ namespace DeathDebt
     public class HazardRegistry : MonoBehaviour
     {
         public RestartController restart;
+        [Tooltip("The player camera: hazards hide while it is inside them (no full-screen blackout).")]
+        public Transform viewer;
 
         readonly Dictionary<HazardDefinition, Stack<Hazard>> hazardPools = new Dictionary<HazardDefinition, Stack<Hazard>>();
         readonly Dictionary<HazardDefinition, Stack<HazardWarning>> warningPools = new Dictionary<HazardDefinition, Stack<HazardWarning>>();
@@ -29,6 +31,9 @@ namespace DeathDebt
 
         void OnEnable() { if (restart != null) restart.Restarted += ClearAll; }
         void OnDisable() { if (restart != null) restart.Restarted -= ClearAll; }
+
+        /// <summary>Live hazards plus pending warnings, all families (wave caps count both).</summary>
+        public int CountLive() => activeHazards.Count + activeWarnings.Count;
 
         public int CountLiveOf(HazardDefinition def)
         {
@@ -55,7 +60,7 @@ namespace DeathDebt
         {
             var h = Take(hazardPools, def, def.hazardPrefab);
             activeHazards.Add(h);
-            h.Launch(flight, playerTarget, arenaRadius, OnHit, OnFinished);
+            h.Launch(flight, playerTarget, arenaRadius, OnHit, OnFinished, viewer);
             HazardLaunched?.Invoke(h);
             return h;
         }

@@ -5,20 +5,48 @@
         <ui:Label name="first-run-prompt" class="first-run-prompt" text="WASD MOVE · MOUSE LOOK · SPACE JUMP · M MAP" picking-mode="Ignore" />
         <ui:VisualElement name="hit-edge" class="hit-edge" picking-mode="Ignore" />
         <ui:VisualElement name="threat-layer" class="threat-layer" picking-mode="Ignore" />
-        <ui:VisualElement name="health-panel" class="health-panel" picking-mode="Ignore">
-            <ui:VisualElement name="hearts-row" class="icon-row" picking-mode="Ignore" />
-            <ui:Label name="hearts-count" class="hearts-count" text="3/3" picking-mode="Ignore" />
-            <ui:VisualElement name="shield-row" class="icon-row shield-row" picking-mode="Ignore" />
+        <ui:VisualElement name="top-left" class="top-left" picking-mode="Ignore">
+            <ui:VisualElement name="health-panel" class="health-panel" picking-mode="Ignore">
+                <ui:VisualElement name="hearts-row" class="icon-row" picking-mode="Ignore" />
+                <ui:Label name="hearts-count" class="hearts-count" text="3/3" picking-mode="Ignore" />
+                <ui:VisualElement name="shield-row" class="icon-row shield-row" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="upgrade-row" class="upgrade-row" picking-mode="Ignore" />
         </ui:VisualElement>
+        <ui:VisualElement name="wave-panel" class="wave-panel" picking-mode="Ignore">
+            <ui:Label name="wave-label" class="wave-label" text="WAVE 1 · THE SWEEP" picking-mode="Ignore" />
+            <ui:Label name="wave-time" class="wave-time" text="20.0" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label name="ready-prompt" class="ready-prompt" text="CLICK OR PRESS SPACE TO BEGIN WAVE 1" picking-mode="Ignore" />
         <ui:Label name="qa-status" class="qa-status" picking-mode="Ignore" />
+
+        <ui:VisualElement name="card-overlay" class="pause-overlay">
+            <ui:VisualElement class="card-panel">
+                <ui:Label name="card-title" text="WAVE 1 CLEARED" class="pause-title" />
+                <ui:Label text="Choose one upgrade for the rest of this attempt (click, or press 1 / 2 / 3)" class="pause-section" />
+                <ui:VisualElement name="card-row" class="card-row" />
+            </ui:VisualElement>
+        </ui:VisualElement>
 
         <ui:VisualElement name="defeat-overlay" class="pause-overlay">
             <ui:VisualElement class="pause-panel defeat-panel">
                 <ui:Label text="DEFEATED" class="pause-title" />
+                <ui:Label name="wave-reached" text="Reached wave 1 of 4" class="pause-section" />
                 <ui:Label name="final-hit" text="Final hit: —" class="pause-section" />
                 <ui:Label name="survived" text="Survived 0.0 s" class="pause-section" />
                 <ui:VisualElement class="pause-actions">
                     <ui:Button name="retry-button" text="Retry (R)" class="pause-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="victory-overlay" class="pause-overlay">
+            <ui:VisualElement class="pause-panel defeat-panel">
+                <ui:Label text="TRIAL COMPLETE" class="pause-title" />
+                <ui:Label name="victory-stats" text="All four waves survived" class="pause-section" />
+                <ui:Label name="victory-cards" text="Upgrades: —" class="pause-section" />
+                <ui:VisualElement class="pause-actions">
+                    <ui:Button name="replay-button" text="Replay (R)" class="pause-button" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

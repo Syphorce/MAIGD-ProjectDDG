@@ -5,14 +5,14 @@ using UnityEngine.UIElements;
 namespace DeathDebt
 {
     /// <summary>
-    /// Hearts/shield meter, low-intensity hit edge feedback, off-screen threat arrows, defeat results and QA status
-    /// (GDD v1.1 §3.1, §6.1, §8). Pure presentation: reads health, defeat, registry and comfort; never moves the camera.
+    /// Hearts/shield meter, low-intensity hit edge feedback, off-screen threat arrows and QA status
+    /// (GDD v1.1 §3.1, §6.1, §8). Pure presentation: reads health, run, registry and comfort; never moves the camera.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class CombatHudView : MonoBehaviour
     {
         public PlayerHealthAndShield health;
-        public DefeatController defeat;
+        public RunStateMachine run;
         public HazardRegistry registry;
         public ComfortSettingsService comfort;
         public CameraComfortController eye;
@@ -29,8 +29,8 @@ namespace DeathDebt
 
         readonly List<HeartIcon> hearts = new List<HeartIcon>();
         readonly List<ThreatArrow> arrows = new List<ThreatArrow>();
-        VisualElement heartsRow, shieldRow, hitEdge, threatLayer, defeatOverlay;
-        Label heartsCount, finalHit, survived, qaStatus;
+        VisualElement heartsRow, shieldRow, hitEdge, threatLayer;
+        Label heartsCount, qaStatus;
         float hitEdgeTimer;
 
         void Start()
@@ -41,11 +41,7 @@ namespace DeathDebt
             heartsCount = root.Q<Label>("hearts-count");
             hitEdge = root.Q("hit-edge");
             threatLayer = root.Q("threat-layer");
-            defeatOverlay = root.Q("defeat-overlay");
-            finalHit = root.Q<Label>("final-hit");
-            survived = root.Q<Label>("survived");
             qaStatus = root.Q<Label>("qa-status");
-            root.Q<Button>("retry-button").clicked += defeat.Retry;
 
             for (int i = 0; i < health.maxHearts; i++)
             {
@@ -57,10 +53,8 @@ namespace DeathDebt
             health.HeartsChanged += OnHeartsChanged;
             health.ShieldChanged += OnShieldChanged;
             health.Hit += OnHit;
-            defeat.ResultsChanged += OnResultsChanged;
             OnHeartsChanged(health.Hearts);
             OnShieldChanged(health.ShieldCharges);
-            OnResultsChanged(defeat.IsShowingResults);
             hitEdge.style.opacity = 0f;
         }
 
@@ -72,7 +66,6 @@ namespace DeathDebt
                 health.ShieldChanged -= OnShieldChanged;
                 health.Hit -= OnHit;
             }
-            if (defeat != null) defeat.ResultsChanged -= OnResultsChanged;
         }
 
         void OnHeartsChanged(int count)
@@ -92,14 +85,6 @@ namespace DeathDebt
             if (comfort.HitEdgeFeedback) hitEdgeTimer = hitEdgeSeconds;
         }
 
-        void OnResultsChanged(bool showing)
-        {
-            defeatOverlay.style.display = showing ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!showing) return;
-            finalHit.text = defeat.FinalHazard != null ? $"Final hit: {defeat.FinalHazard.displayName}" : "Final hit: —";
-            survived.text = $"Survived {defeat.AttemptSeconds:0.0} s";
-        }
-
         void Update()
         {
             hitEdgeTimer = Mathf.Max(0f, hitEdgeTimer - Time.deltaTime);
@@ -111,7 +96,8 @@ namespace DeathDebt
         void UpdateArrows()
         {
             int used = 0;
-            bool show = comfort.ThreatArrows && !defeat.IsShowingResults && !(pause != null && pause.IsPaused);
+            bool inPlay = run == null || run.State == RunState.Ready || run.State == RunState.Wave;
+            bool show = comfort.ThreatArrows && inPlay && !(pause != null && pause.IsPaused);
             if (show)
             {
                 var cam = eye.Camera;
@@ -155,7 +141,8 @@ namespace DeathDebt
             bool on = qa != null && qa.enabled;
             qaStatus.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (!on) return;
-            qaStatus.text = $"QA  F1 Cube · F2 Half-Moon · F3 Cone · F4 trickle {(qa.TrickleOn ? "ON" : "off")} · F5 invulnerable {(health.Invulnerable ? "ON" : "off")}";
+            qaStatus.text = $"QA  F1 Cube · F2 Half-Moon · F3 Cone · F4 trickle {(qa.TrickleOn ? "ON" : "off")} · F5 invulnerable {(health.Invulnerable ? "ON" : "off")}" +
+                            $" · F6 end wave · F7 short waves {(qa.ShortWaves ? "ON" : "off")}";
         }
     }
 }

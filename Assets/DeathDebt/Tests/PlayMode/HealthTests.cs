@@ -16,7 +16,7 @@ namespace DeathDebt.Tests
         HazardSpawner spawner;
         HazardQASpawner qa;
         PlayerHealthAndShield health;
-        DefeatController defeat;
+        RunStateMachine run;
         InputRouter input;
 
         IEnumerator LoadArena()
@@ -28,7 +28,7 @@ namespace DeathDebt.Tests
             spawner = UnityEngine.Object.FindFirstObjectByType<HazardSpawner>();
             qa = UnityEngine.Object.FindFirstObjectByType<HazardQASpawner>();
             health = UnityEngine.Object.FindFirstObjectByType<PlayerHealthAndShield>();
-            defeat = UnityEngine.Object.FindFirstObjectByType<DefeatController>();
+            run = UnityEngine.Object.FindFirstObjectByType<RunStateMachine>();
             input = UnityEngine.Object.FindFirstObjectByType<InputRouter>();
             var comfort = UnityEngine.Object.FindFirstObjectByType<ComfortSettingsService>();
             comfort.persist = false;
@@ -99,8 +99,8 @@ namespace DeathDebt.Tests
             yield return null;
             Assert.AreEqual(0, health.Hearts);
             Assert.AreEqual(1, defeats, "Defeat must fire exactly once");
-            Assert.IsTrue(defeat.IsShowingResults);
-            Assert.AreEqual(qa.cube, defeat.FinalHazard, "Results name the final hazard");
+            Assert.IsTrue(run.IsShowingResults);
+            Assert.AreEqual(qa.cube, run.FinalHazard, "Results name the final hazard");
             Assert.AreEqual(0, registry.ActiveHazards.Count, "Hazards cleared on defeat");
             Assert.AreEqual(0, registry.ActiveWarnings.Count, "Warnings cleared on defeat");
             Assert.IsFalse(spawner.spawningEnabled, "Spawning stopped");
@@ -111,14 +111,14 @@ namespace DeathDebt.Tests
             Assert.IsFalse(health.TryHit(null));
             Assert.AreEqual(1, defeats);
 
-            defeat.Retry();
+            run.Retry();
             yield return null;
             Assert.AreEqual(3, health.Hearts, "Retry restores three hearts");
             Assert.IsFalse(health.IsDefeated);
-            Assert.IsFalse(defeat.IsShowingResults);
+            Assert.IsFalse(run.IsShowingResults);
             Assert.IsTrue(spawner.spawningEnabled);
             Assert.AreEqual(InputRouter.Mode.Gameplay, input.CurrentMode);
-            Assert.AreEqual(0f, defeat.AttemptSeconds, 0.05f, "Attempt timer reset");
+            Assert.AreEqual(0f, run.AttemptSeconds, 0.05f, "Attempt timer reset");
             Assert.IsTrue(spawner.RequestSpawn(qa.cube), "Spawning works again");
         }
 
