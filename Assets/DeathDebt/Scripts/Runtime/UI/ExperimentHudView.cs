@@ -15,9 +15,9 @@ namespace DeathDebt
         [Min(0f)] public float promptSeconds = 6f;
 
         VisualElement pauseOverlay, prompt;
-        Slider fovSlider, sensitivitySlider, minimapSlider;
+        Slider fovSlider, sensitivitySlider, minimapSlider, mapOpacitySlider;
         Toggle invertToggle, smoothingToggle, hitFeedbackToggle, arrowsToggle;
-        Label fovValue, sensitivityValue, minimapValue;
+        Label fovValue, sensitivityValue, minimapValue, mapOpacityValue;
 
         // Start, not OnEnable: UIDocument builds its tree in its own OnEnable, whose order relative to ours is not guaranteed.
         void Start()
@@ -35,16 +35,19 @@ namespace DeathDebt
             fovValue = root.Q<Label>("fov-value");
             sensitivityValue = root.Q<Label>("sensitivity-value");
             minimapValue = root.Q<Label>("minimap-value");
+            mapOpacitySlider = root.Q<Slider>("map-opacity-slider");
+            mapOpacityValue = root.Q<Label>("map-opacity-value");
 
             var d = comfort.defaults;
             fovSlider.lowValue = d.fieldOfViewMin; fovSlider.highValue = d.fieldOfViewMax;
             sensitivitySlider.lowValue = d.mouseSensitivityMin; sensitivitySlider.highValue = d.mouseSensitivityMax;
+            minimapSlider.lowValue = d.minimapScaleMin; minimapSlider.highValue = d.minimapScaleMax;
+            mapOpacitySlider.lowValue = d.mapOpacityMin; mapOpacitySlider.highValue = d.mapOpacityMax;
 
             fovSlider.RegisterValueChangedCallback(e => comfort.SetFieldOfView(Mathf.Round(e.newValue)));
             sensitivitySlider.RegisterValueChangedCallback(e => comfort.SetMouseSensitivity(e.newValue));
             minimapSlider.RegisterValueChangedCallback(e => comfort.SetMinimapScale(e.newValue));
-            // No minimap until Gate E: keep the stored value but don't offer a control that does nothing.
-            minimapSlider.SetEnabled(false);
+            mapOpacitySlider.RegisterValueChangedCallback(e => comfort.SetMapOpacity(e.newValue));
             invertToggle.RegisterValueChangedCallback(e => comfort.SetInvertY(e.newValue));
             smoothingToggle.RegisterValueChangedCallback(e => comfort.SetLookSmoothing(e.newValue));
             hitFeedbackToggle.RegisterValueChangedCallback(e => comfort.SetHitEdgeFeedback(e.newValue));
@@ -76,6 +79,8 @@ namespace DeathDebt
             fovSlider.SetValueWithoutNotify(comfort.FieldOfView);
             sensitivitySlider.SetValueWithoutNotify(comfort.MouseSensitivity);
             minimapSlider.SetValueWithoutNotify(comfort.MinimapScale);
+            mapOpacitySlider.SetValueWithoutNotify(comfort.MapOpacity);
+            mapOpacityValue.text = $"{comfort.MapOpacity * 100f:0}%";
             invertToggle.SetValueWithoutNotify(comfort.InvertY);
             smoothingToggle.SetValueWithoutNotify(comfort.LookSmoothing);
             hitFeedbackToggle.SetValueWithoutNotify(comfort.HitEdgeFeedback);

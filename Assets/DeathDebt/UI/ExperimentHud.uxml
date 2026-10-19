@@ -13,6 +13,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="upgrade-row" class="upgrade-row" picking-mode="Ignore" />
         </ui:VisualElement>
+        <ui:VisualElement name="map-root" class="map-root" picking-mode="Ignore" />
         <ui:VisualElement name="wave-panel" class="wave-panel" picking-mode="Ignore">
             <ui:Label name="wave-label" class="wave-label" text="WAVE 1 · THE SWEEP" picking-mode="Ignore" />
             <ui:Label name="wave-time" class="wave-time" text="20.0" picking-mode="Ignore" />
@@ -71,7 +72,11 @@
                     <ui:Slider name="minimap-slider" low-value="0.5" high-value="2" class="setting-slider" />
                     <ui:Label name="minimap-value" text="1.00×" class="setting-value" />
                 </ui:VisualElement>
-                <ui:Label name="minimap-note" text="Minimap arrives in Gate E — this setting is saved but has no effect yet." class="pause-note" />
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Map opacity" class="setting-label" />
+                    <ui:Slider name="map-opacity-slider" low-value="0.3" high-value="1" class="setting-slider" />
+                    <ui:Label name="map-opacity-value" text="85%" class="setting-value" />
+                </ui:VisualElement>
                 <ui:Toggle name="invert-toggle" label="Invert look Y" class="setting-toggle" />
                 <ui:Toggle name="smoothing-toggle" label="Look smoothing (default off)" class="setting-toggle" />
                 <ui:Toggle name="hit-feedback-toggle" label="Hit edge tint (subtle)" class="setting-toggle" />

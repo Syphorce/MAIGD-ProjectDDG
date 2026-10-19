@@ -45,6 +45,13 @@
     align-items: center;
 }
 
+/* --- Tactical map (Gate E): top-right, north-up; size and opacity set from comfort settings --- */
+
+.map-root {
+    position: absolute;
+    right: 28px; top: 24px;
+}
+
 /* --- Run HUD (Gate D) --- */
 
 .upgrade-row {

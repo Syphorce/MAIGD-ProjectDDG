@@ -29,8 +29,16 @@ namespace DeathDebt
         [Tooltip("Comfortable-camera preset: no bob, roll, shake, FOV kicks or post effects.")]
         public bool reduceMotion = true;
         [Min(0.25f)] public float minimapScale = 1f;
+        public float minimapScaleMin = 0.5f;
+        public float minimapScaleMax = 2f;
+        [Tooltip("Tactical map opacity (GDD §8 map opacity option).")]
+        [Range(0.3f, 1f)] public float mapOpacity = 0.85f;
+        public float mapOpacityMin = 0.3f;
+        public float mapOpacityMax = 1f;
 
         public float ClampFov(float fov) => Mathf.Clamp(fov, fieldOfViewMin, fieldOfViewMax);
+        public float ClampMinimapScale(float s) => Mathf.Clamp(s, minimapScaleMin, minimapScaleMax);
+        public float ClampMapOpacity(float o) => Mathf.Clamp(o, mapOpacityMin, mapOpacityMax);
         public float ClampMouseSensitivity(float s) => Mathf.Clamp(s, mouseSensitivityMin, mouseSensitivityMax);
     }
 }

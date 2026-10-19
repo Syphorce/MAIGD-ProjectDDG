@@ -103,6 +103,16 @@ namespace DeathDebt.Editor
             var runHud = hud.AddComponent<RunHudView>();
             runHud.run = run;
             runHud.cards = cards;
+            var map = hud.AddComponent<TacticalMapPresenter>();
+            map.tuning = tuning;
+            map.registry = registry;
+            map.player = motor.transform;
+            map.viewer = rig.transform;
+            map.mapUpgrades = cards.mapUpgrades;
+            map.comfort = comfort;
+            map.input = input;
+            map.run = run;
+            map.pause = pause;
             var combat = hud.AddComponent<CombatHudView>();
             combat.health = health;
             combat.run = run;

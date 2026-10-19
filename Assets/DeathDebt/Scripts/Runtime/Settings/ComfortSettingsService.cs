@@ -26,6 +26,7 @@ namespace DeathDebt
         public bool LookSmoothing { get; private set; }
         public bool ReduceMotion { get; private set; }
         public float MinimapScale { get; private set; }
+        public float MapOpacity { get; private set; }
         /// <summary>Short, low-intensity screen-edge tint on hit (GDD §8). Never a full-screen flash.</summary>
         public bool HitEdgeFeedback { get; private set; }
         /// <summary>Screen-edge arrows toward off-screen warnings/hazards (GDD §3.1).</summary>
@@ -42,7 +43,8 @@ namespace DeathDebt
             InvertY = Read("InvertY", d.invertY ? 1f : 0f) > 0.5f;
             LookSmoothing = Read("LookSmoothing", d.lookSmoothing ? 1f : 0f) > 0.5f;
             ReduceMotion = Read("ReduceMotion", d.reduceMotion ? 1f : 0f) > 0.5f;
-            MinimapScale = Mathf.Max(0.25f, Read("MinimapScale", d.minimapScale));
+            MinimapScale = d.ClampMinimapScale(Read("MinimapScale", d.minimapScale));
+            MapOpacity = d.ClampMapOpacity(Read("MapOpacity", d.mapOpacity));
             HitEdgeFeedback = Read("HitEdgeFeedback", 1f) > 0.5f;
             ThreatArrows = Read("ThreatArrows", 1f) > 0.5f;
             Changed?.Invoke();
@@ -53,7 +55,8 @@ namespace DeathDebt
         public void SetInvertY(bool on) { InvertY = on; Commit(); }
         public void SetLookSmoothing(bool on) { LookSmoothing = on; Commit(); }
         public void SetReduceMotion(bool on) { ReduceMotion = on; Commit(); }
-        public void SetMinimapScale(float s) { MinimapScale = Mathf.Max(0.25f, s); Commit(); }
+        public void SetMinimapScale(float s) { MinimapScale = defaults.ClampMinimapScale(s); Commit(); }
+        public void SetMapOpacity(float o) { MapOpacity = defaults.ClampMapOpacity(o); Commit(); }
         public void SetHitEdgeFeedback(bool on) { HitEdgeFeedback = on; Commit(); }
         public void SetThreatArrows(bool on) { ThreatArrows = on; Commit(); }
 
@@ -80,6 +83,7 @@ namespace DeathDebt
                 PlayerPrefs.SetFloat(Prefix + "LookSmoothing", LookSmoothing ? 1f : 0f);
                 PlayerPrefs.SetFloat(Prefix + "ReduceMotion", ReduceMotion ? 1f : 0f);
                 PlayerPrefs.SetFloat(Prefix + "MinimapScale", MinimapScale);
+                PlayerPrefs.SetFloat(Prefix + "MapOpacity", MapOpacity);
                 PlayerPrefs.SetFloat(Prefix + "HitEdgeFeedback", HitEdgeFeedback ? 1f : 0f);
                 PlayerPrefs.SetFloat(Prefix + "ThreatArrows", ThreatArrows ? 1f : 0f);
                 PlayerPrefs.Save();

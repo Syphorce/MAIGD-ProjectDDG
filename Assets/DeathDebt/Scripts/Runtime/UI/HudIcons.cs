@@ -108,30 +108,47 @@ namespace DeathDebt
             p.Stroke();
 
             // Silhouette glyph below the chevron, counter-rotated by the bearing so it always reads upright.
-            p.fillColor = color;
-            var c = new Vector2(w * 0.5f, h * 0.68f);
-            float s = w * 0.2f;
-            float rad = -bearing * Mathf.Deg2Rad, cos = Mathf.Cos(rad), sin = Mathf.Sin(rad);
+            HazardGlyphs.Draw(p, kind, new Vector2(w * 0.5f, h * 0.68f), w * 0.2f, -bearing, color, filled: true);
+        }
+    }
+
+    /// <summary>
+    /// The one set of hazard silhouettes used on the HUD (edge arrows) and the tactical map, so a family reads
+    /// the same everywhere and without color: square = Cube, crescent (horns up) = Half-Moon, triangle = Cone.
+    /// </summary>
+    public static class HazardGlyphs
+    {
+        /// <param name="halfSize">Roughly half the glyph's width, in pixels.</param>
+        /// <param name="rotationDegrees">Clockwise screen rotation (used to keep glyphs upright inside a rotated element).</param>
+        /// <param name="filled">Filled for live hazards; outlined for pending warnings.</param>
+        public static void Draw(Painter2D p, HazardKind kind, Vector2 c, float halfSize, float rotationDegrees, Color color,
+                                bool filled, float lineWidth = 1.5f)
+        {
+            float s = halfSize;
+            float rad = rotationDegrees * Mathf.Deg2Rad, cos = Mathf.Cos(rad), sin = Mathf.Sin(rad);
             Vector2 G(float x, float y) => c + new Vector2(x * cos - y * sin, x * sin + y * cos);
+            p.fillColor = color;
+            p.strokeColor = color;
+            p.lineWidth = lineWidth;
+            p.lineJoin = LineJoin.Round;
             p.BeginPath();
             switch (kind)
             {
                 case HazardKind.Cube:
                     p.MoveTo(G(-s, -s)); p.LineTo(G(s, -s)); p.LineTo(G(s, s)); p.LineTo(G(-s, s)); p.ClosePath();
-                    p.Fill();
                     break;
                 case HazardKind.HalfMoon:
                     // Screen y points down: 0°→180° clockwise is the lower half-disc; the inner arc cuts the hollow (horns up).
-                    p.Arc(c, s * 1.1f, Angle.Degrees(-bearing), Angle.Degrees(180f - bearing));
-                    p.Arc(G(0f, -s * 0.45f), s * 0.85f, Angle.Degrees(180f - bearing), Angle.Degrees(-bearing), ArcDirection.CounterClockwise);
+                    p.Arc(c, s * 1.1f, Angle.Degrees(rotationDegrees), Angle.Degrees(180f + rotationDegrees));
+                    p.Arc(G(0f, -s * 0.45f), s * 0.85f, Angle.Degrees(180f + rotationDegrees), Angle.Degrees(rotationDegrees), ArcDirection.CounterClockwise);
                     p.ClosePath();
-                    p.Fill();
                     break;
                 default:
                     p.MoveTo(G(0f, -s * 1.1f)); p.LineTo(G(s, s)); p.LineTo(G(-s, s)); p.ClosePath();
-                    p.Fill();
                     break;
             }
+            if (filled) p.Fill();
+            else p.Stroke();
         }
     }
 }
