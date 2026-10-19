@@ -16,7 +16,7 @@ namespace DeathDebt
 
         VisualElement pauseOverlay, prompt;
         Slider fovSlider, sensitivitySlider, minimapSlider;
-        Toggle invertToggle, smoothingToggle;
+        Toggle invertToggle, smoothingToggle, hitFeedbackToggle, arrowsToggle;
         Label fovValue, sensitivityValue, minimapValue;
 
         // Start, not OnEnable: UIDocument builds its tree in its own OnEnable, whose order relative to ours is not guaranteed.
@@ -30,6 +30,8 @@ namespace DeathDebt
             minimapSlider = root.Q<Slider>("minimap-slider");
             invertToggle = root.Q<Toggle>("invert-toggle");
             smoothingToggle = root.Q<Toggle>("smoothing-toggle");
+            hitFeedbackToggle = root.Q<Toggle>("hit-feedback-toggle");
+            arrowsToggle = root.Q<Toggle>("arrows-toggle");
             fovValue = root.Q<Label>("fov-value");
             sensitivityValue = root.Q<Label>("sensitivity-value");
             minimapValue = root.Q<Label>("minimap-value");
@@ -41,8 +43,12 @@ namespace DeathDebt
             fovSlider.RegisterValueChangedCallback(e => comfort.SetFieldOfView(Mathf.Round(e.newValue)));
             sensitivitySlider.RegisterValueChangedCallback(e => comfort.SetMouseSensitivity(e.newValue));
             minimapSlider.RegisterValueChangedCallback(e => comfort.SetMinimapScale(e.newValue));
+            // No minimap until Gate E: keep the stored value but don't offer a control that does nothing.
+            minimapSlider.SetEnabled(false);
             invertToggle.RegisterValueChangedCallback(e => comfort.SetInvertY(e.newValue));
             smoothingToggle.RegisterValueChangedCallback(e => comfort.SetLookSmoothing(e.newValue));
+            hitFeedbackToggle.RegisterValueChangedCallback(e => comfort.SetHitEdgeFeedback(e.newValue));
+            arrowsToggle.RegisterValueChangedCallback(e => comfort.SetThreatArrows(e.newValue));
             root.Q<Button>("preset-button").clicked += comfort.ApplyComfortPreset;
             root.Q<Button>("resume-button").clicked += () => pause.SetPaused(false);
             root.Q<Button>("restart-button").clicked += pause.RestartFromMenu;
@@ -72,6 +78,8 @@ namespace DeathDebt
             minimapSlider.SetValueWithoutNotify(comfort.MinimapScale);
             invertToggle.SetValueWithoutNotify(comfort.InvertY);
             smoothingToggle.SetValueWithoutNotify(comfort.LookSmoothing);
+            hitFeedbackToggle.SetValueWithoutNotify(comfort.HitEdgeFeedback);
+            arrowsToggle.SetValueWithoutNotify(comfort.ThreatArrows);
             fovValue.text = $"{comfort.FieldOfView:0}°";
             sensitivityValue.text = $"{comfort.MouseSensitivity:0.00}";
             minimapValue.text = $"{comfort.MinimapScale:0.00}×";

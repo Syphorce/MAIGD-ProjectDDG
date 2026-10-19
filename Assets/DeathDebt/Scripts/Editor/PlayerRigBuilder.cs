@@ -88,14 +88,62 @@ namespace DeathDebt.Editor
             pause.player = motor;
             pause.restart = restart;
 
-            BuildHud(systems, pause, comfort);
             systems.AddComponent<FrameTimeProbe>();
+            var (registry, spawner, qa) = BuildHazardSystems(systems, tuning, motor, rig, restart, pause);
+
+            var health = systems.AddComponent<PlayerHealthAndShield>();
+            health.registry = registry;
+            health.restart = restart;
+            qa.health = health;
+
+            var defeat = systems.AddComponent<DefeatController>();
+            defeat.health = health;
+            defeat.registry = registry;
+            defeat.spawner = spawner;
+            defeat.restart = restart;
+            defeat.input = input;
+            defeat.player = motor;
+
+            var hud = BuildHud(systems, pause, comfort);
+            var combat = hud.AddComponent<CombatHudView>();
+            combat.health = health;
+            combat.defeat = defeat;
+            combat.registry = registry;
+            combat.comfort = comfort;
+            combat.eye = rig;
+            combat.pause = pause;
+            combat.qa = qa;
 
             EditorSceneManager.MarkSceneDirty(player.scene);
             return player;
         }
 
-        static void BuildHud(GameObject systems, PauseController pause, ComfortSettingsService comfort)
+        static (HazardRegistry, HazardSpawner, HazardQASpawner) BuildHazardSystems(GameObject systems, ExperimentTuning tuning,
+            FirstPersonPlayerMotor motor, CameraComfortController rig, RestartController restart, PauseController pause)
+        {
+            var hazards = new GameObject("Hazards");
+            hazards.transform.SetParent(systems.transform, false);
+            var registry = hazards.AddComponent<HazardRegistry>();
+            registry.restart = restart;
+
+            var spawner = hazards.AddComponent<HazardSpawner>();
+            spawner.tuning = tuning;
+            spawner.registry = registry;
+            spawner.player = motor;
+            spawner.eye = rig;
+
+            var qa = hazards.AddComponent<HazardQASpawner>();
+            qa.spawner = spawner;
+            qa.registry = registry;
+            qa.pause = pause;
+            string dir = HazardPrefabBuilder.DefinitionDir;
+            qa.cube = AssetDatabase.LoadAssetAtPath<HazardDefinition>($"{dir}/CubeHazard.asset");
+            qa.halfMoon = AssetDatabase.LoadAssetAtPath<HazardDefinition>($"{dir}/HalfMoonHazard.asset");
+            qa.cone = AssetDatabase.LoadAssetAtPath<HazardDefinition>($"{dir}/ConeHazard.asset");
+            return (registry, spawner, qa);
+        }
+
+        static GameObject BuildHud(GameObject systems, PauseController pause, ComfortSettingsService comfort)
         {
             var hud = new GameObject("HUD");
             hud.transform.SetParent(systems.transform, false);
@@ -105,6 +153,7 @@ namespace DeathDebt.Editor
             var view = hud.AddComponent<ExperimentHudView>();
             view.pause = pause;
             view.comfort = comfort;
+            return hud;
         }
 
         static PanelSettings GetOrCreatePanelSettings()

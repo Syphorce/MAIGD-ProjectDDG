@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cea6a3dec5454cd4a90f429fd541da15, type: 3}
+  m_Name: HalfMoonHazard
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.HazardDefinition
+  kind: 1
+  displayName: Half-Moon
+  steering: 1
+  speed: 5
+  lifetime: 6
+  warningTime: 1.2
+  maxTurnRateDegrees: 120
+  size: 0.65
+  color: {r: 0.25, g: 0.62, b: 0.62, a: 1}
+  hazardPrefab: {fileID: 299240607908605683, guid: 1b26ca8f5597a2943837802432f187e2, type: 3}
+  warningPrefab: {fileID: 7157359838156204767, guid: 51e4d91a295adfb4892d14c46d51545b, type: 3}

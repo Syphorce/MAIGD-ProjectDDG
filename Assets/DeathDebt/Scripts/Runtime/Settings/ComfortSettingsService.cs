@@ -26,6 +26,10 @@ namespace DeathDebt
         public bool LookSmoothing { get; private set; }
         public bool ReduceMotion { get; private set; }
         public float MinimapScale { get; private set; }
+        /// <summary>Short, low-intensity screen-edge tint on hit (GDD §8). Never a full-screen flash.</summary>
+        public bool HitEdgeFeedback { get; private set; }
+        /// <summary>Screen-edge arrows toward off-screen warnings/hazards (GDD §3.1).</summary>
+        public bool ThreatArrows { get; private set; }
 
         void Awake() => Load();
 
@@ -39,6 +43,8 @@ namespace DeathDebt
             LookSmoothing = Read("LookSmoothing", d.lookSmoothing ? 1f : 0f) > 0.5f;
             ReduceMotion = Read("ReduceMotion", d.reduceMotion ? 1f : 0f) > 0.5f;
             MinimapScale = Mathf.Max(0.25f, Read("MinimapScale", d.minimapScale));
+            HitEdgeFeedback = Read("HitEdgeFeedback", 1f) > 0.5f;
+            ThreatArrows = Read("ThreatArrows", 1f) > 0.5f;
             Changed?.Invoke();
         }
 
@@ -48,6 +54,8 @@ namespace DeathDebt
         public void SetLookSmoothing(bool on) { LookSmoothing = on; Commit(); }
         public void SetReduceMotion(bool on) { ReduceMotion = on; Commit(); }
         public void SetMinimapScale(float s) { MinimapScale = Mathf.Max(0.25f, s); Commit(); }
+        public void SetHitEdgeFeedback(bool on) { HitEdgeFeedback = on; Commit(); }
+        public void SetThreatArrows(bool on) { ThreatArrows = on; Commit(); }
 
         /// <summary>Comfortable-camera preset: GDD default FOV and sensitivity, smoothing off.</summary>
         public void ApplyComfortPreset()
@@ -72,6 +80,8 @@ namespace DeathDebt
                 PlayerPrefs.SetFloat(Prefix + "LookSmoothing", LookSmoothing ? 1f : 0f);
                 PlayerPrefs.SetFloat(Prefix + "ReduceMotion", ReduceMotion ? 1f : 0f);
                 PlayerPrefs.SetFloat(Prefix + "MinimapScale", MinimapScale);
+                PlayerPrefs.SetFloat(Prefix + "HitEdgeFeedback", HitEdgeFeedback ? 1f : 0f);
+                PlayerPrefs.SetFloat(Prefix + "ThreatArrows", ThreatArrows ? 1f : 0f);
                 PlayerPrefs.Save();
             }
             Changed?.Invoke();

@@ -1,0 +1,90 @@
+using UnityEngine;
+
+namespace DeathDebt
+{
+    /// <summary>
+    /// Turns a spawn request into a telegraphed entry and then a launched hazard (GDD v1.1 §4.3, §5).
+    /// Entry: inner perimeter, ≥ min distance from the player, away from wall markers. Activation is held
+    /// (never teleported through the player) while the player stands too close to the entry.
+    /// </summary>
+    public class HazardSpawner : MonoBehaviour
+    {
+        public enum EyeLevelMode
+        {
+            /// <summary>GDD §4.3 default: hazard height = player camera height at the moment it activates.</summary>
+            LiveEyeAtActivation,
+            /// <summary>Experimental comparison: always the standing eye height (1.65 m).</summary>
+            StandingEyeHeight,
+        }
+
+        public ExperimentTuning tuning;
+        public HazardRegistry registry;
+        public FirstPersonPlayerMotor player;
+        public CameraComfortController eye;
+
+        [Header("Rules")]
+        public EyeLevelMode eyeLevelMode = EyeLevelMode.LiveEyeAtActivation;
+        [Min(0f)] public float minPlayerDistance = 3.5f;
+        [Tooltip("Entry points are skipped within this many degrees of a compass wall marker.")]
+        [Min(0f)] public float markerAvoidDegrees = 5f;
+        [Tooltip("Hazards enter this far inside the wall.")]
+        [Min(0.1f)] public float entryInset = 0.7f;
+        [Tooltip("Warning plates sit this far inside the wall (in front of the wall markers).")]
+        [Min(0.01f)] public float plateInset = 0.12f;
+        [Tooltip("Cubes aim at a random point within this radius of the center, so sweeps cross the arena.")]
+        [Min(0f)] public float cubeAimRadius = 6f;
+        [Min(0.02f)] public float activationRetrySeconds = 0.2f;
+        [Min(1)] public int pickAttempts = 24;
+
+        [Header("Upgrades (Gate D)")]
+        [Tooltip("Early Warning card bonus added to future warnings.")]
+        [Min(0f)] public float warningBonusSeconds;
+
+        public bool spawningEnabled = true;
+
+        System.Random rng = new System.Random();
+
+        public void SetSeed(int seed) => rng = new System.Random(seed);
+
+        float EntryRadius => tuning.arenaRadius - entryInset;
+
+        /// <summary>Starts a warning for one hazard. Returns false if no valid entry exists right now.</summary>
+        public bool RequestSpawn(HazardDefinition def)
+        {
+            if (!spawningEnabled || def == null) return false;
+            if (!HazardEntryPicker.TryPick(rng, EntryRadius, player.transform.position, minPlayerDistance,
+                                           markerAvoidDegrees, pickAttempts, out float bearing, out Vector3 entry))
+                return false;
+
+            var outward = HazardEntryPicker.DirectionFromBearing(bearing);
+            Vector3? cubeHeading = null;
+            if (def.steering == HazardSteering.Linear)
+            {
+                float a = (float)(rng.NextDouble() * Mathf.PI * 2.0);
+                float r = Mathf.Sqrt((float)rng.NextDouble()) * cubeAimRadius;
+                var aim = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+                cubeHeading = aim - entry;
+            }
+
+            var platePos = outward * (tuning.arenaRadius - plateInset) + Vector3.up * tuning.eyeHeight;
+            var warning = registry.TakeWarning(def);
+            warning.Begin(def, platePos, Quaternion.LookRotation(-outward, Vector3.up), def.warningTime + warningBonusSeconds,
+                          cubeHeading, () => TryActivate(def, warning, entry, cubeHeading), registry.ReleaseWarning);
+            return true;
+        }
+
+        bool TryActivate(HazardDefinition def, HazardWarning warning, Vector3 entry, Vector3? cubeHeading)
+        {
+            var p = player.transform.position;
+            if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(entry.x, entry.z)) < minPlayerDistance)
+            {
+                warning.Extend(activationRetrySeconds);
+                return false;
+            }
+            float y = eyeLevelMode == EyeLevelMode.LiveEyeAtActivation ? eye.transform.position.y : tuning.eyeHeight;
+            var start = new Vector3(entry.x, y, entry.z);
+            registry.Launch(def, def.Launch(start, cubeHeading ?? -entry, p), player.transform, tuning.arenaRadius);
+            return true;
+        }
+    }
+}

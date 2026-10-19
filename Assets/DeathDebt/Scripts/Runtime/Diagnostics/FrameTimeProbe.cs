@@ -20,6 +20,8 @@ namespace DeathDebt
 
         void Awake() => samples = new float[capacity];
 
+        public int SampleCount => count;
+
         public void ResetSamples() { count = 0; next = 0; }
 
         void Update()

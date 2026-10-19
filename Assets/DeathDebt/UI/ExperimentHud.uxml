@@ -3,6 +3,25 @@
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
         <ui:VisualElement name="crosshair" class="crosshair" picking-mode="Ignore" />
         <ui:Label name="first-run-prompt" class="first-run-prompt" text="WASD MOVE · MOUSE LOOK · SPACE JUMP · M MAP" picking-mode="Ignore" />
+        <ui:VisualElement name="hit-edge" class="hit-edge" picking-mode="Ignore" />
+        <ui:VisualElement name="threat-layer" class="threat-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="health-panel" class="health-panel" picking-mode="Ignore">
+            <ui:VisualElement name="hearts-row" class="icon-row" picking-mode="Ignore" />
+            <ui:Label name="hearts-count" class="hearts-count" text="3/3" picking-mode="Ignore" />
+            <ui:VisualElement name="shield-row" class="icon-row shield-row" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label name="qa-status" class="qa-status" picking-mode="Ignore" />
+
+        <ui:VisualElement name="defeat-overlay" class="pause-overlay">
+            <ui:VisualElement class="pause-panel defeat-panel">
+                <ui:Label text="DEFEATED" class="pause-title" />
+                <ui:Label name="final-hit" text="Final hit: —" class="pause-section" />
+                <ui:Label name="survived" text="Survived 0.0 s" class="pause-section" />
+                <ui:VisualElement class="pause-actions">
+                    <ui:Button name="retry-button" text="Retry (R)" class="pause-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
 
         <ui:VisualElement name="pause-overlay" class="pause-overlay">
             <ui:VisualElement class="pause-panel">
@@ -24,8 +43,11 @@
                     <ui:Slider name="minimap-slider" low-value="0.5" high-value="2" class="setting-slider" />
                     <ui:Label name="minimap-value" text="1.00×" class="setting-value" />
                 </ui:VisualElement>
+                <ui:Label name="minimap-note" text="Minimap arrives in Gate E — this setting is saved but has no effect yet." class="pause-note" />
                 <ui:Toggle name="invert-toggle" label="Invert look Y" class="setting-toggle" />
-                <ui:Toggle name="smoothing-toggle" label="Look smoothing (off = recommended)" class="setting-toggle" />
+                <ui:Toggle name="smoothing-toggle" label="Look smoothing (default off)" class="setting-toggle" />
+                <ui:Toggle name="hit-feedback-toggle" label="Hit edge tint (subtle)" class="setting-toggle" />
+                <ui:Toggle name="arrows-toggle" label="Off-screen danger arrows" class="setting-toggle" />
                 <ui:Button name="preset-button" text="Apply comfortable camera preset" class="pause-button secondary" />
                 <ui:Label text="Camera bob, roll, shake, FOV kicks and screen effects are always off." class="pause-note" />
 

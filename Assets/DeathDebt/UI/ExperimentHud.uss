@@ -33,6 +33,72 @@
     opacity: 0;
 }
 
+/* --- Combat HUD (Gate C) --- */
+
+.health-panel {
+    position: absolute;
+    left: 28px; top: 24px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.icon-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.hud-icon {
+    width: 30px; height: 28px;
+    margin-right: 6px;
+}
+
+.shield-row .hud-icon {
+    width: 20px; height: 24px;
+}
+
+.shield-row {
+    margin-left: 10px;
+}
+
+.hearts-count {
+    font-size: 18px;
+    color: rgba(230, 230, 230, 0.9);
+    margin-left: 4px;
+    -unity-font-style: bold;
+}
+
+/* Contained edge tint on hit: thin border, low opacity, no full-screen fill, no flashing. */
+.hit-edge {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    border-width: 26px;
+    border-color: rgb(205, 80, 80);
+    opacity: 0;
+}
+
+.threat-layer {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+}
+
+.threat-arrow {
+    position: absolute;
+    width: 48px; height: 48px;
+    opacity: 0.8;
+    transform-origin: center;
+}
+
+.qa-status {
+    position: absolute;
+    left: 28px; bottom: 20px;
+    font-size: 13px;
+    color: rgba(200, 200, 200, 0.7);
+}
+
+.defeat-panel {
+    width: 440px;
+}
+
 .pause-overlay {
     position: absolute;
     left: 0; top: 0; right: 0; bottom: 0;
@@ -78,6 +144,10 @@
 
 .setting-slider {
     flex-grow: 1;
+}
+
+.setting-slider:disabled {
+    opacity: 0.35;
 }
 
 .setting-value {

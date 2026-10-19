@@ -16,11 +16,28 @@ namespace DeathDebt.Editor
     {
         public const string DirPrefKey = "DeathDebt.TestReportDir";
         const string NamePrefKey = "DeathDebt.TestReportName";
+        const string RunningKey = "DeathDebt.TestRunActive";
+        const string ClearPendingKey = "DeathDebt.TestRunClearPending";
+
+        /// <summary>True while a Test Runner run is in progress (survives the PlayMode domain reloads).</summary>
+        public static bool IsRunning => SessionState.GetBool(RunningKey, false);
 
         static TestReportWriter()
         {
             var api = ScriptableObject.CreateInstance<TestRunnerApi>();
             api.RegisterCallbacks(new Callbacks());
+            EditorApplication.playModeStateChanged += change =>
+            {
+                if (change != PlayModeStateChange.EnteredEditMode || !SessionState.GetBool(ClearPendingKey, false)) return;
+                SessionState.SetBool(ClearPendingKey, false);
+                SessionState.SetBool(RunningKey, false);
+            };
+            // A reload in Edit Mode (e.g. recompile) can't happen mid-run, so a set flag here is stale.
+            if (!EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                SessionState.SetBool(RunningKey, false);
+                SessionState.SetBool(ClearPendingKey, false);
+            }
         }
 
         /// <summary>Runs a test mode and names its report; the summary lands in the configured folder.</summary>
@@ -43,12 +60,16 @@ namespace DeathDebt.Editor
 
         class Callbacks : ICallbacks
         {
-            public void RunStarted(ITestAdaptor testsToRun) { }
+            public void RunStarted(ITestAdaptor testsToRun) => SessionState.SetBool(RunningKey, true);
             public void TestStarted(ITestAdaptor test) { }
             public void TestFinished(ITestResultAdaptor result) { }
 
             public void RunFinished(ITestResultAdaptor result)
             {
+                // A PlayMode run can finish before its own Play Mode exit; clear only once back in Edit Mode
+                // (delayCall would be lost to the exit's domain reload).
+                if (EditorApplication.isPlayingOrWillChangePlaymode) SessionState.SetBool(ClearPendingKey, true);
+                else SessionState.SetBool(RunningKey, false);
                 string dir = EditorPrefs.GetString(DirPrefKey, "");
                 string name = EditorPrefs.GetString(NamePrefKey, "TestRun");
                 var sb = new StringBuilder();
