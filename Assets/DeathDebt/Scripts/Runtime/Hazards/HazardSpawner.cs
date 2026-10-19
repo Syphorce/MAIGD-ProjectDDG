@@ -72,25 +72,69 @@ namespace DeathDebt
                 cubeHeading = aim - entry;
             }
 
-            var platePos = outward * (tuning.arenaRadius - plateInset) + Vector3.up * tuning.eyeHeight;
+            var platePos = SpawnGeometry.PlatePosition(bearing, tuning.arenaRadius, plateInset, tuning.eyeHeight);
             var warning = registry.TakeWarning(def);
             warning.EntryBearing = bearing;
-            warning.Begin(def, platePos, Quaternion.LookRotation(-outward, Vector3.up), def.warningTime + warningBonusSeconds,
-                          cubeHeading, () => TryActivate(def, warning, entry, cubeHeading), registry.ReleaseWarning);
+            warning.Begin(def, platePos, SpawnGeometry.PlateRotation(bearing), def.warningTime + warningBonusSeconds,
+                          cubeHeading, () => TryActivate(def, warning, entry, cubeHeading, default, null), registry.ReleaseWarning);
             return true;
         }
 
-        bool TryActivate(HazardDefinition def, HazardWarning warning, Vector3 entry, Vector3? cubeHeading)
+        /// <summary>One authored emission (Gate G). Callbacks let the caller track what happened to it.</summary>
+        public class AuthoredSpawn
+        {
+            public HazardDefinition def;
+            public float bearing, headingBearing;
+            public SpawnOverrides overrides;
+            /// <summary>Polled while the activation is held (player too close); true cancels the warning, nothing launches.</summary>
+            public System.Func<bool> expired;
+            public System.Action<Hazard> onLaunched;
+            public System.Action onAbandoned;
+        }
+
+        /// <summary>
+        /// Starts the warning for an authored emission at a fixed bearing. Uses the same plate, warning, min-distance
+        /// activation hold, eye height, registry and pools as <see cref="RequestSpawn"/>; marker avoidance and
+        /// separation are deliberately not applied (authored bearings are intentional).
+        /// </summary>
+        public bool RequestSpawnAt(AuthoredSpawn s)
+        {
+            if (!spawningEnabled || s == null || s.def == null) return false;
+            var def = s.def;
+            var entry = SpawnGeometry.EntryPoint(s.bearing, tuning.arenaRadius, entryInset);
+            Vector3 heading = HazardEntryPicker.DirectionFromBearing(s.headingBearing);
+            Vector3? floorHeading = def.steering == HazardSteering.Linear ? heading : (Vector3?)null;
+            float warn = (s.overrides.warningDuration > 0f ? s.overrides.warningDuration : def.warningTime) + warningBonusSeconds;
+
+            var platePos = SpawnGeometry.PlatePosition(s.bearing, tuning.arenaRadius, plateInset, tuning.eyeHeight);
+            var warning = registry.TakeWarning(def);
+            warning.EntryBearing = s.bearing;
+            warning.Begin(def, platePos, SpawnGeometry.PlateRotation(s.bearing), warn, floorHeading,
+                          () => TryActivate(def, warning, entry, heading, s.overrides, s), registry.ReleaseWarning);
+            return true;
+        }
+
+        /// <summary>Warning length an authored emission will show (for records).</summary>
+        public float WarningSecondsFor(HazardDefinition def, SpawnOverrides ov) =>
+            (ov.warningDuration > 0f ? ov.warningDuration : def.warningTime) + warningBonusSeconds;
+
+        bool TryActivate(HazardDefinition def, HazardWarning warning, Vector3 entry, Vector3? heading, SpawnOverrides ov, AuthoredSpawn authored)
         {
             var p = player.transform.position;
             if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(entry.x, entry.z)) < minPlayerDistance)
             {
+                if (authored != null && authored.expired != null && authored.expired())
+                {
+                    authored.onAbandoned?.Invoke();
+                    return true; // release the warning without launching
+                }
                 warning.Extend(activationRetrySeconds);
                 return false;
             }
             float y = eyeLevelMode == EyeLevelMode.LiveEyeAtActivation ? eye.transform.position.y : tuning.eyeHeight;
             var start = new Vector3(entry.x, y, entry.z);
-            registry.Launch(def, def.Launch(start, cubeHeading ?? -entry, p), player.transform, tuning.arenaRadius);
+            var h = registry.Launch(def, def.Launch(start, heading ?? -entry, p, ov), player.transform, tuning.arenaRadius);
+            authored?.onLaunched?.Invoke(h);
             return true;
         }
     }

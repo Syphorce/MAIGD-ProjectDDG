@@ -14,7 +14,7 @@ Operational rules for agents working in this repository. These rules are self-co
 
 ## Unity Editor access
 - Primary path: Unity MCP (`com.unity.ai.assistant` bridge) — `Unity_RunCommand` for Editor scripting, `Unity_GetConsoleLogs` for verification.
-- After any Editor write, check the console for errors/warnings and confirm the result by querying the Editor.
+- Batched verification (creator-approved, Gate G D8): after a coherent batch of Editor writes or code edits, check the console once for errors/warnings and confirm the result by querying the Editor. Verify immediately after any compile error, and at every gate checkpoint (G1–G5). The final full regression run before a gate's handoff is unchanged.
 - Unity batchmode/CLI cannot open this project while the Editor has it open; use it only for headless test runs with the Editor closed.
 - Evidence rule (GDD §10.2): never claim compile success, Play Mode success, a test PASS, or an MCP connection without direct output. Report PASS / FAIL / NOT RUN.
 - Tests: `DeathDebt.Editor.TestReportWriter.Run(...)` (or menu **Death Debt ▸ Tests**) writes a summary to the folder in EditorPrefs `DeathDebt.TestReportDir` (set per machine to the external logs folder below). PlayMode tests load `Exp1B_Arena` from build settings.

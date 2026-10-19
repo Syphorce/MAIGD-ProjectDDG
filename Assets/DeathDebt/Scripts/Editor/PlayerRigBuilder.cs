@@ -177,7 +177,8 @@ namespace DeathDebt.Editor
             scheduler.registry = registry;
 
             var run = runGo.AddComponent<RunStateMachine>();
-            run.schedule = RunContentBuilder.EnsureSchedule();
+            run.schedule = RunContentBuilder.EnsureSchedule(); // rollback path: clear run.level to use it
+            run.level = LevelMigration.EnsureFourWaveLevel();
             run.scheduler = scheduler;
             run.spawner = spawner;
             run.registry = registry;

@@ -76,7 +76,7 @@ namespace DeathDebt
             if (wave != null) waveLabel.text = $"WAVE {run.WaveIndex + 1} · {wave.label.ToUpperInvariant()}";
             waveTime.text = $"{run.WaveRemaining:0.0}";
 
-            int total = run.schedule.Count;
+            int total = run.WaveCount;
             if (state == RunState.Defeat)
             {
                 waveReached.text = $"Reached wave {Mathf.Max(1, run.WaveIndex + 1)} of {total}";

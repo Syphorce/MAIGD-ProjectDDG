@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DeathDebt
@@ -14,7 +15,12 @@ namespace DeathDebt
     /// </summary>
     public class RunStateMachine : MonoBehaviour
     {
+        [Tooltip("Legacy wave source; used when no level is assigned (rollback path).")]
         public WaveSchedule schedule;
+        [Tooltip("Level source (Gate G). Takes precedence over the schedule.")]
+        public DeathDebtLevelDefinition level;
+        /// <summary>Preview override (Gate G4). Takes precedence over <see cref="level"/>; never serialized.</summary>
+        [NonSerialized] public DeathDebtLevelDefinition levelOverride;
         public WaveScheduler scheduler;
         public HazardSpawner spawner;
         public HazardRegistry registry;
@@ -37,7 +43,14 @@ namespace DeathDebt
         public float AttemptSeconds { get; private set; }
         public HazardDefinition FinalHazard { get; private set; }
 
-        public WaveSchedule.Wave CurrentWave => WaveIndex >= 0 && WaveIndex < schedule.Count ? schedule.waves[WaveIndex] : null;
+        readonly List<LevelWave> levelWaves = new List<LevelWave>();
+
+        /// <summary>Source order: override → level → schedule.</summary>
+        public DeathDebtLevelDefinition ActiveLevel => levelOverride != null ? levelOverride : level;
+        public int WaveCount => ActiveLevel != null ? levelWaves.Count : schedule.Count;
+        WaveSchedule.Wave WaveAt(int i) => ActiveLevel != null ? levelWaves[i] : schedule.waves[i];
+
+        public WaveSchedule.Wave CurrentWave => WaveIndex >= 0 && WaveIndex < WaveCount ? WaveAt(WaveIndex) : null;
         public float WaveDuration => CurrentWave != null ? CurrentWave.activeSeconds * waveDurationScale : 0f;
         public float WaveRemaining => Mathf.Max(0f, WaveDuration - WaveElapsed);
         public bool IsShowingResults => State == RunState.Defeat || State == RunState.Victory;
@@ -62,10 +75,39 @@ namespace DeathDebt
 
         void Start()
         {
-            spawner.entrySeparationDegrees = schedule.entrySeparationDegrees;
-            string problems = schedule.Validate();
-            if (problems.Length > 0) Debug.LogError($"[RunStateMachine] Wave schedule problems:\n{problems}", schedule);
+            ApplySource();
             EnterReady();
+        }
+
+        /// <summary>Resolves the wave source (override → level → schedule). Safe to call again while in READY.</summary>
+        public void ApplySource()
+        {
+            levelWaves.Clear();
+            var lv = ActiveLevel;
+            string problems;
+            UnityEngine.Object context;
+            if (lv != null)
+            {
+                levelWaves.AddRange(lv.EnabledWaves());
+                spawner.entrySeparationDegrees = lv.rules.entrySeparationDegrees;
+                scheduler.rules = lv.rules;
+                if (lv.rules.seed != 0)
+                {
+                    scheduler.SetSeed(lv.rules.seed);
+                    spawner.SetSeed(lv.rules.seed + 1);
+                    cards.SetSeed(lv.rules.seed + 2);
+                }
+                problems = lv.Validate();
+                context = lv;
+            }
+            else
+            {
+                spawner.entrySeparationDegrees = schedule.entrySeparationDegrees;
+                scheduler.rules = new LevelRules();
+                problems = schedule.Validate();
+                context = schedule;
+            }
+            if (problems.Length > 0) Debug.LogError($"[RunStateMachine] Wave source problems:\n{problems}", context);
         }
 
         void Update()
@@ -100,14 +142,21 @@ namespace DeathDebt
             scheduler.Stop();
             registry.ClearAll(); // plan D3: wave-end hazards are cleared at once and can't hit
             WavesCompleted = WaveIndex + 1;
-            if (WaveIndex >= schedule.Count - 1)
+            if (WaveIndex >= WaveCount - 1)
             {
                 EndAttempt(RunState.Victory);
                 return;
             }
+            var cardEvent = ActiveLevel != null ? ActiveLevel.powerUps.EventAfter(WaveIndex) : null;
+            if (cardEvent != null && !cardEvent.enabled)
+            {
+                BeginWave(WaveIndex + 1); // authored: no menu after this wave
+                return;
+            }
             FreezeForMenu();
             SetState(RunState.Cards);
-            cards.Present();
+            if (cardEvent != null) cards.Present(cardEvent.pool, cardEvent.guaranteed, cardEvent.cardsPerMenu);
+            else cards.Present();
         }
 
         public void Retry() => restart.Restart();
@@ -116,7 +165,7 @@ namespace DeathDebt
         {
             WaveIndex = index;
             WaveElapsed = 0f;
-            scheduler.Begin(schedule.waves[index]);
+            scheduler.Begin(WaveAt(index));
             SetState(RunState.Wave);
         }
 

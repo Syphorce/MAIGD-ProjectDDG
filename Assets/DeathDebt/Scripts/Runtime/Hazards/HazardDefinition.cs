@@ -41,5 +41,10 @@ namespace DeathDebt
 
         public HazardFlight Launch(Vector3 start, Vector3 launchDirection, Vector3 playerPosition) =>
             new HazardFlight(steering, start, launchDirection, playerPosition, speed, lifetime, maxTurnRateDegrees);
+
+        /// <summary>Authored launch: a non-zero override replaces this definition's speed or lifetime.</summary>
+        public HazardFlight Launch(Vector3 start, Vector3 launchDirection, Vector3 playerPosition, SpawnOverrides ov) =>
+            new HazardFlight(steering, start, launchDirection, playerPosition,
+                             ov.speed > 0f ? ov.speed : speed, ov.lifetime > 0f ? ov.lifetime : lifetime, maxTurnRateDegrees);
     }
 }

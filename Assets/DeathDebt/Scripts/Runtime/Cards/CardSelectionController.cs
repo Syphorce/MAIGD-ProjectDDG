@@ -53,9 +53,28 @@ namespace DeathDebt
             }
         }
 
-        public void Present()
+        public void Present() => Present(null, null, cardsPerMenu);
+
+        /// <summary>
+        /// Level card event: an empty <paramref name="menuPool"/> falls back to <see cref="pool"/>; eligible
+        /// <paramref name="guaranteed"/> cards are offered first, the rest of the slots are drawn from the pool.
+        /// </summary>
+        public void Present(IReadOnlyList<CardDefinition> menuPool, IReadOnlyList<CardDefinition> guaranteed, int count)
         {
-            CurrentOffer = CardOfferer.Offer(pool, IsEligible, rng, cardsPerMenu);
+            IReadOnlyList<CardDefinition> source = menuPool != null && menuPool.Count > 0 ? menuPool : pool;
+            count = Mathf.Max(1, count);
+            if (guaranteed == null || guaranteed.Count == 0)
+                CurrentOffer = CardOfferer.Offer(source, IsEligible, rng, count);
+            else
+            {
+                var offer = new List<CardDefinition>(count);
+                foreach (var g in guaranteed)
+                    if (g != null && offer.Count < count && !offer.Contains(g) && IsEligible(g)) offer.Add(g);
+                var rest = new List<CardDefinition>();
+                foreach (var c in source) if (!offer.Contains(c)) rest.Add(c);
+                if (offer.Count < count) offer.AddRange(CardOfferer.Offer(rest, IsEligible, rng, count - offer.Count));
+                CurrentOffer = offer;
+            }
             OfferChanged?.Invoke(CurrentOffer);
         }
 
