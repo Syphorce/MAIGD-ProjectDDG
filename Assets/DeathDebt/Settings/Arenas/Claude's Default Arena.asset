@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8b7caf283d2ab6f41a2ebf5a05bf66fb, type: 3}
-  m_Name: ExperimentTuning
+  m_Name: Claude's Default Arena
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.ExperimentTuning
   arenaRadius: 13
   ceilingHeight: 12.6

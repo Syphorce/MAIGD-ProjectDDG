@@ -55,6 +55,12 @@ namespace DeathDebt
             root.Q<Button>("preset-button").clicked += comfort.ApplyComfortPreset;
             root.Q<Button>("resume-button").clicked += () => pause.SetPaused(false);
             root.Q<Button>("restart-button").clicked += pause.RestartFromMenu;
+            if (LevelLaunch.IsPreview) // Level Editor Preview Game only (Gate G, D5); normal runs and builds never get it
+            {
+                var back = new Button(LevelLaunch.RequestReturn) { name = "return-to-editor-button", text = "Return to Editor (F10)" };
+                back.AddToClassList("pause-button");
+                root.Q<Button>("resume-button").parent.Add(back); // the pause menu's own row; other overlays reuse .pause-actions
+            }
 
             comfort.Changed += RefreshSettings;
             pause.PausedChanged += ShowPause;

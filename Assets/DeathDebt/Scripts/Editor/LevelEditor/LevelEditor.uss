@@ -1,0 +1,26 @@
+.dd-toolbar { flex-direction: row; flex-wrap: wrap; padding: 4px; border-bottom-width: 1px; border-color: rgba(0,0,0,0.4); align-items: center; }
+.dd-toolbar > * { margin-right: 4px; }
+.dd-body { flex-grow: 1; }
+.dd-tree-pane { min-width: 220px; }
+.dd-tree-buttons { flex-direction: row; flex-wrap: wrap; padding: 2px; }
+.dd-inspector { padding: 6px; }
+.dd-id { opacity: 0.55; font-size: 10px; margin-bottom: 6px; }
+.dd-disabled { opacity: 0.45; }
+.dd-inactive { opacity: 0.45; }
+.dd-hint { white-space: normal; font-size: 10px; opacity: 0.75; margin: 0 0 4px 16px; -unity-font-style: italic; }
+.dd-note { padding: 6px; margin-bottom: 6px; border-radius: 3px; background-color: rgba(90, 140, 220, 0.18); }
+.dd-note > Label { white-space: normal; margin-bottom: 4px; }
+.dd-issues { min-height: 80px; max-height: 160px; border-top-width: 1px; border-color: rgba(0,0,0,0.4); }
+.dd-error { color: rgb(240, 90, 90); }
+.dd-warning { color: rgb(235, 190, 70); }
+.dd-ok { color: rgb(120, 200, 120); }
+.dd-status { padding: 2px 6px; opacity: 0.8; }
+.dd-timeline { border-top-width: 1px; border-color: rgba(0,0,0,0.4); padding: 2px 4px; }
+.dd-timeline-bar { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.dd-timeline-bar > * { margin-right: 4px; }
+.dd-timeline-wave { -unity-font-style: bold; }
+.dd-timeline-info { opacity: 0.7; }
+.dd-badge { padding: 1px 6px; border-radius: 3px; font-size: 10px; -unity-font-style: bold; }
+.dd-badge-exact { background-color: rgba(80, 170, 80, 0.45); }
+.dd-badge-indicative { background-color: rgba(200, 150, 40, 0.45); }
+.dd-lanes { max-height: 200px; min-height: 40px; }

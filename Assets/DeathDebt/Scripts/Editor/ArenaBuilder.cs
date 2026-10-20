@@ -14,7 +14,9 @@ namespace DeathDebt.Editor
     public static class ArenaBuilder
     {
         public const string RootName = "Arena";
-        public const string TuningPath = "Assets/DeathDebt/Settings/ExperimentTuning.asset";
+        /// <summary>GUID of the arena tuning asset (Settings/Arenas/Claude's Default Arena.asset); survives renames and moves.</summary>
+        public const string TuningGuid = "44ac2fba80320704b9a17a0c67030745";
+        public static string TuningPath => AssetDatabase.GUIDToAssetPath(TuningGuid);
         const string MeshDir = "Assets/DeathDebt/Generated";
         const string MaterialDir = "Assets/DeathDebt/Materials";
         const int DiskSegments = 96;

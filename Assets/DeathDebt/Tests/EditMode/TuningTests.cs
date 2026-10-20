@@ -6,7 +6,7 @@ namespace DeathDebt.Tests
 {
     public class TuningTests
     {
-        const string TuningPath = "Assets/DeathDebt/Settings/ExperimentTuning.asset";
+        static string TuningPath => DeathDebt.Editor.ArenaBuilder.TuningPath;
         const string ComfortPath = "Assets/DeathDebt/Settings/ComfortDefaults.asset";
 
         static ExperimentTuning LoadTuning()

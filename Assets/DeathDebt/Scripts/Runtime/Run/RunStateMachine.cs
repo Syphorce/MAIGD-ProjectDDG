@@ -75,6 +75,7 @@ namespace DeathDebt
 
         void Start()
         {
+            if (levelOverride == null && LevelLaunch.Override != null) levelOverride = LevelLaunch.Override; // Preview Game
             ApplySource();
             EnterReady();
         }
