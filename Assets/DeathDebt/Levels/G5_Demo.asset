@@ -1,0 +1,187 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: G5_Demo
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  levelId: 42a7c17a002349b48cba9c4e6cd7e94f
+  displayName: New Level
+  formatVersion: 1
+  arena: {fileID: 11400000, guid: 44ac2fba80320704b9a17a0c67030745, type: 2}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  hazards:
+    waves:
+    - label: Wave 1
+      activeSeconds: 20
+      maxActive: 3
+      spawnInterval: 2
+      firstSpawnDelay: 1
+      families: []
+      waveId: 507db0ba11c84d9d84550fe2b1add70f
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: f744305417544b46b12417569b560668
+        name: Group
+        enabled: 1
+        startTime: 0
+        maxActive: 10
+        spawners:
+        - spawnerId: f9428c43e7274b40baaef3265ca95778
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+          bearingDegrees: 45
+          angularSweepPerShot: 18
+          aim: 0
+          aimDegrees: 0
+          delay: 1
+          interval: 2
+          count: 10
+          duration: 0
+          speed: 5
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+        - spawnerId: 4f0ac236b846418d967bb4c67744326f
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+          bearingDegrees: 180.85078
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1
+          interval: 1
+          count: 1
+          duration: 0
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+    - label: Wave 2
+      activeSeconds: 20
+      maxActive: 3
+      spawnInterval: 2
+      firstSpawnDelay: 1
+      families: []
+      waveId: 523a6f1a2ecb4a30acec05934c50b84b
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: d93229dc9a094308b2f83f0f0ee59a2f
+        name: Group
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 0a09eca67ffd456c80faead589337648
+          enabled: 1
+          hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1
+          interval: 1
+          count: 1
+          duration: 0
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+    - label: Wave 3
+      activeSeconds: 20
+      maxActive: 3
+      spawnInterval: 2
+      firstSpawnDelay: 1
+      families: []
+      waveId: 09eb0956d7e947e9813a124d8d77f49d
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: 5ecc8728faa84a50a0b43cfd4d90fcf6
+        name: Group
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 702d632c27184ef6b892491da30555d2
+          enabled: 1
+          hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1
+          interval: 1
+          count: 1
+          duration: 0
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+    - label: Wave 4
+      activeSeconds: 20
+      maxActive: 3
+      spawnInterval: 2
+      firstSpawnDelay: 1
+      families: []
+      waveId: d252238c6bc146e4ac3e04df9222bf8e
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: f1166cf56d2a43db987e1249f4eae97c
+        name: Group
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 3888aa046c1642d1a126e8946e9af12d
+          enabled: 1
+          hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1
+          interval: 1
+          count: 1
+          duration: 0
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+  powerUps:
+    events:
+    - eventId: 99507c1023294b168d6cbb19871d9ee0
+      enabled: 1
+      pool: []
+      cardsPerMenu: 3
+      guaranteed: []
+    - eventId: 736253377d4d44f4805a56b468aa8b4e
+      enabled: 1
+      pool: []
+      cardsPerMenu: 3
+      guaranteed: []
+    - eventId: 9c2f749dbde34dac8414390cdbdab8db
+      enabled: 1
+      pool: []
+      cardsPerMenu: 3
+      guaranteed: []

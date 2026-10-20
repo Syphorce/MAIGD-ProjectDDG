@@ -1,7 +1,9 @@
 # Death Debt — Gate G · Live Level Editor · QA Addendum (G5)
 
 Supplements `Experiment1B_FinalQA.md` (Gate F). Contract: `Docs/GDD/DeathDebt_GateG_Acceptance_Addendum_v1.md` (G01–G16). Scope: DV-04.
-Unity 6000.3.22f1 · branch `Claude-Playground` (base `895d522`, Gate G work uncommitted) · 2026-10-19.
+Unity 6000.3.22f1 · branch `Claude-Playground` (Gate G commit `bdffc7f`, base `895d522`) · 2026-10-19.
+
+**Creator approval (2026-10-19):** `APPROVED: Gate G developer-only Live Level Editor acceptance contract G01–G16; other GDD gap resolutions remain unapproved.`
 Evidence files live outside the repo: `Claude-ProjectDDG/logs/test-results/GateG_*` and `logs/2026-10-19_GateG_*`.
 
 Status key:

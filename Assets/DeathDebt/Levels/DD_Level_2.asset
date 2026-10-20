@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: DD_Level_2
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  levelId: ffebe1c5325c40faa99ddf33d6433dfc
+  displayName: New Level
+  formatVersion: 1
+  arena: {fileID: 11400000, guid: 44ac2fba80320704b9a17a0c67030745, type: 2}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  hazards:
+    waves:
+    - label: Wave 1
+      activeSeconds: 20
+      maxActive: 3
+      spawnInterval: 2
+      firstSpawnDelay: 1
+      families: []
+      waveId: f373405d6e234d4ba4f600a576dfac97
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: 2c5a05ea8e1f43c0b4d5073bd525efba
+        name: Group
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 9db2bf33b8cd4ea09eef344013fa16e0
+          enabled: 1
+          hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1
+          interval: 1
+          count: 1
+          duration: 0
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+  powerUps:
+    events: []
