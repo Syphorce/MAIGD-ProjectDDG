@@ -499,6 +499,8 @@ namespace DeathDebt.Editor
 
         void ShowInspector()
         {
+            // Before CreateGUI (e.g. a preview return right after the domain reload); CreateGUI's Resume rebuilds it.
+            if (inspector == null) return;
             inspector.Clear();
             hinted.Clear();
             hintRule = null;

@@ -84,11 +84,28 @@ namespace DeathDebt
         public static DeathDebtLevelDefinition Load(LevelDraftRecord record)
         {
             if (record == null || string.IsNullOrEmpty(record.levelJson)) return null;
+            PreloadReferences(record.levelJson);
             var l = ScriptableObject.CreateInstance<DeathDebtLevelDefinition>();
             EditorJsonUtility.FromJsonOverwrite(record.levelJson, l);
             l.name = string.IsNullOrEmpty(record.assetPath) ? l.displayName : Path.GetFileNameWithoutExtension(record.assetPath);
             l.hideFlags = HideFlags.DontSave;
             return l;
+        }
+
+        /// <summary>
+        /// Loads every asset the draft references (hazards, cards, arena) before deserializing it. Otherwise one not yet
+        /// in memory (e.g. draft recovery right after Editor start) is loaded mid-transfer, which Unity reports as
+        /// "Unexpected recursive transfer of scripted class". The references resolve either way.
+        /// </summary>
+        static void PreloadReferences(string json)
+        {
+            const string key = "\"guid\":\"";
+            for (int i = json.IndexOf(key, StringComparison.Ordinal); i >= 0; i = json.IndexOf(key, i + key.Length, StringComparison.Ordinal))
+            {
+                if (i + key.Length + 32 > json.Length) break;
+                string path = AssetDatabase.GUIDToAssetPath(json.Substring(i + key.Length, 32));
+                if (!string.IsNullOrEmpty(path)) AssetDatabase.LoadAllAssetsAtPath(path);
+            }
         }
 #endif
     }

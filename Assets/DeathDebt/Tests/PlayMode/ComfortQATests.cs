@@ -137,7 +137,7 @@ namespace DeathDebt.Tests
                     if (!lastRotation.TryGetValue(h, out var prev)) continue;
                     var now = h.transform.rotation;
                     if (h.definition.kind == HazardKind.Cone)
-                        worstConeRate = Mathf.Max(worstConeRate, Quaternion.Angle(prev, now) / Mathf.Max(dt, 1e-4f));
+                        worstConeRate = Mathf.Max(worstConeRate, YawDelta(prev, now) / Mathf.Max(dt, 1e-4f));
                     else
                         worstCubeSpin = Mathf.Max(worstCubeSpin, Quaternion.Angle(launchRotation[h], now));
                     lastRotation[h] = now;
@@ -160,6 +160,14 @@ namespace DeathDebt.Tests
             Assert.LessOrEqual(worstConeRate, 120f * 1.02f, "A Cone turned faster than 120°/s");
             Assert.LessOrEqual(maxEdge, 0.15f + 1e-3f, "Hit feedback exceeded 15 % opacity");
             Assert.AreEqual(0, insideVisible, "A hazard was visible with the camera inside it");
+        }
+
+        // Cones only yaw. Quaternion.Angle's float acos over-reads small per-frame turns by up to ~5 % at 1–2 ms frames,
+        // so measure heading via Atan2 instead (accurate to ~0.02 % there).
+        static float YawDelta(Quaternion a, Quaternion b)
+        {
+            Vector3 fa = a * Vector3.forward, fb = b * Vector3.forward;
+            return Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(fa.x, fa.z) * Mathf.Rad2Deg, Mathf.Atan2(fb.x, fb.z) * Mathf.Rad2Deg));
         }
 
         [UnityTest]
