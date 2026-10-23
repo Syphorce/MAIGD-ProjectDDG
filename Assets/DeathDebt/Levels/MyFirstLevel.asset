@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
   levelId: 8024a0783ada449d8289f74c17f82efd
   displayName: New Level
-  formatVersion: 1
+  formatVersion: 2
   arena: {fileID: 11400000, guid: 44ac2fba80320704b9a17a0c67030745, type: 2}
   rules:
     gameMode: 0
@@ -22,6 +22,17 @@ MonoBehaviour:
     entrySeparationDegrees: 30
     authoredMaxWaitSeconds: 2
     authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 0
+    timeLimitSeconds: 0
+    requiredCount: 1
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers: []
+  damageOverrides: []
   hazards:
     waves:
     - label: Wave 1

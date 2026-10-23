@@ -14,7 +14,7 @@ namespace DeathDebt
         public HazardSpawner spawner;
         public HazardRegistry registry;
         public PauseController pause;
-        public PlayerHealthAndShield health;
+        public PlayerHealth health;
         public RunStateMachine run;
         [Min(0.01f)] public float shortWaveScale = 0.25f;
         public HazardDefinition cube, halfMoon, cone;

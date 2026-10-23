@@ -16,7 +16,7 @@ namespace DeathDebt
         public RestartController restart;
         public FirstPersonPlayerMotor player;
         public HazardSpawner spawner;
-        public PlayerHealthAndShield health;
+        public PlayerHealth health;
         public MapUpgradeState mapUpgrades;
         [Min(1)] public int cardsPerMenu = 3;
 
@@ -47,7 +47,7 @@ namespace DeathDebt
             if (card.maxPicks > 0 && PickCount(card) >= card.maxPicks) return false;
             switch (card.effect)
             {
-                case CardEffect.SpareLife: return health.ShieldCharges < health.maxShieldCharges;
+                case CardEffect.SpareLife: return health.GuardCharges < health.maxGuardCharges;
                 case CardEffect.HeadingTriangle: return !mapUpgrades.HeadingTriangle;
                 default: return true;
             }
@@ -105,10 +105,18 @@ namespace DeathDebt
             switch (card.effect)
             {
                 case CardEffect.FleetFeet: player.speedMultiplier = 1f + card.amount * n; break;
-                case CardEffect.SpareLife: health.AddShieldCharge(); break;
+                case CardEffect.SpareLife: health.AddGuardCharge(); break;
                 case CardEffect.EarlyWarning: spawner.warningBonusSeconds = card.amount * n; break;
                 case CardEffect.HeadingTriangle: mapUpgrades.UnlockHeadingTriangle(); break;
             }
+        }
+
+        /// <summary>Closes an open offer without choosing (e.g. the run ended during the menu). Picks are kept.</summary>
+        public void CloseOffer()
+        {
+            if (CurrentOffer == null) return;
+            CurrentOffer = null;
+            OfferChanged?.Invoke(null);
         }
 
         public void ResetForAttempt()

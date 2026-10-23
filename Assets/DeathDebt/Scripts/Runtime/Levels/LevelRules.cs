@@ -5,7 +5,7 @@ namespace DeathDebt
     public enum GameMode
     {
         Survival,
-        // Reserved by the Gate G contract; not implemented. Validation rejects these.
+        // Format 1 only. Level format 2 (G1) moved the objective to DeathDebtLevelDefinition.objective; these map on upgrade.
         Countdown,
         Collect,
         Area,
@@ -14,6 +14,7 @@ namespace DeathDebt
     [Serializable]
     public class LevelRules
     {
+        [UnityEngine.HideInInspector, UnityEngine.Tooltip("Format 1 only; superseded by the level objective (format 2).")]
         public GameMode gameMode = GameMode.Survival;
         [UnityEngine.Tooltip("0 = random every run.")]
         public int seed;

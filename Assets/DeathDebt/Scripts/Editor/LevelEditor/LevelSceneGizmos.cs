@@ -83,7 +83,46 @@ namespace DeathDebt.Editor
             DrawPlatesAndGhosts(res, t);
             if (wave.mode != WaveMode.Random) DrawSpawners(src, res, entryR, y);
             DrawDummy(src, res, t);
+            DrawMarkers(src);
             DrawLegend(src, res, t);
+        }
+
+        static readonly Color ItemColor = new Color(0.95f, 0.85f, 0.3f, 1f);
+        static readonly Color ZoneColor = new Color(0.4f, 0.75f, 1f, 1f);
+
+        // Objective markers (G1): item = small diamond + ring, zone = filled disc. Drag on the floor; Undo via the SerializedObject.
+        static void DrawMarkers(ILevelPreviewSource src)
+        {
+            var markers = src.Session.draft.markers;
+            for (int i = 0; i < markers.Count; i++)
+            {
+                var m = markers[i];
+                if (m == null) continue;
+                var pos = new Vector3(m.position.x, 0.02f, m.position.y);
+                bool zone = m.kind == ObjectiveMarkerKind.ControlZone;
+                var col = zone ? ZoneColor : ItemColor;
+                Handles.color = new Color(col.r, col.g, col.b, zone ? 0.15f : 0.3f);
+                Handles.DrawSolidDisc(pos, Vector3.up, m.radius);
+                Handles.color = col;
+                Handles.DrawWireDisc(pos, Vector3.up, m.radius, 2f);
+                if (!zone) Handles.CubeHandleCap(0, pos + Vector3.up * 0.4f, Quaternion.Euler(45f, 0f, 45f), 0.3f, EventType.Repaint);
+                Handles.Label(pos + Vector3.up * 0.8f, $"{(zone ? "ZONE" : "ITEM")} {m.label}");
+                EditorGUI.BeginChangeCheck();
+                float hs = HandleUtility.GetHandleSize(pos) * 0.1f;
+                var moved = Handles.Slider2D(pos, Vector3.up, Vector3.right, Vector3.forward, hs, Handles.CircleHandleCap, 0f);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    var so = src.Session.so;
+                    so.Update();
+                    var p = so.FindProperty($"markers.Array.data[{i}].position");
+                    if (p != null)
+                    {
+                        p.vector2Value = new Vector2(moved.x, moved.z);
+                        so.ApplyModifiedProperties();
+                        src.PreviewInputsChanged();
+                    }
+                }
+            }
         }
 
         static bool IsSelected(NodeRef sel, LevelSpawner s, LevelWave wave)

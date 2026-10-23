@@ -23,7 +23,7 @@ namespace DeathDebt.Tests
         HazardRegistry registry;
         RunStateMachine run;
         CardSelectionController cards;
-        PlayerHealthAndShield health;
+        PlayerHealth health;
 
         public override void Setup()
         {
@@ -44,7 +44,7 @@ namespace DeathDebt.Tests
             registry = Object.FindFirstObjectByType<HazardRegistry>();
             run = Object.FindFirstObjectByType<RunStateMachine>();
             cards = Object.FindFirstObjectByType<CardSelectionController>();
-            health = Object.FindFirstObjectByType<PlayerHealthAndShield>();
+            health = Object.FindFirstObjectByType<PlayerHealth>();
             comfort.persist = false;
             comfort.Load();
             Object.FindFirstObjectByType<HazardQASpawner>().enabled = false;
@@ -98,8 +98,8 @@ namespace DeathDebt.Tests
         public IEnumerator U21_SixtySecondsOfWaves3And4_NoSpin_NoFlash_NoCameraReaction()
         {
             yield return LoadArena();
-            // Real contacts, but enough hearts to survive the soak: hits, immunity pass-throughs and edge tints all happen.
-            health.maxHearts = 999;
+            // Real contacts, but enough Health to survive the soak: hits, immunity pass-throughs and edge tints all happen.
+            health.baseMaxHealth = 1000000;
             health.ResetForAttempt();
             var hitEdge = Object.FindFirstObjectByType<CombatHudView>().GetComponent<UIDocument>().rootVisualElement.Q("hit-edge");
             int hits = 0;

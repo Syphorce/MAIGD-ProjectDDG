@@ -41,8 +41,8 @@
 }
 
 .health-panel {
-    flex-direction: row;
-    align-items: center;
+    flex-direction: column;
+    width: 400px;
 }
 
 /* --- Tactical map (Gate E): top-right, north-up; size and opacity set from comfort settings --- */
@@ -167,19 +167,109 @@
     margin-right: 6px;
 }
 
-.shield-row .hud-icon {
-    width: 20px; height: 24px;
+/* --- Health HUD (G1 greybox, G1_UX_Spec §1; sizes TEMP). State reads from text and shape; colour is redundant. --- */
+.hp-row {
+    flex-direction: row;
+    align-items: flex-end;
+    height: 32px;
 }
 
-.shield-row {
-    margin-left: 10px;
-}
-
-.hearts-count {
-    font-size: 18px;
-    color: rgba(230, 230, 230, 0.9);
-    margin-left: 4px;
+.hp-value {
+    font-size: 24px;
+    color: rgba(235, 235, 235, 0.95);
     -unity-font-style: bold;
+    margin-right: 12px;
+}
+
+.hp-state, .hp-invuln {
+    display: none;
+    -unity-font-style: bold;
+    margin-right: 10px;
+}
+
+.hp-state { font-size: 18px; color: rgb(255, 120, 110); }
+.hp-invuln { font-size: 16px; color: rgb(235, 235, 235); }
+.hp-state--critical, .hp-invuln--on { display: flex; }
+
+.hp-bar {
+    width: 400px; height: 16px;
+    margin-top: 4px;
+    border-width: 2px;
+    border-color: rgba(220, 220, 220, 0.8);
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+.hp-bar-fill, .hp-bar-chip {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+}
+
+.hp-bar-fill { background-color: rgb(205, 205, 212); }
+.hp-bar-chip { background-color: rgb(205, 80, 80); }
+
+.hp-bar-notch {
+    position: absolute;
+    top: -6px;
+    width: 2px; height: 24px;
+    background-color: rgba(255, 255, 255, 0.8);
+}
+
+/* Critical: taller bar, thicker border (shape cue), not a pulse. */
+.hp-bar--critical {
+    height: 22px;
+    border-width: 4px;
+    border-color: rgb(255, 120, 110);
+}
+
+/* Invulnerability window: white outline; opacity follows the remaining window time (set in code). */
+.hp-bar--invuln {
+    border-color: rgb(255, 255, 255);
+}
+
+.guard-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 6px;
+    display: none;
+}
+
+.guard-row--visible { display: flex; }
+
+.guard-label {
+    font-size: 14px;
+    color: rgba(230, 230, 230, 0.9);
+    margin-right: 6px;
+}
+
+.guard-chip {
+    width: 22px; height: 22px;
+    margin-right: 4px;
+    border-width: 2px;
+    border-color: rgb(230, 230, 230);
+}
+
+.guard-chip--full { background-color: rgb(230, 230, 230); }
+
+.hp-float-layer {
+    width: 400px; height: 60px;
+}
+
+.hp-float {
+    position: absolute;
+    left: 0; top: 0;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 140, 130);
+}
+
+.hit-dir {
+    position: absolute;
+    width: 72px; height: 72px;
+    font-size: 56px;
+    -unity-text-align: middle-center;
+    color: rgb(255, 120, 110);
+    opacity: 0;
+    transform-origin: center;
 }
 
 /* Contained edge tint on hit: thin border, low opacity, no full-screen fill, no flashing. */

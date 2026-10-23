@@ -519,6 +519,9 @@ namespace DeathDebt.Editor
                     AddField(so.FindProperty("displayName"));
                     AddField(so.FindProperty("arena"));
                     AddField(so.FindProperty("rules"));
+                    AddField(so.FindProperty("objective"));
+                    AddField(so.FindProperty("markers"));
+                    AddField(so.FindProperty("damageOverrides"));
                     AddField(so.FindProperty("powerUps"));
                     break;
                 case NodeKind.Wave:

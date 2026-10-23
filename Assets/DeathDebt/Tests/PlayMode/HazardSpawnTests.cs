@@ -33,7 +33,7 @@ namespace DeathDebt.Tests
             comfort.Load();
             qa.enabled = false; // tests drive spawns directly
             // These tests cover hazard behavior, not health: keep contacts from causing defeat mid-test.
-            UnityEngine.Object.FindFirstObjectByType<PlayerHealthAndShield>().Invulnerable = true;
+            UnityEngine.Object.FindFirstObjectByType<PlayerHealth>().Invulnerable = true;
             for (int i = 0; i < 10; i++) yield return null;
         }
 

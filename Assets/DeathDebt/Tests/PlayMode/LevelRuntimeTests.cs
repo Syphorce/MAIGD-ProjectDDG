@@ -27,7 +27,7 @@ namespace DeathDebt.Tests
             comfort.persist = false;
             comfort.Load();
             UnityEngine.Object.FindFirstObjectByType<HazardQASpawner>().enabled = false;
-            UnityEngine.Object.FindFirstObjectByType<PlayerHealthAndShield>().Invulnerable = true;
+            UnityEngine.Object.FindFirstObjectByType<PlayerHealth>().Invulnerable = true;
             run.waveDurationScale = waveScale;
             cube = run.schedule.waves[0].families[0].hazard;
             for (int i = 0; i < 5; i++) yield return null;

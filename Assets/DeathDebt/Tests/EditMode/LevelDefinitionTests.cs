@@ -153,12 +153,13 @@ namespace DeathDebt.Tests
         }
 
         [Test]
-        public void Validate_RejectsUnsupportedModesAndBrokenWaves()
+        public void Validate_RejectsInvalidObjectivesAndBrokenWaves()
         {
             var level = Converted();
-            level.rules.gameMode = GameMode.Countdown;
-            StringAssert.Contains("not supported", level.Validate());
-            level.rules.gameMode = GameMode.Survival;
+            // G1 (format 2): an objective type without the markers it needs replaces the old "unsupported mode" case.
+            level.objective = new LevelObjective { type = DeathDebt.Core.Objectives.ObjectiveType.Collection, requiredCount = 2, timeLimitSeconds = 30f };
+            StringAssert.Contains("needs 2 item marker(s)", level.Validate());
+            level.objective = new LevelObjective();
 
             level.hazards.waves[0].mode = WaveMode.Authored;
             StringAssert.Contains("no enabled spawners", level.Validate());

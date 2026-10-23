@@ -13,10 +13,9 @@ MonoBehaviour:
   m_Name: C02_SpareLife
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.CardDefinition
   id: C02
-  displayName: Spare Life
-  effectText: +1 shield charge that absorbs one hit before your hearts (hold up to
-    2)
-  chipLabel: SHIELD
+  displayName: Guard
+  effectText: Blocks the next damaging hit (hold up to 2)
+  chipLabel: GUARD
   effect: 1
   amount: 0
   maxPicks: 0

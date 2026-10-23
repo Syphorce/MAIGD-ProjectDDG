@@ -91,7 +91,7 @@ namespace DeathDebt.Editor
             systems.AddComponent<FrameTimeProbe>();
             var (registry, spawner, qa) = BuildHazardSystems(systems, tuning, motor, rig, restart, pause);
 
-            var health = systems.AddComponent<PlayerHealthAndShield>();
+            var health = systems.AddComponent<PlayerHealth>();
             health.registry = registry;
             health.restart = restart;
             qa.health = health;
@@ -153,7 +153,7 @@ namespace DeathDebt.Editor
         }
 
         static (RunStateMachine, CardSelectionController) BuildRunSystems(GameObject systems, HazardRegistry registry,
-            HazardSpawner spawner, PlayerHealthAndShield health, RestartController restart, InputRouter input,
+            HazardSpawner spawner, PlayerHealth health, RestartController restart, InputRouter input,
             FirstPersonPlayerMotor motor, PauseController pause)
         {
             var runGo = new GameObject("Run");

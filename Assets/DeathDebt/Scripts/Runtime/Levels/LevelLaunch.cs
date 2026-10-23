@@ -87,6 +87,7 @@ namespace DeathDebt
             PreloadReferences(record.levelJson);
             var l = ScriptableObject.CreateInstance<DeathDebtLevelDefinition>();
             EditorJsonUtility.FromJsonOverwrite(record.levelJson, l);
+            l.UpgradeFormat(); // drafts written by an older format
             l.name = string.IsNullOrEmpty(record.assetPath) ? l.displayName : Path.GetFileNameWithoutExtension(record.assetPath);
             l.hideFlags = HideFlags.DontSave;
             return l;

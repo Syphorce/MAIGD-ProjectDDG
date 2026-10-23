@@ -5,11 +5,25 @@
         <ui:Label name="first-run-prompt" class="first-run-prompt" text="WASD MOVE · MOUSE LOOK · SPACE JUMP · M MAP" picking-mode="Ignore" />
         <ui:VisualElement name="hit-edge" class="hit-edge" picking-mode="Ignore" />
         <ui:VisualElement name="threat-layer" class="threat-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="hit-dir-layer" class="threat-layer" picking-mode="Ignore">
+            <ui:Label name="hit-dir" class="hit-dir" text="▲" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:VisualElement name="top-left" class="top-left" picking-mode="Ignore">
             <ui:VisualElement name="health-panel" class="health-panel" picking-mode="Ignore">
-                <ui:VisualElement name="hearts-row" class="icon-row" picking-mode="Ignore" />
-                <ui:Label name="hearts-count" class="hearts-count" text="3/3" picking-mode="Ignore" />
-                <ui:VisualElement name="shield-row" class="icon-row shield-row" picking-mode="Ignore" />
+                <ui:VisualElement name="hp-row" class="hp-row" picking-mode="Ignore">
+                    <ui:Label name="hp-value" class="hp-value" text="HP 100 / 100" picking-mode="Ignore" />
+                    <ui:Label name="hp-state" class="hp-state" text="[!] CRITICAL" picking-mode="Ignore" />
+                    <ui:Label name="hp-invuln" class="hp-invuln" text="INVULN" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="hp-bar" class="hp-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="hp-bar-chip" class="hp-bar-chip" picking-mode="Ignore" />
+                    <ui:VisualElement name="hp-bar-fill" class="hp-bar-fill" picking-mode="Ignore" />
+                    <ui:VisualElement name="hp-bar-notch" class="hp-bar-notch" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="guard-row" class="guard-row" picking-mode="Ignore">
+                    <ui:Label name="guard-label" class="guard-label" text="GUARD" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="hp-float-layer" class="hp-float-layer" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="upgrade-row" class="upgrade-row" picking-mode="Ignore" />
         </ui:VisualElement>

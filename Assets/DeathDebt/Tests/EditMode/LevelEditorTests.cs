@@ -194,12 +194,13 @@ namespace DeathDebt.Tests
         }
 
         [Test]
-        public void Validator_UnsupportedModeAndNoWaves_AreErrors()
+        public void Validator_InvalidObjectiveAndNoWaves_AreErrors()
         {
             var l = NewLevel();
-            l.rules.gameMode = GameMode.Countdown;
-            Assert.IsTrue(LevelValidator.Validate(l).Any(i => i.severity == Severity.Error && i.message.Contains("not supported")));
-            l.rules.gameMode = GameMode.Survival;
+            // G1 (format 2): an Area Control objective with no zone replaces the old "unsupported mode" case.
+            l.objective = new LevelObjective { type = DeathDebt.Core.Objectives.ObjectiveType.AreaControl, timeLimitSeconds = 30f, requiredSeconds = 10f };
+            Assert.IsTrue(LevelValidator.Validate(l).Any(i => i.severity == Severity.Error && i.message.Contains("zone marker")));
+            l.objective = new LevelObjective();
             l.hazards.waves.Clear();
             Assert.IsTrue(LevelValidator.Validate(l).Any(i => i.severity == Severity.Error && i.message.Contains("No enabled waves")));
         }

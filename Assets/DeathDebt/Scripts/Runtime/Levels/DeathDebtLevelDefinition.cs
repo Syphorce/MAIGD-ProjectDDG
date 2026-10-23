@@ -6,13 +6,16 @@ using UnityEngine;
 namespace DeathDebt
 {
     /// <summary>
-    /// One playable level: rules, hazard waves and card events in a single asset (Gate G, plan §2). Sections are embedded
-    /// serializable classes, so duplicating the asset is a deep copy. Hazard and card definitions are shared by reference.
+    /// One playable level (a minigame, GDD Rev 2 §5.2): rules, objective, objective markers, damage overrides, hazard waves
+    /// and card events in a single asset (Gate G, plan §2). Sections are embedded serializable classes, so duplicating the
+    /// asset is a deep copy. Hazard and card definitions are shared by reference.
+    /// Format 2 (G1) adds <see cref="objective"/>, <see cref="markers"/> and <see cref="damageOverrides"/>; older data is
+    /// brought up to date by <see cref="UpgradeFormat"/>.
     /// </summary>
     [CreateAssetMenu(fileName = "Level", menuName = "Death Debt/Level Definition")]
-    public class DeathDebtLevelDefinition : ScriptableObject
+    public partial class DeathDebtLevelDefinition : ScriptableObject
     {
-        public const int CurrentFormatVersion = 1;
+        public const int CurrentFormatVersion = 2;
 
         public string levelId = "";
         public string displayName = "Level";
@@ -20,10 +23,58 @@ namespace DeathDebt
         [Tooltip("Read-only reference; arena editing is out of scope for Gate G.")]
         public ExperimentTuning arena;
         public LevelRules rules = new LevelRules();
+        public LevelObjective objective = new LevelObjective();
+        [Tooltip("Collection items and Area Control zones, referenced by label from the objective.")]
+        public List<ObjectiveMarker> markers = new List<ObjectiveMarker>();
+        [Tooltip("This minigame's damage per hazard family; families not listed use their definition's damage.")]
+        public List<HazardDamageOverride> damageOverrides = new List<HazardDamageOverride>();
         public HazardSequence hazards = new HazardSequence();
         public PowerUpSequence powerUps = new PowerUpSequence();
 
         public static string NewId() => Guid.NewGuid().ToString("N");
+
+        void OnEnable() => UpgradeFormat();
+
+        /// <summary>
+        /// Brings older data to <see cref="CurrentFormatVersion"/> in memory. 1 → 2: the objective comes from the old
+        /// <c>rules.gameMode</c> (only Survival ever ran) with time limit 0 = the enabled waves' total, which keeps the
+        /// old behaviour; waves, cards and IDs are untouched. Newer formats are left alone (validation reports them).
+        /// Returns true if anything changed.
+        /// </summary>
+        public bool UpgradeFormat()
+        {
+            if (formatVersion >= CurrentFormatVersion) return false;
+            if (formatVersion < 2)
+            {
+                objective = new LevelObjective { type = ObjectiveTypeFor(rules.gameMode) };
+                markers ??= new List<ObjectiveMarker>();
+                damageOverrides ??= new List<HazardDamageOverride>();
+                rules.gameMode = GameMode.Survival;
+            }
+            formatVersion = CurrentFormatVersion;
+            return true;
+        }
+
+        static Core.Objectives.ObjectiveType ObjectiveTypeFor(GameMode m) =>
+            m == GameMode.Collect ? Core.Objectives.ObjectiveType.Collection
+            : m == GameMode.Area ? Core.Objectives.ObjectiveType.AreaControl
+            : Core.Objectives.ObjectiveType.Survival;
+
+        /// <summary>Damage of one hit by <paramref name="hazard"/> in this level: its override, else the definition's.</summary>
+        public int DamageFor(HazardDefinition hazard)
+        {
+            if (hazard == null) return 0;
+            foreach (var o in damageOverrides) if (o != null && o.hazard == hazard) return o.damage;
+            return hazard.damage;
+        }
+
+        /// <summary>Seconds of all enabled waves: the Survival time limit when the objective's is 0.</summary>
+        public float TotalWaveSeconds()
+        {
+            float t = 0f;
+            foreach (var w in EnabledWaves()) t += w.activeSeconds;
+            return t;
+        }
 
         /// <summary>Waves that take part in a run, in order.</summary>
         public List<LevelWave> EnabledWaves()
@@ -51,6 +102,8 @@ namespace DeathDebt
             }
             foreach (var e in powerUps.events)
                 if (e != null && string.IsNullOrEmpty(e.eventId)) e.eventId = NewId();
+            foreach (var m in markers)
+                if (m != null && string.IsNullOrEmpty(m.markerId)) m.markerId = NewId();
         }
 
         /// <summary>Gives every level/wave/group/spawner/event a new ID (Duplicate / Save As).</summary>
@@ -69,6 +122,7 @@ namespace DeathDebt
                 }
             }
             foreach (var e in powerUps.events) if (e != null) e.eventId = "";
+            foreach (var m in markers) if (m != null) m.markerId = "";
             EnsureIds();
         }
 
@@ -76,7 +130,7 @@ namespace DeathDebt
         public string Validate()
         {
             var sb = new StringBuilder();
-            if (rules.gameMode != GameMode.Survival) sb.AppendLine($"Game mode {rules.gameMode} is not supported yet; only Survival runs.");
+            ValidateObjective(sb);
             var waves = EnabledWaves();
             if (waves.Count == 0) sb.AppendLine("No enabled waves.");
             var ids = new HashSet<string>();
@@ -133,5 +187,71 @@ namespace DeathDebt
             }
             return sb.ToString();
         }
+
+        /// <summary>Markers that <paramref name="labels"/> select (empty = every marker of that kind).</summary>
+        public List<ObjectiveMarker> MarkersFor(ObjectiveMarkerKind kind, List<string> labels)
+        {
+            var list = new List<ObjectiveMarker>();
+            foreach (var m in markers)
+                if (m != null && m.kind == kind && (labels == null || labels.Count == 0 || labels.Contains(m.label))) list.Add(m);
+            return list;
+        }
+
+        void ValidateObjective(StringBuilder sb)
+        {
+            if (objective == null) { sb.AppendLine("Objective block is missing."); return; }
+            var labels = new HashSet<string>();
+            float arenaRadius = arena != null ? arena.arenaRadius : float.PositiveInfinity;
+            foreach (var m in markers)
+            {
+                if (m == null) continue;
+                string mn = $"Marker '{m.label}'";
+                if (string.IsNullOrWhiteSpace(m.label)) sb.AppendLine("A marker has no label.");
+                else if (!labels.Add(m.label)) sb.AppendLine($"{mn}: label is used by another marker.");
+                if (!Finite(m.position.x) || !Finite(m.position.y) || !Finite(m.radius) || m.radius <= 0f)
+                    sb.AppendLine($"{mn}: position and radius must be numbers, radius above 0.");
+                else if (m.position.magnitude + m.radius > arenaRadius)
+                    sb.AppendLine($"{mn}: lies outside the arena (radius {arenaRadius:0.#} m).");
+            }
+
+            var o = objective;
+            ValidateMarkerUse(sb, "Objective", o.type, o.requiredCount, o.markerLabels);
+            if (o.type == Core.Objectives.ObjectiveType.Combination)
+            {
+                if (o.components.Count < 2) sb.AppendLine("Combination: needs at least 2 components.");
+                for (int i = 0; i < o.components.Count; i++)
+                {
+                    var c = o.components[i];
+                    if (c == null) continue;
+                    if (c.type == Core.Objectives.ObjectiveType.Combination) sb.AppendLine($"Combination component {i + 1}: can't be a Combination.");
+                    else ValidateMarkerUse(sb, $"Combination component {i + 1}", c.type, c.requiredCount, c.markerLabels);
+                }
+            }
+            foreach (var line in ObjectiveSpecErrors()) sb.AppendLine(line);
+
+            foreach (var d in damageOverrides)
+                if (d != null && d.hazard == null) sb.AppendLine("A damage override has no hazard.");
+        }
+
+        void ValidateMarkerUse(StringBuilder sb, string what, Core.Objectives.ObjectiveType type, int requiredCount, List<string> labels)
+        {
+            var kind = type == Core.Objectives.ObjectiveType.AreaControl ? ObjectiveMarkerKind.ControlZone : ObjectiveMarkerKind.CollectItem;
+            bool usesMarkers = type == Core.Objectives.ObjectiveType.Collection || type == Core.Objectives.ObjectiveType.AreaControl;
+            foreach (var label in labels)
+            {
+                var m = markers.Find(x => x != null && x.label == label);
+                if (m == null) sb.AppendLine($"{what}: marker '{label}' doesn't exist.");
+                else if (!usesMarkers) sb.AppendLine($"{what}: a {type} objective doesn't use markers ('{label}').");
+                else if (m.kind != kind) sb.AppendLine($"{what}: marker '{label}' is a {m.kind}, expected {kind}.");
+            }
+            if (!usesMarkers) return;
+            int count = MarkersFor(kind, labels).Count;
+            if (type == Core.Objectives.ObjectiveType.Collection && count < Mathf.Max(1, requiredCount))
+                sb.AppendLine($"{what}: needs {Mathf.Max(1, requiredCount)} item marker(s), has {count}.");
+            if (type == Core.Objectives.ObjectiveType.AreaControl && count == 0)
+                sb.AppendLine($"{what}: needs at least one zone marker.");
+        }
+
+        static bool Finite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
     }
 }

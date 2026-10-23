@@ -80,7 +80,7 @@ namespace DeathDebt
             if (state == RunState.Defeat)
             {
                 waveReached.text = $"Reached wave {Mathf.Max(1, run.WaveIndex + 1)} of {total}";
-                finalHit.text = run.FinalHazard != null ? $"Final hit: {run.FinalHazard.displayName}" : "Final hit: —";
+                finalHit.text = !string.IsNullOrEmpty(run.FinalCause) ? $"Cause of death: {run.FinalCause}" : "Cause of death: —";
                 survived.text = $"Survived {run.AttemptSeconds:0.0} s";
             }
             else if (state == RunState.Victory)

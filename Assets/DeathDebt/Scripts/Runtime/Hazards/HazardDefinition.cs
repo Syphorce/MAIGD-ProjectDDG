@@ -29,6 +29,10 @@ namespace DeathDebt
         [Tooltip("Bounded homing only: maximum heading change in degrees per second.")]
         [Min(0f)] public float maxTurnRateDegrees = 120f;
 
+        [Header("Damage (GDD Rev 2 §4.3.1)")]
+        [Tooltip("Health removed per accepted hit. A level can override it per hazard. TEMP balance (not HCD-approved).")]
+        [Min(0)] public int damage = 20;
+
         [Header("Presentation (GDD §3.1)")]
         [Tooltip("Cube edge, crescent maximum diameter, or cone length, in meters.")]
         [Min(0.05f)] public float size = 0.55f;

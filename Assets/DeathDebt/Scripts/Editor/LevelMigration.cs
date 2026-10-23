@@ -21,6 +21,28 @@ namespace DeathDebt.Editor
             EditorGUIUtility.PingObject(level);
         }
 
+        /// <summary>
+        /// Saves every level asset whose file is older than <see cref="DeathDebtLevelDefinition.CurrentFormatVersion"/>
+        /// (G1: format 1 → 2). Loading already upgrades in memory; this writes the result. Returns the paths saved.
+        /// </summary>
+        [MenuItem("Death Debt/Levels/Upgrade All Levels To Current Format")]
+        public static List<string> UpgradeAllLevelAssets()
+        {
+            var saved = new List<string>();
+            foreach (var guid in AssetDatabase.FindAssets("t:DeathDebtLevelDefinition"))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var l = AssetDatabase.LoadAssetAtPath<DeathDebtLevelDefinition>(path);
+                if (l == null || System.IO.File.ReadAllText(path).Contains($"formatVersion: {DeathDebtLevelDefinition.CurrentFormatVersion}")) continue;
+                l.UpgradeFormat();
+                EditorUtility.SetDirty(l);
+                saved.Add(path);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[LevelMigration] Upgraded {saved.Count} level(s) to format {DeathDebtLevelDefinition.CurrentFormatVersion}: {string.Join(", ", saved)}");
+            return saved;
+        }
+
         /// <summary>Loads the migrated level, creating it from the schedule if missing. An existing asset is never overwritten.</summary>
         public static DeathDebtLevelDefinition EnsureFourWaveLevel()
         {

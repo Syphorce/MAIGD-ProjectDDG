@@ -24,7 +24,7 @@ namespace DeathDebt
         public WaveScheduler scheduler;
         public HazardSpawner spawner;
         public HazardRegistry registry;
-        public PlayerHealthAndShield health;
+        public PlayerHealth health;
         public RestartController restart;
         public InputRouter input;
         public FirstPersonPlayerMotor player;
@@ -42,6 +42,8 @@ namespace DeathDebt
         /// <summary>Active (in-wave) seconds this attempt.</summary>
         public float AttemptSeconds { get; private set; }
         public HazardDefinition FinalHazard { get; private set; }
+        /// <summary>What ended the attempt: the hazard's name or a penalty cause (GDD Rev 2 §5.5). Empty unless defeated.</summary>
+        public string FinalCause { get; private set; } = "";
 
         readonly List<LevelWave> levelWaves = new List<LevelWave>();
 
@@ -100,9 +102,13 @@ namespace DeathDebt
                 }
                 problems = lv.Validate();
                 context = lv;
+                health.DamageResolver = lv.DamageFor;
+                if (lv.objective.type != DeathDebt.Core.Objectives.ObjectiveType.Survival)
+                    Debug.LogWarning($"[RunStateMachine] '{lv.displayName}' has a {lv.objective.type} objective; the arena plays it as Survival until objectives are integrated (G2).", lv);
             }
             else
             {
+                health.DamageResolver = null;
                 spawner.entrySeparationDegrees = schedule.entrySeparationDegrees;
                 scheduler.rules = new LevelRules();
                 problems = schedule.Validate();
@@ -179,9 +185,17 @@ namespace DeathDebt
 
         void OnDefeated(HazardDefinition finalHazard)
         {
-            // QA spawns can hit in READY; nothing can hit during cards or results.
-            if (State != RunState.Wave && State != RunState.Ready) return;
+            // QA spawns can hit in READY. Hazards can't hit during cards, but penalty damage can (GDD Rev 2 §5.5), and
+            // zero Health ends the run at once (§4.3.1): close the menu first so no card can be taken at 0 Health.
+            // Results are final: a terminal state already reached stays (whichever happens first wins).
+            if (State == RunState.Cards)
+            {
+                cards.CloseOffer();
+                Unfreeze();
+            }
+            else if (State != RunState.Wave && State != RunState.Ready) return;
             FinalHazard = finalHazard;
+            FinalCause = health.LastDamageCause;
             scheduler.Stop();
             registry.ClearAll();
             EndAttempt(RunState.Defeat);
@@ -231,6 +245,7 @@ namespace DeathDebt
             AttemptSeconds = 0f;
             WavesCompleted = 0;
             FinalHazard = null;
+            FinalCause = "";
             EnterReady();
         }
 

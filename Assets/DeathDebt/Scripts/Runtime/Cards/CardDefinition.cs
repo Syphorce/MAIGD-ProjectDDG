@@ -6,7 +6,7 @@ namespace DeathDebt
     {
         /// <summary>C01: + <see cref="CardDefinition.amount"/> movement speed fraction per pick.</summary>
         FleetFeet,
-        /// <summary>C02: +1 one-hit shield charge (held charges capped by health).</summary>
+        /// <summary>C02 Guard (GDD Rev 2 §8.1): +1 charge that absorbs the next damaging hit (held charges capped by health).</summary>
         SpareLife,
         /// <summary>C04: + <see cref="CardDefinition.amount"/> seconds of warning on future hazards per pick.</summary>
         EarlyWarning,

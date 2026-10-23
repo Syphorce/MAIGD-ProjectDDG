@@ -176,7 +176,7 @@ namespace DeathDebt.Tests
                 string file = LevelDraftStore.Write(d);
                 var record = LevelDraftStore.Find(asset, out _);
 
-                record.levelJson = record.levelJson.Replace("\"formatVersion\":1", "\"formatVersion\":99");
+                record.levelJson = record.levelJson.Replace($"\"formatVersion\":{DeathDebtLevelDefinition.CurrentFormatVersion}", "\"formatVersion\":99");
                 StringAssert.Contains("\"formatVersion\":99", record.levelJson);
                 Assert.IsNull(LevelDraftStore.TryLoad(record, file, out string error));
                 StringAssert.Contains("newer", error);

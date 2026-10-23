@@ -1,0 +1,59 @@
+namespace DeathDebt.Core.Economy
+{
+    public enum TransactionStatus { Applied, Duplicate, Rejected }
+
+    public enum RejectReason
+    {
+        None,
+        InvalidTransactionId,
+        InvalidAmount,
+        InsufficientFunds,
+        NothingToRepay,
+        NoActiveRun,
+        RunEnded,
+        RunInProgress,
+        AlreadyStarted,
+        UnknownRun,
+        VictoryAlreadyCommitted,
+        DeathAlreadyCommitted,
+        VictoryRequired,
+        FinaleAlreadyCommitted,
+        UnknownItem,
+        AlreadyOwned,
+        MaxTier,
+        SaveFailed
+    }
+
+    /// <summary>Health damage for the Health system to apply (the economy never models Health). Flags are TEMP (not HCD-approved).</summary>
+    public sealed class HealthPenalty
+    {
+        public int Damage;
+        public bool CanKill;
+        public bool IgnoresInvulnerability;
+        public bool StartsInvulnerability;
+    }
+
+    /// <summary>Outcome of one economy operation. Deltas are the amounts actually moved (zero for Duplicate/Rejected).</summary>
+    public sealed class TransactionResult
+    {
+        public string TransactionId { get; internal set; }
+        public TransactionStatus Status { get; internal set; }
+        public RejectReason Reason { get; internal set; }
+        /// <summary>Always <= 0: debt is never increased.</summary>
+        public long DebtDelta { get; internal set; }
+        public long WalletDelta { get; internal set; }
+        public long CarriedCashDelta { get; internal set; }
+        public long LuckGained { get; internal set; }
+        /// <summary>Non-null only when the Health system must apply damage.</summary>
+        public HealthPenalty HealthPenalty { get; internal set; }
+        public long DebtAfter { get; internal set; }
+        public long WalletAfter { get; internal set; }
+        public long CarriedCashAfter { get; internal set; }
+
+        public bool IsApplied => Status == TransactionStatus.Applied;
+        public bool IsDuplicate => Status == TransactionStatus.Duplicate;
+        public bool IsRejected => Status == TransactionStatus.Rejected;
+        /// <summary>Debt removed by this operation (automatic deduction or REPAY), >= 0.</summary>
+        public long DebtReduction => -DebtDelta;
+    }
+}

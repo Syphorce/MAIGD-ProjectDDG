@@ -2,6 +2,7 @@
     "name": "DeathDebt.Tests.EditMode",
     "rootNamespace": "DeathDebt.Tests",
     "references": [
+        "DeathDebt.Core",
         "DeathDebt.Runtime",
         "DeathDebt.Editor",
         "UnityEngine.TestRunner",

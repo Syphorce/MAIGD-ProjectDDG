@@ -19,6 +19,7 @@ MonoBehaviour:
   lifetime: 7
   warningTime: 0.9
   maxTurnRateDegrees: 120
+  damage: 20
   size: 0.55
   color: {r: 0.78, g: 0.58, b: 0.28, a: 1}
   hazardPrefab: {fileID: 4642753473405057032, guid: 0d642a26fd8ba3e4ebd4c8473018ede9, type: 3}

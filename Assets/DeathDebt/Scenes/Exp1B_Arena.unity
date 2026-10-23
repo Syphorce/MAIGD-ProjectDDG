@@ -2710,9 +2710,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.PlayerHealthAndShield
   registry: {fileID: 259080851}
   restart: {fileID: 836156414}
-  maxHearts: 3
-  immunitySeconds: 1
-  maxShieldCharges: 2
+  baseMaxHealth: 100
+  invulnerabilitySeconds: 0.5
+  maxGuardCharges: 2
+  fallbackHitDamage: 25
+  lowHealthFraction: 0.25
 --- !u!114 &836156412
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6778,6 +6780,12 @@ MonoBehaviour:
   qa: {fileID: 259080852}
   hitEdgeOpacity: 0.15
   hitEdgeSeconds: 0.2
+  chipHoldSeconds: 0.35
+  chipShrinkSeconds: 0.25
+  floatSeconds: 0.9
+  floatRisePixels: 24
+  hitDirSeconds: 0.6
+  hitDirInset: 140
   arrowInset: 80
   onScreenMargin: 0.03
 --- !u!114 &2081786635

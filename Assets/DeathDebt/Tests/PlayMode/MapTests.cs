@@ -46,7 +46,7 @@ namespace DeathDebt.Tests
             comfort.persist = false;
             comfort.Load();
             qa.enabled = false;
-            Object.FindFirstObjectByType<PlayerHealthAndShield>().Invulnerable = true;
+            Object.FindFirstObjectByType<PlayerHealth>().Invulnerable = true;
             for (int i = 0; i < 10; i++) yield return null;
         }
 

@@ -1,0 +1,189 @@
+using System;
+using DeathDebt.Core.Health;
+using UnityEngine;
+
+namespace DeathDebt
+{
+    /// <summary>
+    /// The player's Health pool in the arena (GDD Rev 2 §4.3.1), wrapping <see cref="HealthModel"/>: variable damage
+    /// per hazard (minigame overrides via <see cref="DamageResolver"/>), a 0.5 s post-hit invulnerability window on
+    /// scaled time (it pauses with the game), highest-damage-wins for contacts in one physics step, Guard charges (C02),
+    /// Heal clamped to max, penalty damage, and the second-life hook. Health carries across waves/minigames and is
+    /// only refilled by a new run (<see cref="ResetForAttempt"/>). The camera is never touched here.
+    /// Replaces the M1 three-heart <c>PlayerHealth</c> (same script GUID, so scenes keep the component).
+    /// </summary>
+    public class PlayerHealth : MonoBehaviour
+    {
+        public HazardRegistry registry;
+        public RestartController restart;
+
+        [Tooltip("TEMP balance (not HCD-approved): base Max Health before permanent upgrades.")]
+        [Min(1)] public int baseMaxHealth = 100;
+        [Tooltip("APPROVED base post-hit invulnerability (GDD §4.3.1).")]
+        [Min(0f)] public float invulnerabilitySeconds = 0.5f;
+        [Tooltip("C02 Guard charge cap (TEMP, cap TBD).")]
+        [Min(0)] public int maxGuardCharges = 2;
+        [Tooltip("TEMP: damage of a contact with no hazard definition (tests, scripted hits).")]
+        [Min(1)] public int fallbackHitDamage = 25;
+        [Tooltip("TEMP: at or below this fraction of max, the HUD shows the critical state.")]
+        [Range(0f, 1f)] public float lowHealthFraction = 0.25f;
+
+        HealthModel model;
+
+        HealthModel Model => model ??= new HealthModel(UpgradedMaxHealth) { InvulnerabilitySeconds = invulnerabilitySeconds, MaxGuardCharges = maxGuardCharges };
+
+        /// <summary>Permanent Max Health bonus applied at Run Start (Outer Game Loop Shop, G3). 0 until wired.</summary>
+        public int MaxHealthBonus { get; set; }
+        public int UpgradedMaxHealth => Mathf.Max(1, baseMaxHealth + MaxHealthBonus);
+
+        public int Current => Model.Current;
+        public int Max => Model.MaxHealth;
+        public bool IsLow => !IsDefeated && Current <= Mathf.CeilToInt(Max * lowHealthFraction);
+        public int GuardCharges => Model.GuardCharges;
+        public int SecondLifeCharges => Model.SecondLifeCharges;
+        public bool IsDefeated => Model.IsDead;
+        /// <summary>Inside the post-hit invulnerability window.</summary>
+        public bool IsImmune => Model.IsInvulnerable(Time.timeAsDouble);
+        /// <summary>Seconds left in the invulnerability window (0 when not immune).</summary>
+        public float ImmuneRemaining => Mathf.Max(0f, (float)(Model.InvulnerableUntil - Time.timeAsDouble));
+        public HazardDefinition LastHitBy { get; private set; }
+        /// <summary>World position of the last accepted hazard contact (drives the directional hit indicator).</summary>
+        public Vector3? LastHitFrom { get; private set; }
+        /// <summary>Hazard name or penalty cause of the last damage (shown as the cause of death).</summary>
+        public string LastDamageCause { get; private set; } = "";
+        /// <summary>Contacts ignored by the same-step rule this run (they are also logged).</summary>
+        public int IgnoredSameStepContacts { get; private set; }
+        /// <summary>QA only: contacts are ignored entirely.</summary>
+        public bool Invulnerable { get; set; }
+
+        /// <summary>Picks the damage of a hazard contact; null = the definition's own damage.</summary>
+        public Func<HazardDefinition, int> DamageResolver { get; set; }
+
+        /// <summary>(current, max) after any change.</summary>
+        public event Action<int, int> HealthChanged;
+        public event Action<int> GuardChanged;
+        /// <summary>Any accepted hazard hit (damage or Guard) — drives the edge feedback.</summary>
+        public event Action<HazardDefinition> Hit;
+        /// <summary>Health removed: (amount, cause).</summary>
+        public event Action<int, string> Damaged;
+        public event Action<int> Healed;
+        public event Action Revived;
+        /// <summary>Fires exactly once per run, when Health reaches 0 with no second life.</summary>
+        public event Action<HazardDefinition> Defeated;
+
+        void Awake() => ResetForAttempt();
+
+        void OnEnable()
+        {
+            if (registry != null) registry.HitHandler = TryHit;
+            if (restart != null) restart.Restarted += ResetForAttempt;
+        }
+
+        void OnDisable()
+        {
+            if (registry != null && registry.HitHandler == (Func<Hazard, bool>)TryHit) registry.HitHandler = null;
+            if (restart != null) restart.Restarted -= ResetForAttempt;
+        }
+
+        public int DamageFor(HazardDefinition def)
+        {
+            if (def == null) return fallbackHitDamage;
+            return DamageResolver != null ? DamageResolver(def) : def.damage;
+        }
+
+        /// <summary>A hazard contact. True when it counted (the hazard is consumed); false lets it fly on.</summary>
+        public bool TryHit(Hazard hazard)
+        {
+            if (Invulnerable) return false;
+            var def = hazard != null ? hazard.definition : null;
+            var r = Model.ApplyHit(DamageFor(def), Time.timeAsDouble, PhysicsStepKey());
+            if (r.outcome == HitOutcome.IgnoredSameStep)
+            {
+                IgnoredSameStepContacts++;
+                Debug.Log($"[PlayerHealth] Same-step contact ignored ({(def != null ? def.displayName : "hit")}, {DamageFor(def)} dmg): highest damage in the step already applied.");
+            }
+            if (!r.Accepted) return false;
+            LastHitBy = def;
+            LastHitFrom = hazard != null ? hazard.transform.position : (Vector3?)null;
+            Publish(r, def != null ? def.displayName : "Hazard", def);
+            Hit?.Invoke(def);
+            if (r.outcome == HitOutcome.AbsorbedByGuard) GuardChanged?.Invoke(GuardCharges);
+            return true;
+        }
+
+        /// <summary>Damage from something other than a hazard contact, following the normal hit rules.</summary>
+        public HitResult ApplyDamage(int amount, string cause)
+        {
+            var r = Model.ApplyHit(amount, Time.timeAsDouble, PhysicsStepKey());
+            if (r.Accepted) Publish(r, cause, null);
+            return r;
+        }
+
+        /// <summary>Penalty damage (GDD §5.5 zero-cash substitution). TEMP rules by default; see <see cref="PenaltyApplication"/>.</summary>
+        public HitResult ApplyPenaltyDamage(int amount, string cause) => ApplyPenaltyDamage(amount, cause, PenaltyApplication.TempDefault);
+
+        public HitResult ApplyPenaltyDamage(int amount, string cause, PenaltyApplication rules)
+        {
+            var r = Model.ApplyPenalty(amount, Time.timeAsDouble, rules);
+            if (r.outcome == HitOutcome.Applied) Publish(r, cause, null);
+            return r;
+        }
+
+        /// <summary>Heals up to max. Returns the Health restored.</summary>
+        public int Heal(int amount)
+        {
+            int healed = Model.Heal(amount);
+            if (healed > 0)
+            {
+                Healed?.Invoke(healed);
+                HealthChanged?.Invoke(Current, Max);
+            }
+            return healed;
+        }
+
+        /// <summary>C02 Guard: +1 charge, capped.</summary>
+        public bool AddGuardCharge()
+        {
+            if (!Model.AddGuardCharge()) return false;
+            GuardChanged?.Invoke(GuardCharges);
+            return true;
+        }
+
+        /// <summary>Design hook (§4.3.1): an acquired once-per-run second life. Nothing grants it in G1.</summary>
+        public void GrantSecondLife() => Model.GrantSecondLife();
+
+        /// <summary>New run: full Health at the upgraded maximum; Guard, second life and the window cleared.</summary>
+        public void ResetForAttempt()
+        {
+            Model.InvulnerabilitySeconds = invulnerabilitySeconds;
+            Model.MaxGuardCharges = maxGuardCharges;
+            Model.BeginRun(UpgradedMaxHealth);
+            LastHitBy = null;
+            LastHitFrom = null;
+            LastDamageCause = "";
+            IgnoredSameStepContacts = 0;
+            HealthChanged?.Invoke(Current, Max);
+            GuardChanged?.Invoke(GuardCharges);
+        }
+
+        void Publish(HitResult r, string cause, HazardDefinition def)
+        {
+            if (r.damageApplied > 0)
+            {
+                LastDamageCause = cause;
+                Damaged?.Invoke(r.damageApplied, cause);
+                HealthChanged?.Invoke(Current, Max);
+            }
+            if (r.revived)
+            {
+                Revived?.Invoke();
+                HealthChanged?.Invoke(Current, Max);
+            }
+            if (r.died) Defeated?.Invoke(def);
+        }
+
+        // Trigger callbacks of one physics step share the frame and the fixed time; any other call gets its own key.
+        static long PhysicsStepKey() =>
+            ((long)Time.frameCount << 24) ^ (long)Math.Round(Time.fixedTimeAsDouble / Math.Max(1e-6, Time.fixedDeltaTime));
+    }
+}

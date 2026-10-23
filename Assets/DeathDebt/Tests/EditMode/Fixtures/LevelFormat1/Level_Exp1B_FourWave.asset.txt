@@ -1,0 +1,122 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: Level_Exp1B_FourWave
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  levelId: bedc79ae5250472980c26da9cb9eafe1
+  displayName: "Exp 1B \xB7 Four-Wave Trial"
+  formatVersion: 1
+  arena: {fileID: 11400000, guid: 44ac2fba80320704b9a17a0c67030745, type: 2}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  hazards:
+    waves:
+    - label: The Sweep
+      activeSeconds: 20
+      maxActive: 3
+      spawnInterval: 2
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 1
+        maxActive: 0
+      waveId: 02d3ad5d5e764abaa6871945e391461c
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: The Lock
+      activeSeconds: 20
+      maxActive: 5
+      spawnInterval: 1.5
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 60
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 40
+        maxActive: 0
+      waveId: 92c7bc6bb1184a5e85ac444cdc9c9462
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: The Hunt
+      activeSeconds: 20
+      maxActive: 6
+      spawnInterval: 1.2
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 40
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 30
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 30
+        maxActive: 2
+      waveId: 9abd78b948dd41fab70b479e3fb560f3
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: The Gauntlet
+      activeSeconds: 25
+      maxActive: 8
+      spawnInterval: 0.9
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 35
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 35
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 30
+        maxActive: 3
+      waveId: 165de2cdce0147c3ac00fd5ff72a0d44
+      enabled: 1
+      mode: 0
+      groups: []
+  powerUps:
+    events:
+    - eventId: c6b05c21a1174d9bb940f0672eadcbed
+      enabled: 1
+      pool:
+      - {fileID: 11400000, guid: 86165efe333974648a2caf741e2aa7e8, type: 2}
+      - {fileID: 11400000, guid: 8d3cbd65df85680498f65b3b819ca2f9, type: 2}
+      - {fileID: 11400000, guid: d319fadbe73592945802768f0677ea02, type: 2}
+      - {fileID: 11400000, guid: 18f4e82aabaea524ca74f0d0ad172e4d, type: 2}
+      cardsPerMenu: 3
+      guaranteed: []
+    - eventId: d27d630bf8ea46b5a4ee2d217f200feb
+      enabled: 1
+      pool:
+      - {fileID: 11400000, guid: 86165efe333974648a2caf741e2aa7e8, type: 2}
+      - {fileID: 11400000, guid: 8d3cbd65df85680498f65b3b819ca2f9, type: 2}
+      - {fileID: 11400000, guid: d319fadbe73592945802768f0677ea02, type: 2}
+      - {fileID: 11400000, guid: 18f4e82aabaea524ca74f0d0ad172e4d, type: 2}
+      cardsPerMenu: 3
+      guaranteed: []
+    - eventId: 5552342ba8184f93b6028975131fa4b4
+      enabled: 1
+      pool:
+      - {fileID: 11400000, guid: 86165efe333974648a2caf741e2aa7e8, type: 2}
+      - {fileID: 11400000, guid: 8d3cbd65df85680498f65b3b819ca2f9, type: 2}
+      - {fileID: 11400000, guid: d319fadbe73592945802768f0677ea02, type: 2}
+      - {fileID: 11400000, guid: 18f4e82aabaea524ca74f0d0ad172e4d, type: 2}
+      cardsPerMenu: 3
+      guaranteed: []

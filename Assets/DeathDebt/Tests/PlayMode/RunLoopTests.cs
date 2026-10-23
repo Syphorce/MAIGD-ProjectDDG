@@ -15,7 +15,7 @@ namespace DeathDebt.Tests
         MapUpgradeState map;
         HazardRegistry registry;
         HazardSpawner spawner;
-        PlayerHealthAndShield health;
+        PlayerHealth health;
         PauseController pause;
         InputRouter input;
         FirstPersonPlayerMotor player;
@@ -29,7 +29,7 @@ namespace DeathDebt.Tests
             map = UnityEngine.Object.FindFirstObjectByType<MapUpgradeState>();
             registry = UnityEngine.Object.FindFirstObjectByType<HazardRegistry>();
             spawner = UnityEngine.Object.FindFirstObjectByType<HazardSpawner>();
-            health = UnityEngine.Object.FindFirstObjectByType<PlayerHealthAndShield>();
+            health = UnityEngine.Object.FindFirstObjectByType<PlayerHealth>();
             pause = UnityEngine.Object.FindFirstObjectByType<PauseController>();
             input = UnityEngine.Object.FindFirstObjectByType<InputRouter>();
             player = UnityEngine.Object.FindFirstObjectByType<FirstPersonPlayerMotor>();
@@ -154,7 +154,7 @@ namespace DeathDebt.Tests
             Assert.AreEqual(1f, player.speedMultiplier);
             Assert.AreEqual(0f, spawner.warningBonusSeconds);
             Assert.IsFalse(map.HeadingTriangle, "C05 resets on retry (U20)");
-            Assert.AreEqual(3, health.Hearts);
+            Assert.AreEqual(health.UpgradedMaxHealth, health.Current, "A new run starts at full Health");
             Assert.AreEqual(0f, run.AttemptSeconds);
             Assert.AreEqual(78f, comfort.FieldOfView, "Comfort settings survive retry (U20)");
             Assert.IsTrue(spawner.spawningEnabled);
@@ -172,7 +172,7 @@ namespace DeathDebt.Tests
                 cards.Choose(0);
             }
             Assert.AreEqual(3, run.WaveIndex);
-            run.waveDurationScale = 1f; // full 25 s Wave 4: room for three hits with 1 s immunity between them
+            run.waveDurationScale = 1f; // full 25 s Wave 4: room for several hits with 0.5 s invulnerability between them
             health.Invulnerable = false;
             // Live Wave 4 hazards may land hits too (and trigger immunity), so hit until defeated.
             float t = 0f;
