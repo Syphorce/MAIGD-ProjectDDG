@@ -73,4 +73,23 @@ namespace DeathDebt
         public HazardDefinition hazard;
         [Min(0)] public int damage = 10;
     }
+
+    /// <summary>
+    /// The minigame's payout and failure penalty (GDD Rev 2 §5.2, §5.5). Provisional G2 balance, not final; whole dollars.
+    /// Survival has no objective failure (losing all Health is run death), so its penalty is never assessed.
+    /// </summary>
+    [Serializable]
+    public class MinigameEconomy
+    {
+        [Tooltip("Paid on objective success; the automatic debt deduction is taken from it.")]
+        [Min(0)] public long payout = 10000;
+        [Tooltip("What a failed objective costs. Financial: unpaid shortfall converts to Health (APPROVED rule).")]
+        public Core.Run.PenaltyKind penalty = Core.Run.PenaltyKind.Financial;
+        [Tooltip("Financial penalty in dollars.")]
+        [Min(0)] public long financialPenalty = 5000;
+        [Tooltip("Health penalty in HP (penalty = Health).")]
+        [Min(0)] public int healthPenalty = 10;
+        [Tooltip("Optional instruction shown in the intro and HUD. Empty = generated from the objective.")]
+        [TextArea] public string briefing = "";
+    }
 }

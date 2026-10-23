@@ -62,15 +62,18 @@ namespace DeathDebt
 
         void Update()
         {
-            if (run.State == RunState.Wave) waveTime.text = $"{run.WaveRemaining:0.0}";
+            if (run.State == RunState.Wave && !run.IsPathMode) waveTime.text = $"{run.WaveRemaining:0.0}";
         }
 
         void OnStateChanged(RunState state)
         {
+            // Normal path (G2): LoopHudView owns the objective, intermission and result screens; only the prompt stays here.
+            bool legacy = !run.IsPathMode;
+            readyPrompt.text = legacy ? "CLICK OR PRESS SPACE TO BEGIN WAVE 1" : "CLICK OR PRESS SPACE TO START THE RUN";
             Show(readyPrompt, state == RunState.Ready);
-            Show(wavePanel, state == RunState.Wave); // the card menu names the cleared wave itself
-            Show(defeatOverlay, state == RunState.Defeat);
-            Show(victoryOverlay, state == RunState.Victory);
+            Show(wavePanel, legacy && state == RunState.Wave); // the card menu names the cleared wave itself
+            Show(defeatOverlay, legacy && state == RunState.Defeat);
+            Show(victoryOverlay, legacy && state == RunState.Victory);
 
             var wave = run.CurrentWave;
             if (wave != null) waveLabel.text = $"WAVE {run.WaveIndex + 1} · {wave.label.ToUpperInvariant()}";

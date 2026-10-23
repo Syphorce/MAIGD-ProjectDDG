@@ -6,6 +6,16 @@ namespace DeathDebt
     /// <summary>Maps the authored objective block to the pure-C# <see cref="ObjectiveSpec"/> evaluated by Core (G1).</summary>
     public partial class DeathDebtLevelDefinition
     {
+        /// <summary>Payout and failure penalty as Core terms (G2 normal path).</summary>
+        public Core.Run.MinigameTerms ToMinigameTerms() => new Core.Run.MinigameTerms
+        {
+            Name = displayName,
+            Payout = economy.payout,
+            Penalty = objective.type == ObjectiveType.Survival ? Core.Run.PenaltyKind.None : economy.penalty,
+            FinancialPenalty = economy.financialPenalty,
+            HealthPenalty = economy.healthPenalty,
+        };
+
         /// <summary>
         /// The objective as Core data. Time limit 0 resolves to the enabled waves' total (level) or the Combination's limit
         /// (component); marker labels resolve to the selected markers' IDs.

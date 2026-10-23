@@ -134,7 +134,8 @@ namespace DeathDebt.Core.Economy
 
         /// <summary>
         /// Failed-objective financial penalty (GDD 5.5). Cash is never driven negative. At exactly $0 cash the Health
-        /// substitution is returned in HealthPenalty. For 0 &lt; cash &lt; penalty the configured ShortfallPolicy decides (TEMP/OPEN).
+        /// substitution is returned in HealthPenalty. For 0 &lt; cash &lt; penalty the configured ShortfallPolicy decides
+        /// (default APPROVED: all cash, then the unpaid share as Health, HCD G2 Decision 2).
         /// </summary>
         public TransactionResult ApplyFinancialPenalty(string txId, long penalty, int maxHealth, int currentHealth)
         {
@@ -145,19 +146,19 @@ namespace DeathDebt.Core.Economy
             if (bad != null) return bad;
 
             long taken = 0;
-            decimal healthScale = 0m;
+            int damage = 0;
             if (CarriedCash >= penalty) taken = penalty;
-            else if (CarriedCash == 0) healthScale = 1m;
+            else if (CarriedCash == 0) damage = PenaltyCalculator.ComputeDamage(config.Penalty, maxHealth, currentHealth);
             else
             {
                 switch (config.Shortfall)
                 {
-                    case ShortfallPolicy.TakeCashThenProportionalHealth:
+                    case ShortfallPolicy.TakeCashThenProportionalHealth: // APPROVED
+                        damage = PenaltyCalculator.ConvertShortfall(config.Penalty, maxHealth, currentHealth, penalty, CarriedCash);
                         taken = CarriedCash;
-                        healthScale = (decimal)(penalty - taken) / penalty;
                         break;
                     case ShortfallPolicy.HealthPenaltyInstead:
-                        healthScale = 1m;
+                        damage = PenaltyCalculator.ComputeDamage(config.Penalty, maxHealth, currentHealth);
                         break;
                     default: // TakeAvailableCashOnly
                         taken = CarriedCash;
@@ -169,18 +170,14 @@ namespace DeathDebt.Core.Economy
             CarriedCash -= taken;
             r = Applied(txId);
             r.CarriedCashDelta = -taken;
-            if (healthScale > 0m)
-            {
-                int damage = PenaltyCalculator.ComputeDamage(config.Penalty, maxHealth, currentHealth, healthScale);
-                if (damage > 0)
-                    r.HealthPenalty = new HealthPenalty
-                    {
-                        Damage = damage,
-                        CanKill = config.Penalty.CanKill,
-                        IgnoresInvulnerability = config.Penalty.IgnoresInvulnerability,
-                        StartsInvulnerability = config.Penalty.StartsInvulnerability
-                    };
-            }
+            if (damage > 0)
+                r.HealthPenalty = new HealthPenalty
+                {
+                    Damage = damage,
+                    CanKill = config.Penalty.CanKill,
+                    IgnoresInvulnerability = config.Penalty.IgnoresInvulnerability,
+                    StartsInvulnerability = config.Penalty.StartsInvulnerability
+                };
             return Finish(r);
         }
 
@@ -199,6 +196,7 @@ namespace DeathDebt.Core.Economy
             long banked = CarriedCash;
             if (!Persist(txId, d => d.wallet += banked)) return Reject(txId, RejectReason.SaveFailed);
             run.Victory = true;
+            RunLuck = 0; // run Luck clears at run end (GDD §5.5, §8.2; G2-QA-01)
             CarriedCash = 0;
             r = Applied(txId);
             r.WalletDelta = banked;
@@ -219,6 +217,7 @@ namespace DeathDebt.Core.Economy
             runLog.TryRecord(txId);
             long forfeited = CarriedCash;
             run.Death = true;
+            RunLuck = 0; // run Luck clears at run end (GDD §5.5, §8.2; G2-QA-01)
             CarriedCash = 0;
             r = Applied(txId);
             r.CarriedCashDelta = -forfeited;

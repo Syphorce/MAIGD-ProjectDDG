@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81bf789999dbb0a4dabce49826a84db5, type: 3}
+  m_Name: RunBalance
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.RunBalanceSettings
+  deductionRate: 0.05
+  luckPerDollarRepaid: 0.0001
+  zeroCashPenaltyPercent: 0.1
+  healPrice: 5000
+  healBaseAmount: 25
+  healLuckBonusPerLuck: 0.05
+  offersPerIntermission: 2
+  commonWeight: 70
+  uncommonWeight: 25
+  rareWeight: 5
+  uncommonLuckBonus: 0.15
+  rareLuckBonus: 0.25
+  introSeconds: 3
+  resolveSeconds: 1.75
+  modalInputArmSeconds: 0.35
+  resultHoldSeconds: 0.75

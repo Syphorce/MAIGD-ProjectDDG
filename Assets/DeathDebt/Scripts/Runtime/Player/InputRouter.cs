@@ -32,6 +32,11 @@ namespace DeathDebt
         public InputAction MenuRestart { get; private set; }
         /// <summary>Card choice keys 1/2/3 (Menu map; cards are chosen with the pointer free).</summary>
         public InputAction[] MenuCards { get; private set; }
+        /// <summary>Intermission shortcuts (G2): keys 4 and 5, H (Heal) and Enter (Continue).</summary>
+        public InputAction MenuChoice4 { get; private set; }
+        public InputAction MenuChoice5 { get; private set; }
+        public InputAction MenuHeal { get; private set; }
+        public InputAction MenuContinue { get; private set; }
 
         void Awake()
         {
@@ -49,6 +54,10 @@ namespace DeathDebt
             MenuResume = menu.FindAction("Resume", true);
             MenuRestart = menu.FindAction("Restart", true);
             MenuCards = new[] { menu.FindAction("Card1", true), menu.FindAction("Card2", true), menu.FindAction("Card3", true) };
+            MenuChoice4 = menu.FindAction("Choice4", true);
+            MenuChoice5 = menu.FindAction("Choice5", true);
+            MenuHeal = menu.FindAction("Heal", true);
+            MenuContinue = menu.FindAction("Continue", true);
         }
 
         void OnEnable() => SetMode(Mode.Gameplay);

@@ -156,6 +156,13 @@ namespace DeathDebt.Core.Health
 
         public void GrantSecondLife() => SecondLifeCharges++;
 
+        /// <summary>Run end (§8.1: run cards clear at RunVictory / RunDeath): card-granted Guard and second-life charges expire.</summary>
+        public void ClearRunCharges()
+        {
+            GuardCharges = 0;
+            SecondLifeCharges = 0;
+        }
+
         HitResult Damage(int amount, HitOutcome outcome, double now = double.NaN)
         {
             int before = Current;

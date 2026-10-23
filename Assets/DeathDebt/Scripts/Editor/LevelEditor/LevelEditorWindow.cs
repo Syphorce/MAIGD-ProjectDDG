@@ -520,6 +520,7 @@ namespace DeathDebt.Editor
                     AddField(so.FindProperty("arena"));
                     AddField(so.FindProperty("rules"));
                     AddField(so.FindProperty("objective"));
+                    AddField(so.FindProperty("economy"));
                     AddField(so.FindProperty("markers"));
                     AddField(so.FindProperty("damageOverrides"));
                     AddField(so.FindProperty("powerUps"));

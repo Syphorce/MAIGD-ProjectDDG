@@ -1,0 +1,102 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: G2_MG2_Collection
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  levelId: 00395a9b2ef24607ac2ffa7969c8c2da
+  displayName: Collection Plate
+  formatVersion: 2
+  arena: {fileID: 11400000, guid: 44ac2fba80320704b9a17a0c67030745, type: 2}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 1
+    timeLimitSeconds: 45
+    requiredCount: 5
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers:
+  - markerId: 0494e08331bb48529a34496376db0b8f
+    label: Token 1
+    kind: 0
+    position: {x: 0, y: 9}
+    radius: 1.2
+  - markerId: e9ececa361ce4d50b50d25f5ae0c2f41
+    label: Token 2
+    kind: 0
+    position: {x: 8.559509, y: 2.7811527}
+    radius: 1.2
+  - markerId: 18f7d835a16540dbb097b0142675e107
+    label: Token 3
+    kind: 0
+    position: {x: 5.2900667, y: -7.2811537}
+    radius: 1.2
+  - markerId: 471ad874e0924c4083ca9c6448b018a3
+    label: Token 4
+    kind: 0
+    position: {x: -5.2900662, y: -7.2811537}
+    radius: 1.2
+  - markerId: 53be66e36b3f47b28e0d0db50cd0b782
+    label: Token 5
+    kind: 0
+    position: {x: -8.559508, y: 2.7811542}
+    radius: 1.2
+  damageOverrides: []
+  economy:
+    payout: 20000
+    penalty: 1
+    financialPenalty: 10000
+    healthPenalty: 10
+    briefing: 
+  hazards:
+    waves:
+    - label: Plate I
+      activeSeconds: 22.5
+      maxActive: 4
+      spawnInterval: 1.6
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 60
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 40
+        maxActive: 0
+      waveId: cbd985a908134c2ca71793ed4ab56e54
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: Plate II
+      activeSeconds: 22.5
+      maxActive: 5
+      spawnInterval: 1.4
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 50
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 50
+        maxActive: 0
+      waveId: f91a8cdf87694e4482bd137e5b39f38d
+      enabled: 1
+      mode: 0
+      groups: []
+  powerUps:
+    events: []

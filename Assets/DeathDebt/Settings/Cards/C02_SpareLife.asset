@@ -14,9 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.CardDefinition
   id: C02
   displayName: Guard
-  effectText: Blocks the next damaging hit (hold up to 2)
+  effectText: 'BLOCK NEXT HIT: a charge absorbs one damaging hit (hold up to 2)'
   chipLabel: GUARD
   effect: 1
   amount: 0
   maxPicks: 0
   alwaysOffer: 0
+  rarity: 1
+  price: 9000

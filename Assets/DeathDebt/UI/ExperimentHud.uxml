@@ -25,6 +25,14 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="hp-float-layer" class="hp-float-layer" picking-mode="Ignore" />
             </ui:VisualElement>
+            <!-- G2: money panel (G2_UX_Spec 2.2). Hidden until code shows it at Run Start. -->
+            <ui:VisualElement name="money-panel" class="money-panel" picking-mode="Ignore">
+                <ui:Label name="cash-value" class="money-cash" text="CASH $0 · AT RISK" picking-mode="Ignore" />
+                <ui:VisualElement class="money-row" picking-mode="Ignore">
+                    <ui:Label name="debt-value" class="money-debt" text="DEBT $1,000,000" picking-mode="Ignore" />
+                    <ui:Label name="luck-value" class="money-luck" text="LUCK 0" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement name="upgrade-row" class="upgrade-row" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement name="map-root" class="map-root" picking-mode="Ignore" />
@@ -34,6 +42,39 @@
         </ui:VisualElement>
         <ui:Label name="ready-prompt" class="ready-prompt" text="CLICK OR PRESS SPACE TO BEGIN WAVE 1" picking-mode="Ignore" />
         <ui:Label name="qa-status" class="qa-status" picking-mode="Ignore" />
+
+        <!-- G2: objective panel, top-centre, Live only (G2_UX_Spec 2.1). -->
+        <ui:VisualElement name="objective-panel" class="objective-panel" picking-mode="Ignore">
+            <ui:VisualElement class="objective-head" picking-mode="Ignore">
+                <ui:Label name="objective-title" class="objective-title" text="MINIGAME 1 / 4 · SURVIVAL" picking-mode="Ignore" />
+                <ui:Label name="objective-low-time" class="objective-low-time" text="[!] LOW TIME" picking-mode="Ignore" />
+                <ui:Label name="objective-time" class="objective-time" text="0.0" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="objective-text" class="objective-text" text="Stay alive until the timer ends" picking-mode="Ignore" />
+            <ui:VisualElement class="objective-progress-row" picking-mode="Ignore">
+                <ui:VisualElement name="objective-progress-bar" class="objective-progress-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="objective-progress-fill" class="objective-progress-fill" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="objective-progress-text" class="objective-progress-text" text="" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="objective-sub" class="objective-sub" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- G2: intro banner, centre-upper, NOT modal (player can move during the prewarn). -->
+        <ui:VisualElement name="intro-panel" class="intro-panel" picking-mode="Ignore">
+            <ui:VisualElement class="intro-head" picking-mode="Ignore">
+                <ui:Label name="intro-title" class="intro-title" text="MINIGAME 1 / 4 · SURVIVAL" picking-mode="Ignore" />
+                <ui:Label name="intro-countdown" class="intro-countdown" text="3" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="intro-text" class="intro-text" text="Stay alive until the timer ends." picking-mode="Ignore" />
+            <ui:Label name="intro-terms" class="intro-terms" text="Pays $0 · Failure: -$0" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- G2: resolve banner, centre, ~1.5 s while time is frozen. Not modal; never takes input. -->
+        <ui:VisualElement name="resolve-panel" class="resolve-panel" picking-mode="Ignore">
+            <ui:Label name="resolve-title" class="resolve-title" text="OBJECTIVE COMPLETE" picking-mode="Ignore" />
+            <ui:Label name="resolve-detail" class="resolve-detail" text="" picking-mode="Ignore" />
+        </ui:VisualElement>
 
         <ui:VisualElement name="card-overlay" class="pause-overlay">
             <ui:VisualElement class="card-panel">
@@ -62,6 +103,59 @@
                 <ui:Label name="victory-cards" text="Upgrades: —" class="pause-section" />
                 <ui:VisualElement class="pause-actions">
                     <ui:Button name="replay-button" text="Replay (R)" class="pause-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- G2: intermission, full-screen modal (G2_UX_Spec 2.5). Receipt first; one primary choice; Heal separate. -->
+        <ui:VisualElement name="intermission-overlay" class="pause-overlay modal-overlay">
+            <ui:VisualElement class="pause-panel intermission-panel" picking-mode="Ignore">
+                <ui:Label name="intermission-title" class="pause-title" text="INTERMISSION 1 / 3" picking-mode="Ignore" />
+                <ui:VisualElement name="receipt-panel" class="receipt-panel" picking-mode="Ignore">
+                    <ui:Label name="receipt-result" class="receipt-line receipt-line--full receipt-result" text="" picking-mode="Ignore" />
+                    <ui:Label name="receipt-payout" class="receipt-line" text="" picking-mode="Ignore" />
+                    <ui:Label name="receipt-deduction" class="receipt-line" text="" picking-mode="Ignore" />
+                    <ui:Label name="receipt-cash" class="receipt-line receipt-line--key" text="" picking-mode="Ignore" />
+                    <ui:Label name="receipt-debt" class="receipt-line receipt-line--key" text="" picking-mode="Ignore" />
+                    <ui:Label name="receipt-health" class="receipt-line" text="" picking-mode="Ignore" />
+                    <ui:Label name="receipt-luck" class="receipt-line" text="" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="intermission-body" picking-mode="Ignore">
+                    <ui:VisualElement class="choice-group" picking-mode="Ignore">
+                        <ui:Label class="group-heading" text="YOUR CHOICE · BUY, REPAY OR SAVE" picking-mode="Ignore" />
+                        <ui:Label name="choice-hint" class="choice-hint" text="Choose ONE: buy a card, repay debt, or save your cash." picking-mode="Ignore" />
+                        <ui:VisualElement name="offer-row" class="offer-row" picking-mode="Ignore" />
+                        <ui:VisualElement class="choice-actions" picking-mode="Ignore">
+                            <ui:VisualElement name="repay-row" class="repay-row" picking-mode="Ignore">
+                                <ui:Button name="repay-half" class="dd-button choice-button" text="[3] REPAY HALF · $0" />
+                                <ui:Button name="repay-all" class="dd-button choice-button" text="[4] REPAY ALL · $0" />
+                            </ui:VisualElement>
+                            <ui:Button name="save-button" class="dd-button choice-button" text="[5] SAVE · keep $0" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="heal-section" class="heal-section" picking-mode="Ignore">
+                        <ui:Label class="group-heading" text="SEPARATE · HEAL" picking-mode="Ignore" />
+                        <ui:Label class="heal-sub" text="Does not use your choice." picking-mode="Ignore" />
+                        <ui:Button name="heal-button" class="dd-button heal-button" text="[H] HEAL +0 HP · $0" />
+                        <ui:Label name="heal-note" class="heal-note" text="Fixed price this run · once per intermission" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="intermission-feedback" class="intermission-feedback" text="" picking-mode="Ignore" />
+                <ui:VisualElement class="intermission-footer" picking-mode="Ignore">
+                    <ui:Button name="continue-button" class="dd-button continue-button" text="[Enter] CONTINUE" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- G2: run result, full-screen modal (G2_UX_Spec 2.6). -->
+        <ui:VisualElement name="result-overlay" class="pause-overlay modal-overlay">
+            <ui:VisualElement class="pause-panel result-panel" picking-mode="Ignore">
+                <ui:Label name="result-title" class="result-title" text="RUN OVER" picking-mode="Ignore" />
+                <ui:Label name="result-subtitle" class="result-subtitle" text="" picking-mode="Ignore" />
+                <ui:VisualElement name="result-stats" class="result-stats" picking-mode="Ignore" />
+                <ui:VisualElement class="result-footer" picking-mode="Ignore">
+                    <ui:Label name="result-hint" class="result-hint" text="[R] New run" picking-mode="Ignore" />
+                    <ui:Button name="result-new-run" class="dd-button result-new-run" text="[R] NEW RUN" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

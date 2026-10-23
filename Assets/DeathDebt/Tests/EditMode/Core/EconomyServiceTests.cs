@@ -523,9 +523,10 @@ namespace DeathDebt.Tests.Core
         }
 
         [Test]
-        public void Shortfall_DefaultPolicyIsTakeAvailableCashOnly()
+        public void Shortfall_DefaultPolicyIsApprovedProportionalHealth()
         {
-            Assert.AreEqual(ShortfallPolicy.TakeAvailableCashOnly, new EconomyConfig().Shortfall);
+            // G2: the HCD approved "all cash, then the unpaid share as Health" (Decision 2), replacing the G1 TEMP default.
+            Assert.AreEqual(ShortfallPolicy.TakeCashThenProportionalHealth, new EconomyConfig().Shortfall);
         }
 
         [Test]

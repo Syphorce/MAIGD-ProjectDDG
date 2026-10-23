@@ -122,6 +122,8 @@ namespace DeathDebt.Editor
             combat.pause = pause;
             combat.qa = qa;
 
+            G2ContentBuilder.Wire(systems); // G2 normal path: objective world, loop HUD, path asset
+
             EditorSceneManager.MarkSceneDirty(player.scene);
             return player;
         }

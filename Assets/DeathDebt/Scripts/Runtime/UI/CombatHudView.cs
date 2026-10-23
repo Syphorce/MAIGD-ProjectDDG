@@ -192,7 +192,7 @@ namespace DeathDebt
         void UpdateArrows()
         {
             int used = 0;
-            bool inPlay = run == null || run.State == RunState.Ready || run.State == RunState.Wave;
+            bool inPlay = run == null || run.IsInPlay;
             bool show = comfort.ThreatArrows && inPlay && !(pause != null && pause.IsPaused);
             if (show)
             {

@@ -31,5 +31,11 @@ namespace DeathDebt
         [Min(0)] public int maxPicks = 2;
         [Tooltip("Offered in every menu while still eligible (C05: guaranteed after Wave 1, re-offered if skipped).")]
         public bool alwaysOffer;
+
+        [Header("Intermission BUY offer (G2, GDD Rev 2 §8.1)")]
+        [Tooltip("Provisional G2 balance (not final): weight class for the two intermission offers; Luck favours rarer cards.")]
+        public Core.Run.CardRarity rarity = Core.Run.CardRarity.Common;
+        [Tooltip("Provisional G2 balance (not final): price in carried cash, whole dollars.")]
+        [Min(1)] public long price = 6000;
     }
 }

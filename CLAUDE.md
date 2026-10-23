@@ -1,32 +1,50 @@
-# ProjectDDG — Death Debt Experiment 1B (Unity)
+# Death Debt — Rev 2 / M2 stage-gated production (Unity)
 
 Operational rules for agents working in this repository. These rules are self-contained; do not rely on agent memory.
 
 ## Identity and isolation
-- This repo is the isolated Death Debt Experiment 1B Unity project (Unity 6000.3.22f1, URP 17.3, Input System 1.20).
-- Never read, access, or modify RogueDot or any other Team Soup project or asset.
+- This repo is the canonical Death Debt Unity project: `D:\3 - MAIGD\MAIGD-ProjectDDG` (Unity 6000.3.22f1, URP 17.3, Input System 1.20). Company `DeathDebtCapstone`, Product `DeathDebt` (HCD-approved at G2).
+- `D:\3 - MAIGD\ProjectDDG` is an unrelated template project. Never write to, build, open or test it; read-only inspection is allowed only to verify isolation (e.g. that profile/persistent-data identities don't collide). Never touch RogueDot or any other Team Soup project or asset.
+- Work stays on branch `Claude-Playground`. Don't create branches unless the HCD asks.
 
-## Scope
-- Source of truth: [Docs/GDD/Death_Debt_Experiment_1B_GDD_v1_1_Unity_Rebuild.md](Docs/GDD/Death_Debt_Experiment_1B_GDD_v1_1_Unity_Rebuild.md).
-- The Claude GDD Gap Resolution Plan is **unapproved**; do not implement its recommendations.
-- Do not edit authored GDD text. Propose changes to the creator instead; record creator-approved changes in [Docs/GDD/DEVIATIONS.md](Docs/GDD/DEVIATIONS.md).
-- Work proceeds gate by gate (GDD §9.2, Gates A–F). Do not start the next gate's implementation until the creator has reviewed the plan for it.
+## Authority and scope
+- Source of truth: the Google Doc "Death Debt Rev 2" (Master GDD, tab "Death Debt — Master GDD Rev 2", ID `1EciKk1gk_G5kyLPdFouI-MjsvnJw9-jpjSoubG5sXzM`) and the HCD's approved Creative Director decisions (D01–D32) and Gate authorizations. Explicit Human Creative Director (HCD) decisions outrank the GDD text.
+- Don't edit the GDD or the Decision Matrix sheet without specific HCD authorization. Propose changes; record HCD-approved implementation deviations in [Docs/GDD/DEVIATIONS.md](Docs/GDD/DEVIATIONS.md).
+- **Retired:** the M1 / Experiment 1B GDD ([Docs/GDD/Death_Debt_Experiment_1B_GDD_v1_1_Unity_Rebuild.md](Docs/GDD/Death_Debt_Experiment_1B_GDD_v1_1_Unity_Rebuild.md)) and the M1 rules in Rev 2 marked HISTORICAL are reference only. They are not implementation authority. The legacy wave/card loop is kept in code only as a regression path.
+- Label unapproved values in data and code as provisional/TEMP. Never call a value APPROVED unless the HCD approved it.
+
+## Stage gates (GDD §13.4, §14.5)
+- Production runs Gate by Gate: G0 readiness → G1 Health & Logic → G2 First Integrated Loop → G3 Persistent Meta-Loop → G4 Complete Greybox Path → G5 Release Candidate.
+- Each Gate ends with Engineering evidence, an independent QA record, the Producer's forecast-vs-actual comparison, and an explicit HCD GO / CONDITIONAL GO / NO-GO.
+- **A GO authorizes only the next named Gate.** Never start a later Gate's work, even partially, without the HCD's explicit authorization. Stop and report at each Gate's end.
+- Scope protection: no unrequested features, polish or "juice" beyond what the authorized Gate needs. Backlog it instead.
+
+## Roles and ownership
+- **One authoritative Unity integration owner** (the Engineering Lead) owns scenes, shared code and the Unity Editor session, and commits the accepted state. Other agents never edit scenes or shared runtime code without the integrator handing that task off.
+- **Independent QA** derives tests from requirements, not from the implementation, keeps failing tests failing, and owns the Gate scorecard and metrics. Engineering must not weaken QA tests. A QA test may change only for an HCD decision that supersedes it, and the change must be disclosed in the Gate report.
+- Bounded specialists (Creative/UX, temporary helpers) work only in the files they are assigned.
 
 ## Unity Editor access
-- Primary path: Unity MCP (`com.unity.ai.assistant` bridge) — `Unity_RunCommand` for Editor scripting, `Unity_GetConsoleLogs` for verification.
-- Batched verification (creator-approved, Gate G D8): after a coherent batch of Editor writes or code edits, check the console once for errors/warnings and confirm the result by querying the Editor. Verify immediately after any compile error, and at every gate checkpoint (G1–G5). The final full regression run before a gate's handoff is unchanged.
-- Unity batchmode/CLI cannot open this project while the Editor has it open; use it only for headless test runs with the Editor closed.
-- Evidence rule (GDD §10.2): never claim compile success, Play Mode success, a test PASS, or an MCP connection without direct output. Report PASS / FAIL / NOT RUN.
-- Tests: `DeathDebt.Editor.TestReportWriter.Run(...)` (or menu **Death Debt ▸ Tests**) writes a summary to the folder in EditorPrefs `DeathDebt.TestReportDir` (set per machine to the external logs folder below). PlayMode tests load `Exp1B_Arena` from build settings.
-- Scene content is generated: **Death Debt ▸ Build Arena In Active Scene** then **Create Player Rig In Active Scene**, driven by `Assets/DeathDebt/Settings/*.asset`. Change tuning assets, then rebuild — don't hand-edit generated objects.
+- Primary path: Unity MCP (`Unity_RunCommand` for Editor scripting, `Unity_GetConsoleLogs` for verification). Run the MCP environment check first (GDD §11.2): the open project's `dataPath` must be this repo.
+- After a coherent batch of edits, refresh, check the console, and confirm compilation by querying the Editor.
+- Unity batchmode/CLI can't open this project while the Editor has it open; use it only with the Editor closed.
+- **Evidence rule:** never claim compile success, Play Mode success, a test PASS or an MCP connection without direct output. Report PASS / FAIL / SKIPPED / NOT RUN with real counts. An isolated re-run never counts as a full-suite pass.
+- Tests: call `DeathDebt.Editor.TestReportWriter.Run(...)` or use the menu **Death Debt ▸ Tests**. Each run writes a summary to the per-machine EditorPrefs folder `DeathDebt.TestReportDir`. Copy `TestResults.xml` from `Application.persistentDataPath` right after every run, because the next run overwrites it. Don't touch Assets while a run is in progress. PlayMode tests load `Exp1B_Arena`, which carries the G2 normal path; tests that cover the legacy wave loop opt in with `RunStateMachine.UseLegacyWaveLoop()`.
+- Pure-C# `DeathDebt.Core` (no UnityEngine) also builds and tests outside Unity with dotnet (external harness in the Gate evidence folder).
+- Scene content is generated:
+  - **Death Debt ▸ Build Arena In Active Scene**, then **Create Player Rig In Active Scene**, driven by `Assets/DeathDebt/Settings/*.asset`.
+  - G2 content comes from **Death Debt ▸ G2 ▸ Create Missing Normal Path Content** / **Wire Normal Path Into Active Scene**.
+  - Change tuning assets and rebuild; don't hand-edit generated objects. Builders never overwrite existing tuning assets.
 - Changes made in Play Mode are discarded on exit; persist them through tuning assets.
 
-## Git
+## Git and source control
 - Stage explicit paths only; never `git add -A` / `git add .`. Review `git diff --cached` before committing.
+- Never rewrite history, force-push, or modify other branches.
 - Binary assets are LFS-tracked via `.gitattributes`; run `git lfs fsck` before committing binaries.
-- Never push to `origin` without the creator's explicit approval for that push.
+- Never push to `origin` without the HCD's explicit approval **for that push**. Verify the remote SHA afterwards.
+- Every accepted Gate gets a snapshot record: full commit SHA, test results, features, known defects, and local-vs-GitHub availability.
 
 ## Agent logs and evidence
-- Store all agent logs, probe output, and gate evidence **outside the repo** at:
-  `D:\2-Sypher Shared Drive\AI Projects\Claude-ProjectDDG\logs\`
-- Never write agent logs, scratch files, or evidence into this repository (keeps the Unity project lean for import and load times).
+- Store all agent logs, probe output, test XML and Gate evidence **outside the repo**, at `D:\3 - MAIGD\MAIGD-ProjectDDG-logs\<Gate>_<date>\`. The older `D:\2-Sypher Shared Drive\...` location is not present on every machine.
+- Never write logs, scratch files or evidence into this repository; this keeps Unity imports lean.
+- Every agent task records its role, model, scope, active time, findings and outcome in the Gate evidence. Measure token usage from session transcripts when they're accessible; otherwise record "Not Available" and never estimate it.

@@ -21,10 +21,15 @@ namespace DeathDebt.Core.Economy
         UnknownItem,
         AlreadyOwned,
         MaxTier,
-        SaveFailed
+        SaveFailed,
+        // Run sequencing (G2, RunSession)
+        WrongPhase,
+        ChoiceAlreadyMade,
+        HealthFull,
+        NotEligible
     }
 
-    /// <summary>Health damage for the Health system to apply (the economy never models Health). Flags are TEMP (not HCD-approved).</summary>
+    /// <summary>Health damage for the Health system to apply (the economy never models Health). Flags per <see cref="PenaltyConfig"/> (APPROVED defaults).</summary>
     public sealed class HealthPenalty
     {
         public int Damage;
@@ -36,6 +41,16 @@ namespace DeathDebt.Core.Economy
     /// <summary>Outcome of one economy operation. Deltas are the amounts actually moved (zero for Duplicate/Rejected).</summary>
     public sealed class TransactionResult
     {
+        public TransactionResult() { }
+
+        /// <summary>A result decided outside the economy (e.g. the run refused the request first); it moves no money.</summary>
+        public TransactionResult(string transactionId, TransactionStatus status, RejectReason reason)
+        {
+            TransactionId = transactionId;
+            Status = status;
+            Reason = reason;
+        }
+
         public string TransactionId { get; internal set; }
         public TransactionStatus Status { get; internal set; }
         public RejectReason Reason { get; internal set; }

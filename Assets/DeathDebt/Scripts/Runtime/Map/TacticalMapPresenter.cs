@@ -79,7 +79,7 @@ namespace DeathDebt
 
         void Refresh()
         {
-            bool inPlay = run == null || run.State == RunState.Ready || run.State == RunState.Wave;
+            bool inPlay = run == null || run.IsInPlay;
             IsVisible = MapShown && inPlay && !(pause != null && pause.IsPaused);
             if (view == null) return;
             view.style.display = IsVisible ? DisplayStyle.Flex : DisplayStyle.None;

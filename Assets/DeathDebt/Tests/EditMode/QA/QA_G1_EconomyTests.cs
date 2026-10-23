@@ -690,15 +690,17 @@ namespace DeathDebt.Tests.QA
         }
 
         [Test]
-        public void EC36_Penalty_PartialShortfall_TempDefault_TakesCashOnly_NoNegative()
+        public void EC36_Penalty_PartialShortfall_ApprovedDefault_CashThenHealth_NoNegative()
         {
+            // Updated at G2 by Engineering: the HCD approved the partial-cash rule (Decision 2), superseding the G1 TEMP
+            // default (TakeAvailableCashOnly) this test originally pinned.
             env = new Env();
             env.Eco.StartRun("r1");
             env.Eco.Payout("p", 1000); // carried 950
             var r = env.Eco.ApplyFinancialPenalty("pen", 5000, 100, 100);
             Assert.AreEqual(0, env.Eco.CarriedCash);
             Assert.AreEqual(-950, r.CarriedCashDelta);
-            Assert.IsNull(r.HealthPenalty, "TEMP default policy TakeAvailableCashOnly");
+            Assert.AreEqual(9, r.HealthPenalty.Damage, "ceil(10 x 4050 / 5000) = ceil(8.1)");
         }
 
         [Test]

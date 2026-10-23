@@ -20,3 +20,5 @@ MonoBehaviour:
   amount: 0
   maxPicks: 1
   alwaysOffer: 1
+  rarity: 0
+  price: 4000

@@ -14,10 +14,15 @@ namespace DeathDebt
         public Transform spawnPoint;
 
         public event Action Restarted;
+        /// <summary>
+        /// The gameplay R key restarts. The normal path turns it off so one key press can't abandon a run (that forfeits
+        /// carried cash); the pause menu and the run result still restart.
+        /// </summary>
+        public bool GameplayKeyEnabled { get; set; } = true;
 
         void Update()
         {
-            if (input.CurrentMode == InputRouter.Mode.Gameplay && input.Restart.WasPressedThisFrame())
+            if (GameplayKeyEnabled && input.CurrentMode == InputRouter.Mode.Gameplay && input.Restart.WasPressedThisFrame())
                 Restart();
         }
 

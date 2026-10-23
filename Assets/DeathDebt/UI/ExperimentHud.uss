@@ -402,3 +402,590 @@
     margin-top: 8px;
     align-self: flex-start;
 }
+
+/* =====================================================================
+   G2 First Integrated Loop (Docs/UX/G2_UX_Spec.md). Greybox neutrals only; no animation beyond show/hide.
+   Every state reads from text and/or border shape; colour is never the only cue.
+   All new panels start hidden; code sets style.display = Flex to show them.
+   ===================================================================== */
+
+/* --- Shared HUD backing (A-10: >= 0.75 alpha dark backing) --- */
+.objective-panel, .money-panel, .intro-panel, .resolve-panel {
+    background-color: rgba(14, 14, 18, 0.8);
+    border-color: rgb(200, 200, 205);
+}
+
+/* --- Money panel: top-left, under health-panel, above upgrade-row --- */
+.money-panel {
+    display: none;
+    width: 400px;
+    margin-top: 12px;
+    padding: 6px 10px;
+    border-left-width: 3px;
+}
+
+.money-cash {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(235, 235, 235);
+}
+
+.money-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.money-debt {
+    font-size: 24px;
+    color: rgb(215, 215, 222);
+}
+
+.money-luck {
+    font-size: 18px;
+    color: rgb(215, 215, 222);
+}
+
+/* --- Objective panel: top-centre, Live only. 720 px wide clears the 400 px health column and the minimap. --- */
+.objective-panel {
+    display: none;
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    width: 720px;
+    margin-left: -360px;
+    padding: 8px 18px 10px 18px;
+    border-width: 2px;
+}
+
+.objective-head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.objective-title {
+    flex-grow: 1;
+    font-size: 18px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+    color: rgb(215, 215, 222);
+}
+
+.objective-low-time {
+    display: none;
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    margin-right: 12px;
+    padding: 0 6px;
+    border-width: 2px;
+    border-color: rgb(255, 255, 255);
+}
+
+.objective-time {
+    min-width: 96px;
+    font-size: 30px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+    color: rgb(235, 235, 235);
+}
+
+.objective-text {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(235, 235, 235);
+    white-space: normal;
+    margin-top: 2px;
+}
+
+.objective-progress-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 6px;
+}
+
+.objective-progress-bar {
+    flex-grow: 1;
+    height: 14px;
+    border-width: 2px;
+    border-color: rgb(200, 200, 205);
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.objective-progress-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0;
+    background-color: rgb(225, 225, 230);
+}
+
+.objective-progress-text {
+    min-width: 230px;
+    margin-left: 12px;
+    font-size: 24px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+    color: rgb(235, 235, 235);
+}
+
+.objective-sub {
+    margin-top: 4px;
+}
+
+.objective-sub-line {
+    font-size: 18px;
+    color: rgb(220, 220, 226);
+    white-space: normal;
+}
+
+/* Low time (<= 10 s): heavier 4 px border plus the boxed "[!] LOW TIME" tag. Shape + text, not colour. */
+.objective-panel--low-time {
+    border-width: 4px;
+    border-color: rgb(255, 255, 255);
+}
+
+.objective-panel--low-time .objective-low-time {
+    display: flex;
+}
+
+/* --- Intro banner: centre-upper, non-modal, picking ignored --- */
+.intro-panel {
+    display: none;
+    position: absolute;
+    top: 20%;
+    left: 50%;
+    width: 760px;
+    margin-left: -380px;
+    padding: 14px 24px;
+    border-width: 2px;
+}
+
+.intro-head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.intro-title {
+    flex-grow: 1;
+    font-size: 28px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+    color: rgb(235, 235, 235);
+}
+
+.intro-countdown {
+    width: 72px;
+    height: 72px;
+    font-size: 48px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(235, 235, 235);
+    border-width: 3px;
+    border-color: rgb(235, 235, 235);
+}
+
+.intro-text {
+    font-size: 22px;
+    color: rgb(235, 235, 235);
+    white-space: normal;
+    margin-top: 6px;
+}
+
+.intro-terms {
+    font-size: 20px;
+    color: rgb(215, 215, 222);
+    margin-top: 6px;
+}
+
+/* --- Resolve banner: centre, ~1.5 s, time frozen; not modal --- */
+.resolve-panel {
+    display: none;
+    position: absolute;
+    top: 32%;
+    left: 50%;
+    width: 820px;
+    margin-left: -410px;
+    padding: 16px 28px;
+    border-width: 2px;
+    align-items: center;
+}
+
+.resolve-title {
+    font-size: 36px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(240, 240, 240);
+    padding-bottom: 6px;
+}
+
+.resolve-detail {
+    font-size: 22px;
+    -unity-text-align: middle-center;
+    color: rgb(225, 225, 230);
+    white-space: normal;
+    margin-top: 6px;
+}
+
+/* Success: thin frame + underlined title. Fail: heavy 8 px frame, no underline. Title text differs too. */
+.resolve-panel--success {
+    border-width: 2px;
+    border-color: rgb(225, 225, 230);
+}
+
+.resolve-panel--success .resolve-title {
+    border-bottom-width: 2px;
+    border-color: rgb(225, 225, 230);
+}
+
+.resolve-panel--fail {
+    border-width: 8px;
+    border-color: rgb(235, 140, 130);
+}
+
+/* --- Modal overlays (intermission, result): pause-overlay look, slightly darker --- */
+.modal-overlay {
+    background-color: rgba(8, 8, 10, 0.82);
+}
+
+/* --- Generic G2 button: >= 18 px text, clear hover / focus / disabled --- */
+.dd-button {
+    font-size: 20px;
+    -unity-font-style: bold;
+    padding: 10px 18px;
+    margin: 0 10px 0 0;
+    color: rgb(240, 240, 240);
+    background-color: rgb(60, 60, 68);
+    border-width: 2px;
+    border-color: rgb(110, 110, 122);
+    border-radius: 4px;
+    white-space: normal;
+}
+
+.dd-button:hover {
+    background-color: rgb(78, 78, 90);
+    border-color: rgb(170, 170, 182);
+}
+
+/* Focus: 4 px white border; visible in greyscale and distinct from hover (A-01, A-02). Padding offsets the border. */
+.dd-button:focus {
+    border-width: 4px;
+    border-color: rgb(255, 255, 255);
+    padding: 8px 16px;
+}
+
+.dd-button:disabled {
+    opacity: 0.4;
+    background-color: rgb(40, 40, 46);
+    border-color: rgb(80, 80, 88);
+}
+
+/* Continue before a primary choice: still focusable (gives "choose first" feedback), looks inactive. */
+.button--disabled-look {
+    opacity: 0.5;
+    background-color: rgb(40, 40, 46);
+    border-color: rgb(80, 80, 88);
+    color: rgb(200, 200, 206);
+}
+
+/* --- Intermission --- */
+.intermission-panel {
+    width: 1500px;
+    padding: 24px 32px;
+}
+
+.receipt-panel {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    background-color: rgb(24, 24, 28);
+    border-width: 2px;
+    border-color: rgb(120, 120, 130);
+}
+
+.receipt-line {
+    width: 50%;
+    font-size: 22px;
+    color: rgb(225, 225, 230);
+    margin: 2px 0;
+}
+
+.receipt-line--full {
+    width: 100%;
+}
+
+.receipt-result {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(240, 240, 240);
+    margin-bottom: 6px;
+}
+
+.receipt-line--key {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(240, 240, 240);
+}
+
+.intermission-body {
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.choice-group {
+    flex-grow: 1;
+    padding: 12px 16px;
+    border-width: 2px;
+    border-color: rgb(150, 150, 160);
+}
+
+.group-heading {
+    font-size: 18px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+    color: rgb(200, 200, 208);
+}
+
+.choice-hint {
+    font-size: 20px;
+    color: rgb(235, 235, 235);
+    white-space: normal;
+    margin: 4px 0 10px 0;
+}
+
+.offer-row {
+    flex-direction: row;
+}
+
+.offer-card {
+    width: 440px;
+    min-height: 170px;
+    margin: 0 16px 0 0;
+    padding: 14px 16px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    background-color: rgb(48, 48, 55);
+    border-width: 2px;
+    border-color: rgb(110, 110, 122);
+    border-radius: 6px;
+}
+
+.offer-card:hover {
+    background-color: rgb(62, 62, 72);
+    border-color: rgb(170, 170, 182);
+}
+
+.offer-card:focus {
+    border-width: 4px;
+    border-color: rgb(255, 255, 255);
+    padding: 12px 14px;
+}
+
+.offer-card:disabled {
+    opacity: 0.45;
+}
+
+.offer-key {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(200, 200, 208);
+    -unity-text-align: upper-left;
+}
+
+.offer-name {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(240, 240, 240);
+    white-space: normal;
+    -unity-text-align: upper-left;
+    margin-top: 2px;
+}
+
+.offer-effect {
+    font-size: 20px;
+    color: rgb(220, 220, 226);
+    white-space: normal;
+    -unity-text-align: upper-left;
+    margin-top: 4px;
+}
+
+.offer-meta {
+    font-size: 18px;
+    color: rgb(200, 200, 208);
+    white-space: normal;
+    -unity-text-align: upper-left;
+    margin-top: 10px;
+}
+
+/* Unaffordable: dimmed; offer-meta text ends with "CAN'T AFFORD" (code, copy deck). */
+.offer-card--unaffordable {
+    opacity: 0.55;
+    background-color: rgb(36, 36, 42);
+}
+
+/* Bought: heavy 5 px white frame; offer-meta text starts with "BOUGHT" (code). Wins over locked dimming. */
+.offer-card--bought {
+    opacity: 1;
+    border-width: 5px;
+    border-color: rgb(255, 255, 255);
+    background-color: rgb(70, 70, 80);
+}
+
+/* Locked (a choice was already made): dimmed; choice-hint text names the choice taken. */
+.offer-card--locked {
+    opacity: 0.35;
+}
+
+.offer-card--bought.offer-card--locked {
+    opacity: 1;
+}
+
+.choice-actions {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 14px;
+}
+
+.repay-row {
+    flex-direction: row;
+}
+
+/* Primary-choice buttons once a choice is taken (repay-half, repay-all, save-button, offer cards). */
+.choice--locked {
+    opacity: 0.35;
+}
+
+.choice--taken,
+.choice--locked.choice--taken {
+    opacity: 1;
+    border-width: 5px;
+    border-color: rgb(255, 255, 255);
+    background-color: rgb(70, 70, 80);
+}
+
+/* Heal: visually separate region (gap, own heavy left rule, own heading) so it never reads as a 4th choice. */
+.heal-section {
+    width: 360px;
+    margin-left: 28px;
+    padding: 12px 16px;
+    background-color: rgb(26, 26, 30);
+    border-left-width: 6px;
+    border-color: rgb(200, 200, 205);
+}
+
+.heal-sub {
+    font-size: 18px;
+    color: rgb(220, 220, 226);
+    margin: 4px 0 12px 0;
+    white-space: normal;
+}
+
+.heal-button {
+    margin: 0;
+}
+
+.heal-note {
+    font-size: 18px;
+    color: rgb(200, 200, 208);
+    white-space: normal;
+    margin-top: 10px;
+}
+
+.intermission-feedback {
+    min-height: 34px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(235, 235, 235);
+    white-space: normal;
+    margin-top: 14px;
+    padding: 4px 10px;
+}
+
+/* OK vs NO: the text prefix carries the meaning ("OK:" / "NO:"); the frame shape is a second cue. */
+.feedback--ok {
+    border-left-width: 4px;
+    border-color: rgb(225, 225, 230);
+}
+
+.feedback--error {
+    border-width: 3px;
+    border-color: rgb(235, 140, 130);
+    color: rgb(255, 225, 220);
+}
+
+.intermission-footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+
+.continue-button {
+    margin: 0;
+    min-width: 260px;
+}
+
+/* --- Run result --- */
+.result-panel {
+    width: 780px;
+    padding: 28px 36px;
+}
+
+.result-title {
+    font-size: 40px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+    color: rgb(240, 240, 240);
+}
+
+.result-subtitle {
+    font-size: 22px;
+    color: rgb(220, 220, 226);
+    white-space: normal;
+    margin: 4px 0 16px 0;
+}
+
+.result-stats {
+    border-top-width: 2px;
+    border-color: rgb(120, 120, 130);
+    margin-bottom: 18px;
+}
+
+.result-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom-width: 1px;
+    border-color: rgb(70, 70, 78);
+}
+
+.result-key {
+    font-size: 20px;
+    color: rgb(210, 210, 218);
+}
+
+.result-value {
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+    color: rgb(240, 240, 240);
+}
+
+.result-footer {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.result-hint {
+    font-size: 18px;
+    color: rgb(200, 200, 208);
+}
+
+.result-new-run {
+    margin: 0;
+    min-width: 220px;
+}

@@ -3554,6 +3554,7 @@ GameObject:
   - component: {fileID: 1165404355}
   - component: {fileID: 1165404357}
   - component: {fileID: 1165404354}
+  - component: {fileID: 1165404359}
   m_Layer: 0
   m_Name: Run
   m_TagString: Untagged
@@ -3575,6 +3576,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.RunStateMachine
   schedule: {fileID: 11400000, guid: c8c2ec4dfefe2a540b854891659aff6d, type: 2}
   level: {fileID: 11400000, guid: b36e123fdccd6de4f947439e2e9daf0b, type: 2}
+  path: {fileID: 11400000, guid: 93c964ff879cc3a428a8041e1b74ae1d, type: 2}
   scheduler: {fileID: 1165404357}
   spawner: {fileID: 259080853}
   registry: {fileID: 259080851}
@@ -3584,6 +3586,7 @@ MonoBehaviour:
   player: {fileID: 624815628}
   pause: {fileID: 836156413}
   cards: {fileID: 1165404355}
+  objectiveWorld: {fileID: 1165404359}
   waveDurationScale: 1
 --- !u!114 &1165404355
 MonoBehaviour:
@@ -3658,6 +3661,25 @@ Transform:
   m_Children: []
   m_Father: {fileID: 836156415}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1165404359
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1165404353}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0789226d041b719469f95b83c295eccc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.ObjectiveWorld
+  player: {fileID: 624815630}
+  itemMaterial: {fileID: 2100000, guid: 81110d833ff86554b8f8d94c80d750ec, type: 2}
+  zoneMaterial: {fileID: 2100000, guid: 06189eedc2e023e49aaf5286c60c6c9b, type: 2}
+  zoneOccupiedMaterial: {fileID: 2100000, guid: 7c52053ac9be13e4ea8b3000b2ab9b33, type: 2}
+  itemHeight: 2.4
+  itemWidth: 0.45
+  zoneThickness: 0.03
 --- !u!1 &1176771457
 GameObject:
   m_ObjectHideFlags: 0
@@ -6737,6 +6759,7 @@ GameObject:
   - component: {fileID: 2081786636}
   - component: {fileID: 2081786635}
   - component: {fileID: 2081786634}
+  - component: {fileID: 2081786639}
   m_Layer: 0
   m_Name: HUD
   m_TagString: Untagged
@@ -6865,6 +6888,23 @@ MonoBehaviour:
   m_PivotReferenceSize: 0
   m_Pivot: 0
   m_WorldSpaceCollider: {fileID: 0}
+--- !u!114 &2081786639
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2081786632}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98ec9f7d6061c0f4aace37a657fa7581, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.LoopHudView
+  run: {fileID: 1165404354}
+  health: {fileID: 836156411}
+  cards: {fileID: 1165404355}
+  world: {fileID: 1165404359}
+  lowTimeSeconds: 10
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

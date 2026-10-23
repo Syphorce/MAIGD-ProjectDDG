@@ -55,6 +55,18 @@ namespace DeathDebt
         public int IgnoredSameStepContacts { get; private set; }
         /// <summary>QA only: contacts are ignored entirely.</summary>
         public bool Invulnerable { get; set; }
+        /// <summary>
+        /// Hazard contacts count only while true. The normal path opens it for Live only, so intro, resolve, intermission
+        /// and results are mechanically safe (GDD Rev 2 §5.1, §5.4). The legacy wave loop leaves it on.
+        /// </summary>
+        public bool AcceptHazardHits { get; set; } = true;
+        /// <summary>
+        /// The run's outcome is committed (HCD G2 Decision 3): no hit, damage or penalty applies until the next run.
+        /// Cleared by <see cref="ResetForAttempt"/>.
+        /// </summary>
+        public bool Sealed { get; private set; }
+        /// <summary>Health removed this run (Run Result).</summary>
+        public int DamageTakenThisRun { get; private set; }
 
         /// <summary>Picks the damage of a hazard contact; null = the definition's own damage.</summary>
         public Func<HazardDefinition, int> DamageResolver { get; set; }
@@ -94,7 +106,7 @@ namespace DeathDebt
         /// <summary>A hazard contact. True when it counted (the hazard is consumed); false lets it fly on.</summary>
         public bool TryHit(Hazard hazard)
         {
-            if (Invulnerable) return false;
+            if (Invulnerable || Sealed || !AcceptHazardHits) return false;
             var def = hazard != null ? hazard.definition : null;
             var r = Model.ApplyHit(DamageFor(def), Time.timeAsDouble, PhysicsStepKey());
             if (r.outcome == HitOutcome.IgnoredSameStep)
@@ -114,16 +126,18 @@ namespace DeathDebt
         /// <summary>Damage from something other than a hazard contact, following the normal hit rules.</summary>
         public HitResult ApplyDamage(int amount, string cause)
         {
+            if (Sealed) return new HitResult { outcome = HitOutcome.IgnoredDead, healthAfter = Current };
             var r = Model.ApplyHit(amount, Time.timeAsDouble, PhysicsStepKey());
             if (r.Accepted) Publish(r, cause, null);
             return r;
         }
 
-        /// <summary>Penalty damage (GDD §5.5 zero-cash substitution). TEMP rules by default; see <see cref="PenaltyApplication"/>.</summary>
+        /// <summary>Penalty damage (GDD §5.5). APPROVED rules by default (HCD G2 Decision 1); see <see cref="PenaltyApplication"/>.</summary>
         public HitResult ApplyPenaltyDamage(int amount, string cause) => ApplyPenaltyDamage(amount, cause, PenaltyApplication.TempDefault);
 
         public HitResult ApplyPenaltyDamage(int amount, string cause, PenaltyApplication rules)
         {
+            if (Sealed) return new HitResult { outcome = HitOutcome.IgnoredDead, healthAfter = Current };
             var r = Model.ApplyPenalty(amount, Time.timeAsDouble, rules);
             if (r.outcome == HitOutcome.Applied) Publish(r, cause, null);
             return r;
@@ -152,9 +166,22 @@ namespace DeathDebt
         /// <summary>Design hook (§4.3.1): an acquired once-per-run second life. Nothing grants it in G1.</summary>
         public void GrantSecondLife() => Model.GrantSecondLife();
 
+        /// <summary>
+        /// Commits the run's outcome on the Health side: nothing changes Health again until <see cref="ResetForAttempt"/>,
+        /// and card-granted Guard / second-life charges expire with the run (GDD §8.1; G2-QA-02).
+        /// </summary>
+        public void Seal()
+        {
+            Sealed = true;
+            Model.ClearRunCharges();
+            GuardChanged?.Invoke(GuardCharges);
+        }
+
         /// <summary>New run: full Health at the upgraded maximum; Guard, second life and the window cleared.</summary>
         public void ResetForAttempt()
         {
+            Sealed = false;
+            DamageTakenThisRun = 0;
             Model.InvulnerabilitySeconds = invulnerabilitySeconds;
             Model.MaxGuardCharges = maxGuardCharges;
             Model.BeginRun(UpgradedMaxHealth);
@@ -170,6 +197,7 @@ namespace DeathDebt
         {
             if (r.damageApplied > 0)
             {
+                DamageTakenThisRun += r.damageApplied;
                 LastDamageCause = cause;
                 Damaged?.Invoke(r.damageApplied, cause);
                 HealthChanged?.Invoke(Current, Max);

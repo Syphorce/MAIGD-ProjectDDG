@@ -1,17 +1,48 @@
 using System;
 using System.Collections.Generic;
+using DeathDebt.Core.Economy;
+using DeathDebt.Core.Health;
+using DeathDebt.Core.Objectives;
+using DeathDebt.Core.Profile;
+using DeathDebt.Core.Progression;
+using DeathDebt.Core.Run;
 using UnityEngine;
 
 namespace DeathDebt
 {
-    public enum RunState { Ready, Wave, Cards, Defeat, Victory }
+    /// <summary>
+    /// Run states. Legacy wave loop: Ready → Wave → Cards → … → Victory | Defeat. Normal path (G2): Ready → Intro → Wave
+    /// (Live) → Resolve → Intermission → Intro … → Resolve → Victory | Defeat (both are the Run Result).
+    /// Appended values only: never reorder.
+    /// </summary>
+    public enum RunState { Ready, Wave, Cards, Defeat, Victory, Intro, Resolve, Intermission }
+
+    /// <summary>What the player last asked for in an intermission, with its result (for the HUD's acknowledgment).</summary>
+    public enum IntermissionAction { None, Buy, RepayHalf, RepayAll, Save, Heal }
+
+    public sealed class IntermissionFeedback
+    {
+        public IntermissionAction action;
+        public TransactionResult result;
+        public CardDefinition card;
+        public int healed;
+        /// <summary>Set when the request was refused before reaching the economy (e.g. input not armed yet).</summary>
+        public string note = "";
+    }
 
     /// <summary>
-    /// The trial's single progression clock and state (GDD v1.1 §6.4):
-    /// READY → WAVE_1 → CARD_1 → WAVE_2 → CARD_2 → WAVE_3 → CARD_3 → WAVE_4 → VICTORY, with DEATH from any wave;
-    /// retry returns to READY. Transitions are guarded by the current state, so they are idempotent, and death and
-    /// victory are mutually exclusive (whichever happens first wins). The clock advances only during a wave, on scaled
-    /// time; card menus freeze time. Restart clears everything except comfort settings (§6.1).
+    /// The run's single progression clock and state, and the G2 MinigameSequencer.
+    /// <para><b>Normal path</b> (<see cref="path"/> set): Begin starts a run (<see cref="RunSession"/>: carried cash $0,
+    /// Heal price fixed). Each minigame is a level: Intro (prewarn; nothing spawns, no timers) → Live (its waves play back to
+    /// back, the objective evaluator ticks, hazards can hit) → Resolve (payout with automatic debt deduction, or the
+    /// failure penalty; penalty Health damage applies before any victory bank) → Intermission (paused: BUY / REPAY / SAVE
+    /// and the separate Heal) → next Intro. After the last minigame the victory bank commits once; zero Health anywhere
+    /// commits the death forfeit once. Health, cards and run Luck carry between minigames. Every transition clears hazards
+    /// and objective objects; a committed outcome seals Health so nothing can change it (HCD Decision 3). Restarting
+    /// mid-run abandons it, which forfeits carried cash like a death (GDD §8.4 recommended default).</para>
+    /// <para><b>Legacy wave loop</b> (no path; GDD v1.1 §6.4): READY → WAVE_1 → CARD_1 → … → WAVE_4 → VICTORY, DEATH from
+    /// any wave. Kept unchanged for the M1/G1 regression tests (<see cref="UseLegacyWaveLoop"/>).</para>
+    /// Transitions are guarded by the current state, so they are idempotent, and death and victory are mutually exclusive.
     /// </summary>
     public class RunStateMachine : MonoBehaviour
     {
@@ -21,6 +52,9 @@ namespace DeathDebt
         public DeathDebtLevelDefinition level;
         /// <summary>Preview override (Gate G4). Takes precedence over <see cref="level"/>; never serialized.</summary>
         [NonSerialized] public DeathDebtLevelDefinition levelOverride;
+        [Tooltip("G2 normal path. When set, Begin starts the integrated loop (minigames, payouts, intermissions, bank or forfeit). " +
+                 "A Level Editor preview plays its draft as a one-minigame path.")]
+        public NormalPathDefinition path;
         public WaveScheduler scheduler;
         public HazardSpawner spawner;
         public HazardRegistry registry;
@@ -30,16 +64,17 @@ namespace DeathDebt
         public FirstPersonPlayerMotor player;
         public PauseController pause;
         public CardSelectionController cards;
+        public ObjectiveWorld objectiveWorld;
 
         [Tooltip("QA only: scales every wave's duration (F7 toggles 0.25×).")]
         [Min(0.01f)] public float waveDurationScale = 1f;
 
         public RunState State { get; private set; } = RunState.Ready;
-        /// <summary>0-based index of the current (or last) wave; -1 before Wave 1.</summary>
+        /// <summary>0-based index of the current (or last) wave of the current level; -1 before its first wave.</summary>
         public int WaveIndex { get; private set; } = -1;
         public float WaveElapsed { get; private set; }
         public int WavesCompleted { get; private set; }
-        /// <summary>Active (in-wave) seconds this attempt.</summary>
+        /// <summary>Active (in-wave / Live) seconds this attempt.</summary>
         public float AttemptSeconds { get; private set; }
         public HazardDefinition FinalHazard { get; private set; }
         /// <summary>What ended the attempt: the hazard's name or a penalty cause (GDD Rev 2 §5.5). Empty unless defeated.</summary>
@@ -47,8 +82,9 @@ namespace DeathDebt
 
         readonly List<LevelWave> levelWaves = new List<LevelWave>();
 
-        /// <summary>Source order: override → level → schedule.</summary>
-        public DeathDebtLevelDefinition ActiveLevel => levelOverride != null ? levelOverride : level;
+        /// <summary>Source order: override → current minigame (normal path) → level → schedule.</summary>
+        public DeathDebtLevelDefinition ActiveLevel =>
+            levelOverride != null ? levelOverride : IsPathMode && currentMinigame != null ? currentMinigame : level;
         public int WaveCount => ActiveLevel != null ? levelWaves.Count : schedule.Count;
         WaveSchedule.Wave WaveAt(int i) => ActiveLevel != null ? levelWaves[i] : schedule.waves[i];
 
@@ -56,8 +92,50 @@ namespace DeathDebt
         public float WaveDuration => CurrentWave != null ? CurrentWave.activeSeconds * waveDurationScale : 0f;
         public float WaveRemaining => Mathf.Max(0f, WaveDuration - WaveElapsed);
         public bool IsShowingResults => State == RunState.Defeat || State == RunState.Victory;
+        /// <summary>The player is in the world and can move (map and threat arrows show).</summary>
+        public bool IsInPlay => State == RunState.Ready || State == RunState.Wave || State == RunState.Intro;
 
         public event Action<RunState> StateChanged;
+
+        // ---------------- normal path (G2) ----------------
+
+        readonly List<DeathDebtLevelDefinition> minigames = new List<DeathDebtLevelDefinition>();
+        DeathDebtLevelDefinition currentMinigame;
+        RunBalanceSettings balanceSettings;
+        RunBalance balance;
+        EconomyConfig economyConfig;
+        ProfileService profile;
+        bool wavesExhausted;
+        float stateEnteredUnscaled;
+        float resolveRemaining;
+
+        /// <summary>True when Begin starts the G2 normal path rather than the legacy wave loop.</summary>
+        public bool IsPathMode { get; private set; }
+        /// <summary>Session economy over an in-memory profile: committed debt changes outlive runs (saving to disk is G3).</summary>
+        public EconomyService Economy { get; private set; }
+        /// <summary>The current (or last) run; null before the first Begin.</summary>
+        public RunSession Session { get; private set; }
+        public RunBalanceSettings BalanceSettings => balanceSettings;
+        public IObjectiveEvaluator Objective { get; private set; }
+        public DeathDebtLevelDefinition CurrentMinigame => currentMinigame;
+        public int MinigameIndex => Session != null ? Session.Index : 0;
+        public int MinigameCount => minigames.Count;
+        public float IntroRemaining { get; private set; }
+        public float ResolveRemaining => resolveRemaining;
+        /// <summary>The current intermission's two offers.</summary>
+        public IReadOnlyList<CardDefinition> Offers => offers;
+        readonly List<CardDefinition> offers = new List<CardDefinition>();
+        public IntermissionFeedback LastFeedback { get; private set; } = new IntermissionFeedback();
+        /// <summary>Health actually restored by the last Heal.</summary>
+        public int LastHealed { get; private set; }
+        /// <summary>A modal screen ignores input for a moment after it opens, so a held or buffered key can't confirm (GDD §9.2).</summary>
+        public bool ModalInputArmed => Time.unscaledTime - stateEnteredUnscaled >= (balanceSettings != null ? balanceSettings.modalInputArmSeconds : 0.35f);
+        public bool ResultDismissable => !IsPathMode || Time.unscaledTime - stateEnteredUnscaled >= (balanceSettings != null ? balanceSettings.resultHoldSeconds : 0.75f);
+
+        /// <summary>Normal path: a run started (Session is new).</summary>
+        public event Action RunStarted;
+        /// <summary>Normal path: the intermission's offers, choice or feedback changed.</summary>
+        public event Action IntermissionChanged;
 
         void OnEnable()
         {
@@ -82,8 +160,53 @@ namespace DeathDebt
             EnterReady();
         }
 
-        /// <summary>Resolves the wave source (override → level → schedule). Safe to call again while in READY.</summary>
+        /// <summary>Resolves the wave source (override → path minigame → level → schedule). Safe to call again while in READY.</summary>
         public void ApplySource()
+        {
+            IsPathMode = path != null;
+            minigames.Clear();
+            currentMinigame = null;
+            if (IsPathMode)
+            {
+                if (levelOverride != null) minigames.Add(levelOverride);
+                else foreach (var m in path.minigames) if (m != null) minigames.Add(m);
+                if (minigames.Count == 0)
+                {
+                    Debug.LogError($"[RunStateMachine] Normal path '{path.name}' has no minigames; using the legacy wave loop.", path);
+                    IsPathMode = false;
+                }
+                else
+                {
+                    balanceSettings = path.balance;
+                    if (balanceSettings == null)
+                    {
+                        Debug.LogError($"[RunStateMachine] Normal path '{path.name}' has no RunBalance; using built-in provisional defaults.", path);
+                        balanceSettings = ScriptableObject.CreateInstance<RunBalanceSettings>();
+                    }
+                    economyConfig = balanceSettings.ToEconomyConfig();
+                    balance = balanceSettings.ToRunBalance();
+                    currentMinigame = minigames[0];
+                    if (levelOverride == null)
+                    {
+                        string problems = path.Validate();
+                        if (problems.Length > 0) Debug.LogError($"[RunStateMachine] Normal path problems:\n{problems}", path);
+                    }
+                }
+            }
+            restart.GameplayKeyEnabled = !IsPathMode;
+            ApplyLevelSource();
+        }
+
+        /// <summary>Test/rollback hook: runs the M1/G1 wave-and-card loop even though the scene has a normal path. READY only.</summary>
+        public void UseLegacyWaveLoop()
+        {
+            if (State != RunState.Ready || Session != null && !Session.IsTerminal) return;
+            path = null;
+            ApplySource();
+            EnterReady();
+        }
+
+        void ApplyLevelSource()
         {
             levelWaves.Clear();
             var lv = ActiveLevel;
@@ -103,8 +226,8 @@ namespace DeathDebt
                 problems = lv.Validate();
                 context = lv;
                 health.DamageResolver = lv.DamageFor;
-                if (lv.objective.type != DeathDebt.Core.Objectives.ObjectiveType.Survival)
-                    Debug.LogWarning($"[RunStateMachine] '{lv.displayName}' has a {lv.objective.type} objective; the arena plays it as Survival until objectives are integrated (G2).", lv);
+                if (!IsPathMode && lv.objective.type != ObjectiveType.Survival)
+                    Debug.LogWarning($"[RunStateMachine] '{lv.displayName}' has a {lv.objective.type} objective; the legacy wave loop plays it as Survival.", lv);
             }
             else
             {
@@ -124,28 +247,50 @@ namespace DeathDebt
                 case RunState.Ready:
                     if (input.CurrentMode == InputRouter.Mode.Gameplay && input.Begin.WasPressedThisFrame()) BeginTrial();
                     break;
+                case RunState.Intro:
+                    IntroRemaining -= Time.deltaTime; // scaled: pause stops the countdown
+                    if (IntroRemaining <= 0f) BeginLive();
+                    break;
                 case RunState.Wave:
-                    WaveElapsed += Time.deltaTime;
-                    AttemptSeconds += Time.deltaTime;
-                    if (WaveElapsed >= WaveDuration) CompleteWave();
+                    if (IsPathMode) TickLive();
+                    else
+                    {
+                        WaveElapsed += Time.deltaTime;
+                        AttemptSeconds += Time.deltaTime;
+                        if (WaveElapsed >= WaveDuration) CompleteWave();
+                    }
+                    break;
+                case RunState.Resolve:
+                    if (pause.IsPaused) break;
+                    resolveRemaining -= Time.unscaledDeltaTime; // the world is frozen; the banner runs on real time
+                    if (resolveRemaining <= 0f) FinishResolve();
+                    break;
+                case RunState.Intermission:
+                    if (!pause.IsPaused && ModalInputArmed) ReadIntermissionKeys();
                     break;
                 case RunState.Defeat:
                 case RunState.Victory:
-                    if (!pause.IsPaused && input.MenuRestart.WasPressedThisFrame()) Retry();
+                    if (!pause.IsPaused && ResultDismissable && input.MenuRestart.WasPressedThisFrame()) Retry();
                     break;
             }
         }
 
-        /// <summary>READY → WAVE_1. Ignored in any other state.</summary>
+        /// <summary>READY → Wave 1 (legacy) or Run Start → first minigame intro (normal path). Ignored in any other state.</summary>
         public void BeginTrial()
         {
-            if (State == RunState.Ready) BeginWave(0);
+            if (State != RunState.Ready) return;
+            if (IsPathMode) StartRun();
+            else BeginWave(0);
         }
 
-        /// <summary>Ends the current wave (timer expiry, or QA F6). Ignored outside a wave.</summary>
+        /// <summary>
+        /// Ends the current wave (timer expiry, or QA F6). Legacy: next wave via the card menu, or Victory after the last.
+        /// Normal path: the minigame's next wave starts at once (the objective, not the waves, ends a minigame).
+        /// </summary>
         public void CompleteWave()
         {
             if (State != RunState.Wave) return;
+            if (IsPathMode) { AdvanceWaveInMinigame(); return; }
             scheduler.Stop();
             registry.ClearAll(); // plan D3: wave-end hazards are cleared at once and can't hit
             WavesCompleted = WaveIndex + 1;
@@ -166,6 +311,7 @@ namespace DeathDebt
             else cards.Present();
         }
 
+        /// <summary>Restarts. On the normal path this abandons an unfinished run, which forfeits its carried cash.</summary>
         public void Retry() => restart.Restart();
 
         void BeginWave(int index)
@@ -185,6 +331,19 @@ namespace DeathDebt
 
         void OnDefeated(HazardDefinition finalHazard)
         {
+            if (IsPathMode && Session != null)
+            {
+                // Zero Health ends the run at once (§4.3.1), from Live or from a fatal objective penalty in Resolve.
+                // A committed outcome is final: the session ignores a second terminal request.
+                if (Session.IsTerminal) return;
+                FinalHazard = finalHazard;
+                FinalCause = health.LastDamageCause;
+                var r = Session.PlayerDied(FinalCause);
+                if (r == null || !r.IsApplied) Debug.LogError($"[RunStateMachine] Death forfeit not applied: {r?.Status} {r?.Reason}");
+                EndPathRun(RunState.Defeat);
+                return;
+            }
+
             // QA spawns can hit in READY. Hazards can't hit during cards, but penalty damage can (GDD Rev 2 §5.5), and
             // zero Health ends the run at once (§4.3.1): close the menu first so no card can be taken at 0 Health.
             // Results are final: a terminal state already reached stays (whichever happens first wins).
@@ -209,6 +368,282 @@ namespace DeathDebt
             SetState(result);
         }
 
+        // ---------------- normal path ----------------
+
+        void EnsureEconomy()
+        {
+            if (Economy != null) return;
+            profile = new ProfileService(new MemoryProfileStore());
+            profile.Load();
+            Economy = new EconomyService(profile, UpgradeCatalog.CreateTemp(), ContractCatalog.CreateTemp(), economyConfig);
+        }
+
+        void StartRun()
+        {
+            EnsureEconomy();
+            var terms = new List<MinigameTerms>();
+            foreach (var m in minigames) terms.Add(m.ToMinigameTerms());
+            var mods = Economy.GetRunStartModifiers();
+            var session = new RunSession(Economy, economyConfig, balance, terms, Guid.NewGuid().ToString("N"), mods.PermanentLuck);
+            var r = session.Start();
+            if (!r.IsApplied)
+            {
+                Debug.LogError($"[RunStateMachine] Run start refused: {r.Status} {r.Reason}");
+                return;
+            }
+            Session = session;
+            AttemptSeconds = 0f;
+            WavesCompleted = 0;
+            FinalHazard = null;
+            FinalCause = "";
+            LastFeedback = new IntermissionFeedback();
+            RunStarted?.Invoke();
+            EnterIntro();
+        }
+
+        void EnterIntro()
+        {
+            currentMinigame = minigames[Session.Index];
+            ApplyLevelSource();
+            WaveIndex = -1;
+            WaveElapsed = 0f;
+            wavesExhausted = false;
+            ObjectiveSpec spec = currentMinigame.ToObjectiveSpec();
+            try { Objective = ObjectiveFactory.Create(spec); }
+            catch (ArgumentException e)
+            {
+                // Validation already reported it; play it as Survival over its waves so the run can't stall.
+                Debug.LogError($"[RunStateMachine] '{currentMinigame.displayName}': {e.Message} — playing it as Survival.", currentMinigame);
+                spec = new ObjectiveSpec { type = ObjectiveType.Survival, timeLimitSeconds = Mathf.Max(1f, currentMinigame.TotalWaveSeconds()) };
+                Objective = ObjectiveFactory.Create(spec);
+            }
+            objectiveWorld.Build(currentMinigame, spec);
+            objectiveWorld.TryCollect = TryCollectItem;
+            health.AcceptHazardHits = false;
+            spawner.spawningEnabled = true;
+            IntroRemaining = balanceSettings.introSeconds;
+            Unfreeze();
+            SetState(RunState.Intro);
+        }
+
+        void BeginLive()
+        {
+            if (State != RunState.Intro || !Session.BeginLive()) return;
+            Objective.Begin();
+            objectiveWorld.Detecting = true;
+            health.AcceptHazardHits = true;
+            if (WaveCount > 0) BeginWave(0);
+            else
+            {
+                wavesExhausted = true;
+                SetState(RunState.Wave);
+            }
+        }
+
+        void TickLive()
+        {
+            float dt = Time.deltaTime;
+            WaveElapsed += dt;
+            AttemptSeconds += dt;
+            if (!wavesExhausted && WaveElapsed >= WaveDuration) AdvanceWaveInMinigame();
+            Objective.Tick(dt, new ObjectiveFrame(objectiveWorld.OccupiedZoneIds));
+            if (Objective.Status == ObjectiveStatus.Succeeded || Objective.Status == ObjectiveStatus.Failed) ResolveMinigame();
+        }
+
+        void AdvanceWaveInMinigame()
+        {
+            if (wavesExhausted) return;
+            scheduler.Stop();
+            WavesCompleted++;
+            if (WaveIndex + 1 < WaveCount)
+            {
+                WaveIndex++;
+                WaveElapsed = 0f;
+                scheduler.Begin(WaveAt(WaveIndex));
+            }
+            else wavesExhausted = true; // hazards in flight finish; the objective decides when the minigame ends
+        }
+
+        bool TryCollectItem(string itemId)
+        {
+            if (State != RunState.Wave || Objective == null || Objective.Status != ObjectiveStatus.Running) return false;
+            int before = CollectedCount(Objective.Progress);
+            Objective.ReportItemCollected(itemId);
+            return CollectedCount(Objective.Progress) > before;
+        }
+
+        static int CollectedCount(ObjectiveProgress p)
+        {
+            int n = p.Collected;
+            foreach (var c in p.Children) n += CollectedCount(c);
+            return n;
+        }
+
+        /// <summary>
+        /// Live → Resolve: stop the minigame, commit its payout or penalty, apply any penalty Health damage (which may end
+        /// the run), then let the session decide: intermission, or on the last minigame the victory bank.
+        /// </summary>
+        void ResolveMinigame()
+        {
+            bool success = Objective.Status == ObjectiveStatus.Succeeded;
+            StopMinigameWorld();
+            var res = Session.ResolveObjective(success, health.Max, health.Current);
+            if (res == null) return;
+            if (res.HealthPenalty != null)
+            {
+                var rules = new PenaltyApplication
+                {
+                    canKill = res.HealthPenalty.CanKill,
+                    ignoresInvulnerability = res.HealthPenalty.IgnoresInvulnerability,
+                    startsInvulnerability = res.HealthPenalty.StartsInvulnerability,
+                };
+                health.ApplyPenaltyDamage(res.HealthPenalty.Damage, $"Objective penalty — {currentMinigame.displayName}", rules);
+            }
+            if (Session.IsTerminal) return; // the penalty was fatal: OnDefeated already committed the death
+            Session.CompleteResolve(health.Current);
+            if (Session.Outcome == RunOutcome.Death) { EndPathRun(RunState.Defeat); return; }
+            if (Session.Outcome == RunOutcome.NormalPathVictory) SealOutcome();
+            resolveRemaining = balanceSettings.resolveSeconds;
+            FreezeForMenu();
+            SetState(RunState.Resolve);
+        }
+
+        void FinishResolve()
+        {
+            if (Session.Outcome == RunOutcome.NormalPathVictory) { EndPathRun(RunState.Victory); return; }
+            if (Session.Phase != RunPhase.Intermission) return;
+            offers.Clear();
+            offers.AddRange(cards.DrawOffers(balance.OffersPerIntermission, balance.Rarity, Session.EffectiveLuck));
+            LastFeedback = new IntermissionFeedback();
+            LastHealed = 0;
+            FreezeForMenu();
+            SetState(RunState.Intermission);
+            IntermissionChanged?.Invoke();
+        }
+
+        void StopMinigameWorld()
+        {
+            scheduler.Stop();
+            registry.ClearAll();
+            objectiveWorld.Detecting = false;
+            health.AcceptHazardHits = false;
+        }
+
+        /// <summary>The outcome is committed: Health is sealed, run cards expire (GDD §8.1), the world is cleared.</summary>
+        void SealOutcome()
+        {
+            health.Seal();
+            health.AcceptHazardHits = false;
+            scheduler.Stop();
+            registry.ClearAll();
+            objectiveWorld.Clear();
+            cards.ResetForAttempt();
+        }
+
+        void EndPathRun(RunState result)
+        {
+            SealOutcome();
+            pause.AllowPauseFromMenu = false;
+            Time.timeScale = 1f;
+            EndAttempt(result);
+        }
+
+        // ---- intermission requests (UI buttons and keys) ----
+
+        void ReadIntermissionKeys()
+        {
+            if (input.MenuCards[0].WasPressedThisFrame()) BuyOffer(0);
+            else if (input.MenuCards[1].WasPressedThisFrame()) BuyOffer(1);
+            else if (input.MenuCards[2].WasPressedThisFrame()) Repay(IntermissionAction.RepayHalf);
+            else if (input.MenuChoice4.WasPressedThisFrame()) Repay(IntermissionAction.RepayAll);
+            else if (input.MenuChoice5.WasPressedThisFrame()) SaveCash();
+            else if (input.MenuHeal.WasPressedThisFrame()) BuyHeal();
+            else if (input.MenuContinue.WasPressedThisFrame()) ContinueRun();
+        }
+
+        bool IntermissionOpen(IntermissionAction action)
+        {
+            if (State != RunState.Intermission || Session == null) return false;
+            if (ModalInputArmed && !pause.IsPaused) return true;
+            Feedback(action, null, null, "input not armed");
+            return false;
+        }
+
+        /// <summary>BUY offer <paramref name="index"/> (primary choice). The card applies only when the payment commits.</summary>
+        public TransactionResult BuyOffer(int index)
+        {
+            if (!IntermissionOpen(IntermissionAction.Buy) || index < 0 || index >= offers.Count) return null;
+            var card = offers[index];
+            TransactionResult r;
+            if (Session.Choice == PrimaryChoice.None && !cards.IsEligible(card))
+                r = new TransactionResult(card.id, TransactionStatus.Rejected, RejectReason.NotEligible);
+            else
+            {
+                r = Session.Buy(card.id, card.price);
+                if (r.IsApplied && !cards.Grant(card))
+                    Debug.LogError($"[RunStateMachine] Paid for '{card.displayName}' but it could not be applied.", card);
+            }
+            Feedback(IntermissionAction.Buy, r, card);
+            return r;
+        }
+
+        /// <summary>REPAY half or all of the carried cash (primary choice).</summary>
+        public TransactionResult Repay(IntermissionAction which)
+        {
+            if (!IntermissionOpen(which)) return null;
+            long cash = Session.CarriedCash;
+            long amount = which == IntermissionAction.RepayAll ? cash : cash / 2;
+            var r = amount > 0
+                ? Session.Repay(amount)
+                : Session.Choice != PrimaryChoice.None
+                    ? Session.Repay(1) // reports ChoiceAlreadyMade
+                    : new TransactionResult("repay", TransactionStatus.Rejected, RejectReason.NothingToRepay);
+            Feedback(which, r, null);
+            return r;
+        }
+
+        /// <summary>SAVE: keep the carried cash (primary choice).</summary>
+        public TransactionResult SaveCash()
+        {
+            if (!IntermissionOpen(IntermissionAction.Save)) return null;
+            var r = Session.Save();
+            Feedback(IntermissionAction.Save, r, null);
+            return r;
+        }
+
+        /// <summary>The guaranteed Heal: once per intermission at the run's fixed price, clamped to max Health.</summary>
+        public TransactionResult BuyHeal()
+        {
+            if (!IntermissionOpen(IntermissionAction.Heal)) return null;
+            int amount = Session.HealAmount;
+            var r = Session.BuyHeal(health.Current, health.Max);
+            LastHealed = r.IsApplied ? health.Heal(amount) : 0;
+            Feedback(IntermissionAction.Heal, r, null);
+            return r;
+        }
+
+        /// <summary>Leaves the intermission for the next minigame. Needs the primary choice (SAVE counts).</summary>
+        public bool ContinueRun()
+        {
+            if (State != RunState.Intermission || Session == null || !ModalInputArmed || pause.IsPaused) return false;
+            if (!Session.ContinueToNext())
+            {
+                Feedback(IntermissionAction.None, null, null, "choose first");
+                return false;
+            }
+            offers.Clear();
+            EnterIntro();
+            return true;
+        }
+
+        void Feedback(IntermissionAction action, TransactionResult r, CardDefinition card, string note = "")
+        {
+            LastFeedback = new IntermissionFeedback { action = action, result = r, card = card, healed = LastHealed, note = note };
+            IntermissionChanged?.Invoke();
+        }
+
+        // ---------------- shared ----------------
+
         void FreezeForMenu()
         {
             Time.timeScale = 0f;
@@ -229,7 +664,7 @@ namespace DeathDebt
         void OnPausedChanged(bool paused)
         {
             if (paused) return;
-            if (State == RunState.Cards) FreezeForMenu();
+            if (State == RunState.Cards || State == RunState.Resolve || State == RunState.Intermission) FreezeForMenu();
             else if (IsShowingResults)
             {
                 player.InputEnabled = false;
@@ -239,13 +674,24 @@ namespace DeathDebt
 
         void OnRestarted()
         {
+            if (IsPathMode && Session != null && !Session.IsTerminal)
+                Session.PlayerDied("Run abandoned (restart)"); // GDD §8.4 recommended default: quitting mid-run forfeits carried cash
             scheduler.Stop();
+            objectiveWorld.Clear();
+            Objective = null;
+            offers.Clear();
             Unfreeze();
             spawner.spawningEnabled = true;
+            health.AcceptHazardHits = true;
             AttemptSeconds = 0f;
             WavesCompleted = 0;
             FinalHazard = null;
             FinalCause = "";
+            if (IsPathMode)
+            {
+                currentMinigame = minigames[0];
+                ApplyLevelSource();
+            }
             EnterReady();
         }
 
@@ -259,6 +705,7 @@ namespace DeathDebt
         void SetState(RunState s)
         {
             State = s;
+            stateEnteredUnscaled = Time.unscaledTime;
             StateChanged?.Invoke(s);
         }
 

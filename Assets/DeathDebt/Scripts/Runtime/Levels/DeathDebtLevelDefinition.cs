@@ -28,6 +28,8 @@ namespace DeathDebt
         public List<ObjectiveMarker> markers = new List<ObjectiveMarker>();
         [Tooltip("This minigame's damage per hazard family; families not listed use their definition's damage.")]
         public List<HazardDamageOverride> damageOverrides = new List<HazardDamageOverride>();
+        [Tooltip("Payout and failure penalty when this level is played as a normal-path minigame (G2).")]
+        public MinigameEconomy economy = new MinigameEconomy();
         public HazardSequence hazards = new HazardSequence();
         public PowerUpSequence powerUps = new PowerUpSequence();
 

@@ -38,6 +38,7 @@ namespace DeathDebt.Tests
         IEnumerator LoadArena()
         {
             yield return SceneManager.LoadSceneAsync("Exp1B_Arena", LoadSceneMode.Single);
+            UnityEngine.Object.FindFirstObjectByType<RunStateMachine>().UseLegacyWaveLoop(); // G2: the arena now runs the normal path; these tests cover the legacy wave loop
             player = Object.FindFirstObjectByType<FirstPersonPlayerMotor>();
             eye = Object.FindFirstObjectByType<CameraComfortController>();
             comfort = Object.FindFirstObjectByType<ComfortSettingsService>();

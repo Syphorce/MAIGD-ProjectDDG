@@ -24,6 +24,7 @@ namespace DeathDebt.Tests.QA
         IEnumerator LoadArena()
         {
             yield return SceneManager.LoadSceneAsync("Exp1B_Arena", LoadSceneMode.Single);
+            UnityEngine.Object.FindFirstObjectByType<RunStateMachine>().UseLegacyWaveLoop(); // G2: the arena now runs the normal path; these tests cover the legacy wave loop
             player = UnityEngine.Object.FindFirstObjectByType<FirstPersonPlayerMotor>();
             registry = UnityEngine.Object.FindFirstObjectByType<HazardRegistry>();
             spawner = UnityEngine.Object.FindFirstObjectByType<HazardSpawner>();

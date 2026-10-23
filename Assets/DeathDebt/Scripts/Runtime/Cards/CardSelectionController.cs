@@ -92,6 +92,24 @@ namespace DeathDebt
             return true;
         }
 
+        /// <summary>
+        /// G2 intermission offers (GDD Rev 2 §8.1–8.2): up to <paramref name="count"/> distinct eligible cards from
+        /// <see cref="pool"/>, each draw weighted by its rarity under <paramref name="luck"/>. Opens no menu.
+        /// </summary>
+        public List<CardDefinition> DrawOffers(int count, Core.Run.RarityTable rarity, long luck) =>
+            Core.Run.WeightedDraw.Distinct(pool, c => IsEligible(c) ? rarity.Weight(c.rarity, luck) : 0, rng, count);
+
+        /// <summary>A bought card (G2 BUY): applied and stacked exactly like a pick. False, with no change, if not eligible.</summary>
+        public bool Grant(CardDefinition card)
+        {
+            if (card == null || !IsEligible(card)) return false;
+            picks[card] = PickCount(card) + 1;
+            picked.Add(card);
+            Apply(card);
+            Chosen?.Invoke(card);
+            return true;
+        }
+
         void Update()
         {
             if (CurrentOffer == null || (pause != null && pause.IsPaused)) return;

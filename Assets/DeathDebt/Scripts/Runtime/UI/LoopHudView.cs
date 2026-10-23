@@ -1,0 +1,497 @@
+using System.Collections.Generic;
+using System.Globalization;
+using DeathDebt.Core.Economy;
+using DeathDebt.Core.Objectives;
+using DeathDebt.Core.Run;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace DeathDebt
+{
+    /// <summary>
+    /// Normal-path HUD (G2; Docs/UX/G2_UX_Spec.md copy deck): objective panel, cash/debt/Luck, minigame intro, resolve
+    /// banner, intermission (receipt, two offers, REPAY / SAVE, separate Heal, acknowledgments) and Run Result.
+    /// Pure presentation over <see cref="RunStateMachine"/>: buttons only send requests; balances change only through the
+    /// economy. Hidden entirely on the legacy wave loop.
+    /// </summary>
+    [RequireComponent(typeof(UIDocument))]
+    public class LoopHudView : MonoBehaviour
+    {
+        public RunStateMachine run;
+        public PlayerHealth health;
+        public CardSelectionController cards;
+        public ObjectiveWorld world;
+        [Tooltip("TEMP: objective time at or below this shows LOW TIME.")]
+        [Min(0f)] public float lowTimeSeconds = 10f;
+
+        VisualElement objectivePanel, progressFill, objectiveSub, moneyPanel, introPanel, resolvePanel;
+        VisualElement intermission, offerRow, repayRow, resultOverlay, resultStats;
+        Label objectiveTitle, objectiveText, objectiveTime, progressText, cashValue, debtValue, luckValue;
+        Label introTitle, introText, introTerms, introCountdown, resolveTitle, resolveDetail;
+        Label intermissionTitle, receiptResult, receiptPayout, receiptDeduction, receiptCash, receiptDebt, receiptHealth, receiptLuck;
+        Label choiceHint, healNote, feedback, resultTitle, resultSubtitle, resultHint;
+        Button repayHalf, repayAll, saveButton, healButton, continueButton, newRun;
+        readonly List<Button> offerButtons = new List<Button>();
+
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        void Start()
+        {
+            var root = GetComponent<UIDocument>().rootVisualElement;
+            objectivePanel = root.Q("objective-panel");
+            objectiveTitle = root.Q<Label>("objective-title");
+            objectiveText = root.Q<Label>("objective-text");
+            objectiveTime = root.Q<Label>("objective-time");
+            progressFill = root.Q("objective-progress-fill");
+            progressText = root.Q<Label>("objective-progress-text");
+            objectiveSub = root.Q("objective-sub");
+            moneyPanel = root.Q("money-panel");
+            cashValue = root.Q<Label>("cash-value");
+            debtValue = root.Q<Label>("debt-value");
+            luckValue = root.Q<Label>("luck-value");
+            introPanel = root.Q("intro-panel");
+            introTitle = root.Q<Label>("intro-title");
+            introText = root.Q<Label>("intro-text");
+            introTerms = root.Q<Label>("intro-terms");
+            introCountdown = root.Q<Label>("intro-countdown");
+            resolvePanel = root.Q("resolve-panel");
+            resolveTitle = root.Q<Label>("resolve-title");
+            resolveDetail = root.Q<Label>("resolve-detail");
+            intermission = root.Q("intermission-overlay");
+            intermissionTitle = root.Q<Label>("intermission-title");
+            receiptResult = root.Q<Label>("receipt-result");
+            receiptPayout = root.Q<Label>("receipt-payout");
+            receiptDeduction = root.Q<Label>("receipt-deduction");
+            receiptCash = root.Q<Label>("receipt-cash");
+            receiptDebt = root.Q<Label>("receipt-debt");
+            receiptHealth = root.Q<Label>("receipt-health");
+            receiptLuck = root.Q<Label>("receipt-luck");
+            choiceHint = root.Q<Label>("choice-hint");
+            offerRow = root.Q("offer-row");
+            repayRow = root.Q("repay-row");
+            repayHalf = root.Q<Button>("repay-half");
+            repayAll = root.Q<Button>("repay-all");
+            saveButton = root.Q<Button>("save-button");
+            healButton = root.Q<Button>("heal-button");
+            healNote = root.Q<Label>("heal-note");
+            feedback = root.Q<Label>("intermission-feedback");
+            continueButton = root.Q<Button>("continue-button");
+            resultOverlay = root.Q("result-overlay");
+            resultTitle = root.Q<Label>("result-title");
+            resultSubtitle = root.Q<Label>("result-subtitle");
+            resultStats = root.Q("result-stats");
+            resultHint = root.Q<Label>("result-hint");
+            newRun = root.Q<Button>("result-new-run");
+
+            repayHalf.clicked += () => run.Repay(IntermissionAction.RepayHalf);
+            repayAll.clicked += () => run.Repay(IntermissionAction.RepayAll);
+            saveButton.clicked += () => run.SaveCash();
+            healButton.clicked += () => run.BuyHeal();
+            continueButton.clicked += () => run.ContinueRun();
+            newRun.clicked += () => { if (run.IsShowingResults && run.ResultDismissable) run.Retry(); };
+
+            run.StateChanged += OnStateChanged;
+            run.IntermissionChanged += RefreshIntermission;
+            OnStateChanged(run.State);
+        }
+
+        void OnDestroy()
+        {
+            if (run == null) return;
+            run.StateChanged -= OnStateChanged;
+            run.IntermissionChanged -= RefreshIntermission;
+        }
+
+        void OnStateChanged(RunState s)
+        {
+            bool on = run.IsPathMode;
+            Show(moneyPanel, on);
+            Show(objectivePanel, on && s == RunState.Wave);
+            Show(introPanel, on && s == RunState.Intro);
+            Show(resolvePanel, on && s == RunState.Resolve);
+            Show(intermission, on && s == RunState.Intermission);
+            Show(resultOverlay, on && run.IsShowingResults);
+            if (!on) return;
+            if (s == RunState.Intro) FillIntro();
+            else if (s == RunState.Resolve) FillResolve();
+            else if (s == RunState.Intermission) RefreshIntermission();
+            else if (run.IsShowingResults) FillResult();
+            RefreshMoney();
+        }
+
+        void Update()
+        {
+            if (!run.IsPathMode) return;
+            RefreshMoney();
+            switch (run.State)
+            {
+                case RunState.Intro:
+                    introCountdown.text = Mathf.Max(1, Mathf.CeilToInt(run.IntroRemaining)).ToString(Inv);
+                    break;
+                case RunState.Wave:
+                    RefreshObjective();
+                    break;
+                case RunState.Intermission:
+                    RefreshArming();
+                    break;
+                case RunState.Defeat:
+                case RunState.Victory:
+                    newRun.SetEnabled(run.ResultDismissable);
+                    resultHint.text = run.ResultDismissable ? "[R] New run" : "[R] New run (wait)";
+                    break;
+            }
+        }
+
+        // ---------------- live ----------------
+
+        void RefreshMoney()
+        {
+            var s = run.Session;
+            long cash = s != null ? s.CarriedCash : 0;
+            long debt = run.Economy != null ? run.Economy.Debt : Core.Profile.ProfileData.StartingDebt;
+            cashValue.text = $"CASH {Money(cash)} · AT RISK";
+            debtValue.text = $"DEBT {Money(debt)}";
+            luckValue.text = $"LUCK {(s != null ? s.EffectiveLuck : 0)}";
+        }
+
+        string Header() => $"MINIGAME {run.MinigameIndex + 1} / {run.MinigameCount} · {TypeName(run.CurrentMinigame.objective.type)}";
+
+        void FillIntro()
+        {
+            var m = run.CurrentMinigame;
+            var t = m.ToMinigameTerms();
+            introTitle.text = Header();
+            introText.text = !string.IsNullOrWhiteSpace(m.economy.briefing) ? m.economy.briefing : IntroText(m);
+            string fail = t.Penalty == PenaltyKind.Financial ? $"Failure: -{Money(t.FinancialPenalty)}"
+                : t.Penalty == PenaltyKind.Health ? $"Failure: -{t.HealthPenalty} HP"
+                : "Stay alive to collect";
+            introTerms.text = $"Pays {Money(t.Payout)} · {fail}";
+        }
+
+        string IntroText(DeathDebtLevelDefinition m)
+        {
+            var spec = m.ToObjectiveSpec();
+            switch (spec.type)
+            {
+                case ObjectiveType.Collection: return $"Collect all {spec.requiredCount} items before time runs out.";
+                case ObjectiveType.AreaControl: return $"Stand in the marked zone for {spec.requiredSeconds:0.0} s in total. Progress is kept when you step out.";
+                case ObjectiveType.Combination: return "Complete every task before time runs out. If one fails, the game fails.";
+                default: return "Stay alive until the timer runs out.";
+            }
+        }
+
+        void RefreshObjective()
+        {
+            var o = run.Objective;
+            if (o == null) return;
+            var p = o.Progress;
+            objectiveTitle.text = Header();
+            objectiveTime.text = p.HasTimeLimit ? p.TimeRemaining.ToString("0.0", Inv) : "--";
+            objectivePanel.EnableInClassList("objective-panel--low-time", p.HasTimeLimit && p.TimeRemaining <= lowTimeSeconds);
+            progressFill.style.width = Length.Percent((float)p.Progress01 * 100f);
+            objectiveSub.Clear();
+            switch (p.Type)
+            {
+                case ObjectiveType.Collection:
+                    objectiveText.text = $"COLLECT all {p.RequiredCount} items";
+                    progressText.text = $"{p.Collected} / {p.RequiredCount} collected";
+                    break;
+                case ObjectiveType.AreaControl:
+                    objectiveText.text = world.InAnyZone ? "HOLD THE ZONE · [IN] counting" : "HOLD THE ZONE · [OUT] progress kept";
+                    progressText.text = $"{p.ZoneSeconds.ToString("0.0", Inv)} / {p.RequiredZoneSeconds.ToString("0.0", Inv)} s in zone";
+                    break;
+                case ObjectiveType.Combination:
+                    int done = 0;
+                    foreach (var c in p.Children)
+                    {
+                        if (c.Status == ObjectiveStatus.Succeeded) done++;
+                        var line = new Label(SubLine(c)) { pickingMode = PickingMode.Ignore };
+                        line.AddToClassList("objective-sub-line");
+                        objectiveSub.Add(line);
+                    }
+                    objectiveText.text = "COMPLETE EVERY TASK";
+                    progressText.text = $"{done} / {p.Children.Count} tasks done";
+                    break;
+                default:
+                    double elapsed = o.Elapsed, limit = o.Elapsed + p.TimeRemaining;
+                    objectiveText.text = "SURVIVE until the timer ends";
+                    progressText.text = $"{elapsed.ToString("0.0", Inv)} / {limit.ToString("0.0", Inv)} s survived";
+                    break;
+            }
+        }
+
+        static string SubLine(ObjectiveProgress c)
+        {
+            string what;
+            switch (c.Type)
+            {
+                case ObjectiveType.Collection: what = $"Collect {c.Collected} / {c.RequiredCount}"; break;
+                case ObjectiveType.AreaControl: what = $"Hold zone {c.ZoneSeconds.ToString("0.0", Inv)} / {c.RequiredZoneSeconds.ToString("0.0", Inv)} s"; break;
+                default: what = $"Survive {c.TimeRemaining.ToString("0.0", Inv)} s"; break;
+            }
+            switch (c.Status)
+            {
+                case ObjectiveStatus.Succeeded: return "[OK] " + what;
+                case ObjectiveStatus.Failed: return $"[X] {TypeName(c.Type)} failed";
+                case ObjectiveStatus.NotStarted: return "[--] LOCKED · " + what;
+                default: return "[  ] " + what;
+            }
+        }
+
+        // ---------------- resolve ----------------
+
+        void FillResolve()
+        {
+            var r = run.Session.LastResolution;
+            if (r == null) return;
+            resolvePanel.EnableInClassList("resolve-panel--success", r.Success);
+            resolvePanel.EnableInClassList("resolve-panel--fail", !r.Success);
+            resolveTitle.text = r.Success ? "OBJECTIVE COMPLETE" : "OBJECTIVE FAILED";
+            resolveDetail.text = r.Success ? SuccessDetail(r) : PenaltyDetail(r, "\n");
+        }
+
+        string SuccessDetail(ObjectiveResolution r)
+        {
+            string house = r.Deduction > 0 ? $"The House took {Money(r.Deduction)} toward your debt" : "Debt is cleared - all of it is yours";
+            return $"Payout {Money(r.Payout)}\n{house}\n+{Money(r.CashToCarried)} to your cash";
+        }
+
+        static string PenaltyDetail(ObjectiveResolution r, string sep)
+        {
+            int hp = r.HealthPenalty != null ? r.HealthPenalty.Damage : 0;
+            if (r.PenaltyKind == PenaltyKind.Health) return $"Penalty: -{hp} HP";
+            if (r.PenaltyKind != PenaltyKind.Financial) return "No penalty";
+            if (hp == 0) return $"Penalty: -{Money(r.CashTaken)} cash";
+            if (r.CashTaken == 0) return $"No cash to cover {Money(r.PenaltyAssessed)} - lost {hp} HP";
+            return $"Couldn't cover {Money(r.PenaltyAssessed)} - paid {Money(r.CashTaken)}, lost {hp} HP";
+        }
+
+        // ---------------- intermission ----------------
+
+        void RefreshIntermission()
+        {
+            if (run.State != RunState.Intermission || run.Session == null) return;
+            var s = run.Session;
+            var r = s.LastResolution;
+            var m = run.CurrentMinigame;
+            intermissionTitle.text = $"INTERMISSION {s.Index + 1} / {s.MinigameCount - 1} · THE SHOW IS PAUSED";
+            receiptResult.text = $"MINIGAME {s.Index + 1} · {TypeName(m.objective.type)} · {(r != null && r.Success ? "COMPLETE" : "FAILED")}";
+            if (r != null && r.Success)
+            {
+                receiptPayout.text = $"Payout +{Money(r.Payout)}";
+                receiptDeduction.text = r.Deduction > 0 ? $"Debt payment (automatic) -{Money(r.Deduction)} [PAID]" : "Debt payment (automatic) $0 · debt cleared";
+            }
+            else
+            {
+                receiptPayout.text = "Payout $0 (objective failed)";
+                int hp = r?.HealthPenalty != null ? r.HealthPenalty.Damage : 0;
+                receiptDeduction.text = r == null ? "" : r.PenaltyKind == PenaltyKind.Health ? $"Penalty -{hp} HP"
+                    : hp > 0 && r.CashTaken > 0 ? $"Penalty -{Money(r.CashTaken)} cash, -{hp} HP"
+                    : hp > 0 ? $"Penalty -{hp} HP"
+                    : $"Penalty -{Money(r.CashTaken)} cash";
+            }
+            receiptCash.text = $"Cash {Money(s.CarriedCash)} · AT RISK";
+            receiptDebt.text = $"Debt {Money(s.Debt)}";
+            receiptHealth.text = $"HP {health.Current} / {health.Max}";
+            receiptLuck.text = $"Luck {s.EffectiveLuck}";
+
+            bool chosen = s.Choice != PrimaryChoice.None;
+            bool debtCleared = s.Debt <= 0;
+            choiceHint.text = chosen
+                ? $"Choice made: {ChoiceSummary()}. Heal [H] is still open. [Enter] to continue."
+                : debtCleared ? "Choose ONE: buy a card [1] [2] or save [5]. Debt is cleared. Heal [H] is separate."
+                : "Choose ONE: buy a card [1] [2], repay debt [3] [4], or save [5]. Heal [H] is separate.";
+
+            BuildOffers(chosen);
+
+            long repayable = System.Math.Min(s.CarriedCash, s.Debt);
+            Show(repayRow, !debtCleared);
+            repayHalf.text = s.Choice == PrimaryChoice.Repay && run.LastFeedback.action == IntermissionAction.RepayHalf
+                ? $"[3] REPAID {Money(s.Stats.Repaid)}" : $"[3] REPAY HALF · {Money(repayable / 2)}";
+            repayAll.text = s.Choice == PrimaryChoice.Repay && run.LastFeedback.action == IntermissionAction.RepayAll
+                ? $"[4] REPAID {Money(s.Stats.Repaid)}" : $"[4] REPAY ALL · {Money(repayable)}";
+            saveButton.text = s.Choice == PrimaryChoice.Save ? $"[5] SAVED {Money(s.CarriedCash)}" : $"[5] SAVE · keep {Money(s.CarriedCash)}";
+            MarkChoice(repayHalf, chosen, s.Choice == PrimaryChoice.Repay && run.LastFeedback.action == IntermissionAction.RepayHalf);
+            MarkChoice(repayAll, chosen, s.Choice == PrimaryChoice.Repay && run.LastFeedback.action == IntermissionAction.RepayAll);
+            MarkChoice(saveButton, chosen, s.Choice == PrimaryChoice.Save);
+
+            healButton.text = s.HealBoughtThisIntermission ? "[H] HEALED"
+                : health.Current >= health.Max ? "[H] HEAL · HP is full"
+                : $"[H] HEAL +{System.Math.Min(s.HealAmount, health.Max - health.Current)} HP · {Money(s.HealPrice)}";
+            healNote.text = $"Fixed price this run: {Money(s.HealPrice)} · once per intermission";
+            continueButton.EnableInClassList("button--disabled-look", !chosen);
+
+            string msg = FeedbackText(run.LastFeedback, out bool ok);
+            feedback.text = msg;
+            feedback.EnableInClassList("feedback--ok", msg.Length > 0 && ok);
+            feedback.EnableInClassList("feedback--error", msg.Length > 0 && !ok);
+            RefreshArming();
+        }
+
+        void BuildOffers(bool chosen)
+        {
+            offerRow.Clear();
+            offerButtons.Clear();
+            var s = run.Session;
+            for (int i = 0; i < run.Offers.Count; i++)
+            {
+                int index = i;
+                var card = run.Offers[i];
+                var b = new Button(() => run.BuyOffer(index)) { name = $"offer-{i + 1}" };
+                b.AddToClassList("offer-card");
+                bool bought = s.Choice == PrimaryChoice.Buy && run.LastFeedback.card == card;
+                bool affordable = s.CarriedCash >= card.price;
+                b.EnableInClassList("offer-card--bought", bought);
+                b.EnableInClassList("offer-card--locked", chosen && !bought);
+                b.EnableInClassList("offer-card--unaffordable", !chosen && !affordable);
+                b.Add(Text($"[{i + 1}]", "offer-key"));
+                b.Add(Text(card.displayName.ToUpperInvariant(), "offer-name"));
+                b.Add(Text(card.effectText, "offer-effect"));
+                string owned = Owned(card);
+                string meta = bought ? $"BOUGHT · {owned}" : $"{card.rarity.ToString().ToUpperInvariant()} · {Money(card.price)} · {owned}";
+                if (!chosen && !affordable) meta += " · CAN'T AFFORD";
+                if (chosen && !bought) meta = "LOCKED · " + meta;
+                b.Add(Text(meta, "offer-meta"));
+                offerRow.Add(b);
+                offerButtons.Add(b);
+            }
+            if (run.Offers.Count == 0) offerRow.Add(Text("No cards on offer (all at their limit).", "offer-effect"));
+        }
+
+        string Owned(CardDefinition card)
+        {
+            if (card.effect == CardEffect.SpareLife) return $"owned {health.GuardCharges}/{health.maxGuardCharges}";
+            return card.maxPicks > 0 ? $"owned {cards.PickCount(card)}/{card.maxPicks}" : $"owned {cards.PickCount(card)}";
+        }
+
+        void RefreshArming()
+        {
+            bool armed = run.ModalInputArmed;
+            bool chosen = run.Session != null && run.Session.Choice != PrimaryChoice.None;
+            foreach (var b in offerButtons) b.SetEnabled(armed && !chosen);
+            repayHalf.SetEnabled(armed && !chosen);
+            repayAll.SetEnabled(armed && !chosen);
+            saveButton.SetEnabled(armed && !chosen);
+            healButton.SetEnabled(armed && run.Session != null && !run.Session.HealBoughtThisIntermission && health.Current < health.Max);
+            continueButton.SetEnabled(armed && chosen);
+        }
+
+        static void MarkChoice(Button b, bool chosen, bool taken)
+        {
+            b.EnableInClassList("choice--locked", chosen);
+            b.EnableInClassList("choice--taken", taken);
+        }
+
+        string ChoiceSummary()
+        {
+            var s = run.Session;
+            switch (s.Choice)
+            {
+                case PrimaryChoice.Buy: return $"Bought {(run.LastFeedback.card != null ? run.LastFeedback.card.displayName : "a card")}";
+                case PrimaryChoice.Repay: return $"Repaid {Money(s.Stats.Repaid)}";
+                default: return $"Saved {Money(s.CarriedCash)}";
+            }
+        }
+
+        string FeedbackText(IntermissionFeedback f, out bool ok)
+        {
+            ok = false;
+            var s = run.Session;
+            if (f.note == "choose first") return "NO: Make one choice first: BUY, REPAY or SAVE.";
+            var r = f.result;
+            if (r == null) return "";
+            string cash = Money(s.CarriedCash);
+            if (r.IsApplied)
+            {
+                ok = true;
+                switch (f.action)
+                {
+                    case IntermissionAction.Buy: return $"OK: Bought {f.card.displayName} for {Money(f.card.price)}. Owned {Owned(f.card).Replace("owned ", "")}. Cash {cash}.";
+                    case IntermissionAction.RepayHalf:
+                    case IntermissionAction.RepayAll:
+                        return $"OK: Repaid {Money(r.DebtReduction)}. Debt now {Money(s.Debt)}. Luck +{r.LuckGained} this run (Luck {s.EffectiveLuck}).";
+                    case IntermissionAction.Save: return $"OK: Saved. You keep {cash} at risk.";
+                    case IntermissionAction.Heal: return $"OK: Healed +{f.healed} HP for {Money(s.HealPrice)}. HP {health.Current} / {health.Max}.";
+                }
+                return "";
+            }
+            if (f.action == IntermissionAction.Heal && r.IsDuplicate) return "NO: Heal already bought this intermission.";
+            switch (r.Reason)
+            {
+                case RejectReason.ChoiceAlreadyMade: return $"NO: You already chose this intermission ({s.Choice.ToString().ToUpperInvariant()}). Heal is still open.";
+                case RejectReason.HealthFull: return "NO: HP is full. No charge.";
+                case RejectReason.NothingToRepay: return s.Debt <= 0 ? "NO: Debt is already $0." : "NO: Nothing to repay: you have no cash.";
+                case RejectReason.NotEligible: return $"NO: {(f.card != null ? f.card.displayName : "That card")} is at its limit.";
+                case RejectReason.InsufficientFunds:
+                    return f.action == IntermissionAction.Heal
+                        ? $"NO: Can't afford Heal: costs {Money(s.HealPrice)}, you have {cash}."
+                        : $"NO: Can't afford {f.card.displayName}: costs {Money(f.card.price)}, you have {cash}.";
+                default: return $"NO: Not available ({r.Reason}).";
+            }
+        }
+
+        // ---------------- result ----------------
+
+        void FillResult()
+        {
+            var s = run.Session;
+            if (s == null) return;
+            var st = s.Stats;
+            bool won = s.Outcome == RunOutcome.NormalPathVictory;
+            resultTitle.text = won ? "PATH COMPLETE" : "YOU DIED";
+            resultSubtitle.text = won ? $"{Money(st.CashBanked)} banked to your wallet." : $"Cause: {(string.IsNullOrEmpty(s.CauseOfDeath) ? "-" : s.CauseOfDeath)}";
+            resultStats.Clear();
+            if (won) Row("Minigames cleared", $"{st.MinigamesCleared} / {s.MinigameCount}");
+            else Row("Reached minigame", $"{s.Index + 1} / {s.MinigameCount}");
+            Row("Objectives failed", st.ObjectivesFailed.ToString(Inv));
+            Row("Damage taken", $"{health.DamageTakenThisRun} HP");
+            Row("Payouts earned", Money(st.PayoutsGross));
+            if (won)
+            {
+                Row("Automatic debt payments", Money(st.AutomaticDeductions));
+                Row("Voluntary repayments", Money(st.Repaid));
+            }
+            else Row("Debt payments kept", Money(st.AutomaticDeductions + st.Repaid));
+            Row("Cards bought", st.CardsBought.ToString(Inv));
+            Row("Heals bought", st.HealsBought.ToString(Inv));
+            if (won)
+            {
+                Row("Cash banked", Money(st.CashBanked));
+                Row("Wallet", Money(s.Wallet));
+            }
+            else Row("Cash forfeited", Money(st.CashForfeited));
+            Row("Debt", $"{Money(st.DebtAtStart)} -> {Money(s.Debt)}");
+            int secs = Mathf.FloorToInt(run.AttemptSeconds);
+            Row("Run time (live)", $"{secs / 60}:{secs % 60:00}");
+            newRun.text = "[R] NEW RUN";
+        }
+
+        void Row(string key, string value)
+        {
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.AddToClassList("result-row");
+            row.Add(Text(key, "result-key"));
+            row.Add(Text(value, "result-value"));
+            resultStats.Add(row);
+        }
+
+        // ---------------- helpers ----------------
+
+        public static string Money(long v) => v < 0 ? "-$" + (-v).ToString("N0", Inv) : "$" + v.ToString("N0", Inv);
+
+        static string TypeName(ObjectiveType t) =>
+            t == ObjectiveType.AreaControl ? "AREA CONTROL" : t.ToString().ToUpperInvariant();
+
+        static Label Text(string text, string cls)
+        {
+            var l = new Label(text) { pickingMode = PickingMode.Ignore };
+            l.AddToClassList(cls);
+            return l;
+        }
+
+        static void Show(VisualElement e, bool on)
+        {
+            if (e != null) e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+    }
+}
