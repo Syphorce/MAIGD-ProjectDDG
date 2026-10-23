@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44b00b88f1283ae4496bd191a7a99e99, type: 3}
+  m_Name: NormalPath_G4
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.NormalPathDefinition
+  displayName: G4 Normal Path (authored ~7 min, PROVISIONAL)
+  minigames:
+  - {fileID: 11400000, guid: 647cd163f31980047b53e13645fca109, type: 2}
+  - {fileID: 11400000, guid: 680bd992395ec5c4aade7b993d9d9d10, type: 2}
+  - {fileID: 11400000, guid: 9628a93a80101a64fbf9dda56b997c90, type: 2}
+  - {fileID: 11400000, guid: 84fdd01080152304baeaedddc0cef17f, type: 2}
+  balance: {fileID: 11400000, guid: 1b9be98359a28284a8fe38f5aa4684bc, type: 2}
+  rewardChest:
+    enabled: 1
+    chestId: chest_mid_run
+    minigameNumber: 3
+    position: {x: 4, y: 0}
+    interactRadius: 1.75
+    extraIntroSeconds: 0
+    cardPool: []
+  finale: {fileID: 11400000, guid: a7a96690aeabccf46a769768f5bfa0f4, type: 2}
+  finaleIntroSeconds: 4
+  ending: {fileID: 11400000, guid: 9e5c6bdb7709c524e8a6daa645162ff9, type: 2}

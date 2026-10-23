@@ -42,12 +42,28 @@ namespace DeathDebt
         [Tooltip("G3 reward chest (one free temporary card per run).")]
         public RewardChestSettings rewardChest = new RewardChestSettings();
 
+        [Header("G4 final gauntlet (GDD §5.7)")]
+        [Tooltip("The debt-zero finale: an authored level in the same arena (waves, hazards, caps, damage and objective are " +
+                 "edited on that level, also in the Live Level Editor). Offered after a completed path when the profile has " +
+                 "FinalUnlocked. None = no finale on this path.")]
+        public DeathDebtLevelDefinition finale;
+        [Tooltip("Finale intro countdown, seconds (nothing spawns, no timers).")]
+        [Min(0f)] public float finaleIntroSeconds = 4f;
+        [Tooltip("The ending played after a finale win (text cards, still, audio).")]
+        public EndingSequence ending;
+
         /// <summary>Human-readable errors, or an empty string when the path can run.</summary>
         public string Validate()
         {
             var sb = new StringBuilder();
             if (balance == null) sb.AppendLine("No run balance assigned.");
             if (minigames.Count == 0) sb.AppendLine("No minigames.");
+            if (finale != null)
+            {
+                string fp = finale.Validate();
+                if (fp.Length > 0) sb.AppendLine($"Finale '{finale.displayName}':\n{fp}");
+                if (ending == null) sb.AppendLine("Finale has no ending assigned.");
+            }
             if (rewardChest != null && rewardChest.enabled)
             {
                 if (string.IsNullOrEmpty(rewardChest.chestId)) sb.AppendLine("Reward chest has no id.");

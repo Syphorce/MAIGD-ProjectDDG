@@ -106,7 +106,10 @@ namespace DeathDebt.Tests.QA
             Assert.AreEqual(3000, oc.Price);
             Assert.AreEqual(ContractEffectType.StarterCash, oc.Effects[0].Type);
             Assert.AreEqual(500, oc.Effects[0].Magnitude);
-            Assert.IsFalse(rep.Approved || oc.Approved, "values are TEMP: never marked approved without HCD approval");
+            // Changed at G4 by Engineering under the HCD's G4 authorization §4 ("reconcile the two HCD-approved permanent
+            // Contracts ... update outdated approval metadata and related test expectations"). Was: Assert.IsFalse(approved).
+            // Prices and effects asserted above are unchanged.
+            Assert.IsTrue(rep.Approved && oc.Approved, "both Contracts are HCD-approved (G4 authorization §4)");
         }
 
         [Test]

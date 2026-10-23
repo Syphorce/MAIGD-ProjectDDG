@@ -1,0 +1,169 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: G4_MG4_Combination
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  levelId: 8fecd59ddc6146a6859e7f03cea593c2
+  displayName: The Triple
+  formatVersion: 2
+  arena: {fileID: 11400000, guid: 44ac2fba80320704b9a17a0c67030745, type: 2}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 3
+    timeLimitSeconds: 180
+    requiredCount: 1
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 1
+    components:
+    - type: 0
+      timeLimitSeconds: 55
+      requiredCount: 1
+      requiredSeconds: 5
+      areaMode: 0
+      markerLabels: []
+    - type: 1
+      timeLimitSeconds: 0
+      requiredCount: 5
+      requiredSeconds: 5
+      areaMode: 0
+      markerLabels: []
+    - type: 2
+      timeLimitSeconds: 0
+      requiredCount: 1
+      requiredSeconds: 40
+      areaMode: 0
+      markerLabels: []
+  markers:
+  - markerId: 2f52656fc6284fcf95f52670586a0250
+    label: Chip 1
+    kind: 0
+    position: {x: 5.8778524, y: 8.09017}
+    radius: 1.2
+  - markerId: 145afe1317354e88bf6014bbc513e24e
+    label: Chip 2
+    kind: 0
+    position: {x: 9.510566, y: -3.0901694}
+    radius: 1.2
+  - markerId: 776398a88dcf48d887d6b168a843427c
+    label: Chip 3
+    kind: 0
+    position: {x: -0.0000008742278, y: -10}
+    radius: 1.2
+  - markerId: 8a2ed027cf00486e83bbf0a25be0aae7
+    label: Chip 4
+    kind: 0
+    position: {x: -9.510565, y: -3.0901709}
+    radius: 1.2
+  - markerId: a1a928d6026b4f3e9e35e6ce47b8a5ea
+    label: Chip 5
+    kind: 0
+    position: {x: -5.877853, y: 8.09017}
+    radius: 1.2
+  - markerId: 72e4f4c8040d46899ce4853bf7b35556
+    label: Center
+    kind: 1
+    position: {x: 0, y: 0}
+    radius: 2.5
+  damageOverrides: []
+  economy:
+    payout: 40000
+    penalty: 1
+    financialPenalty: 20000
+    healthPenalty: 10
+    briefing: 
+  hazards:
+    waves:
+    - label: Triple I
+      activeSeconds: 40
+      maxActive: 6
+      spawnInterval: 1.1
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 35
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 35
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 30
+        maxActive: 2
+      waveId: 4f912ebffacb4a98bc15b0c521d60ffc
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: Triple II
+      activeSeconds: 40
+      maxActive: 6
+      spawnInterval: 1.05
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 30
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 35
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 35
+        maxActive: 2
+      waveId: f3b2d1f450b345c09ae5f2ec4212d7b8
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: 'Spike: Everything'
+      activeSeconds: 12
+      maxActive: 8
+      spawnInterval: 0.8
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 30
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 30
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 40
+        maxActive: 3
+      waveId: 7965f1161149422f9fd7b7d8d1e5daed
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: Triple III
+      activeSeconds: 88
+      maxActive: 7
+      spawnInterval: 1
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 30
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 35
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 35
+        maxActive: 3
+      waveId: 521bfe912a9a4846a87986f9ba8b336b
+      enabled: 1
+      mode: 0
+      groups: []
+  powerUps:
+    events: []

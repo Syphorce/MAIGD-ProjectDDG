@@ -177,6 +177,12 @@ namespace DeathDebt
             GuardChanged?.Invoke(GuardCharges);
         }
 
+        /// <summary>
+        /// G4 final gauntlet: lifts the normal-path victory seal so the finale plays at the Health the path ended with
+        /// (no refill; the expired run charges stay expired).
+        /// </summary>
+        public void Unseal() => Sealed = false;
+
         /// <summary>New run: full Health at the upgraded maximum; Guard, second life and the window cleared.</summary>
         public void ResetForAttempt()
         {

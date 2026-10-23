@@ -65,7 +65,12 @@ namespace DeathDebt.Tests
             var l = UnityEngine.Object.Instantiate(src);
             l.objective.timeLimitSeconds = limit;
             l.objective.requiredSeconds = 0.5f;
-            foreach (var c in l.objective.components) { c.timeLimitSeconds = 0f; c.requiredSeconds = 0.5f; }
+            // G4: a Survival part of a (sequential) Combination gets a short time of its own, not the whole limit.
+            foreach (var c in l.objective.components)
+            {
+                c.timeLimitSeconds = c.type == DeathDebt.Core.Objectives.ObjectiveType.Survival ? 0.5f : 0f;
+                c.requiredSeconds = 0.5f;
+            }
             return l;
         }
 
@@ -97,10 +102,15 @@ namespace DeathDebt.Tests
         {
             Assert.AreEqual(RunState.Wave, run.State);
             var lv = run.CurrentMinigame;
-            foreach (var m in lv.markers)
-                if (m.kind == ObjectiveMarkerKind.CollectItem) yield return Visit(m.position);
             var zone = lv.markers.Find(m => m.kind == ObjectiveMarkerKind.ControlZone);
-            if (zone != null) yield return Visit(zone.position);
+            // Repeat the round: a sequential Combination (G4) only counts items once its Collection part is running.
+            for (float t = 0f; run.State == RunState.Wave && t < 15f; t += Time.unscaledDeltaTime)
+            {
+                foreach (var m in lv.markers)
+                    if (m.kind == ObjectiveMarkerKind.CollectItem && run.State == RunState.Wave) yield return Visit(m.position);
+                if (zone != null && run.State == RunState.Wave) yield return Visit(zone.position);
+                for (int i = 0; i < 20 && run.State == RunState.Wave; i++) yield return null;
+            }
             yield return Until(() => run.State != RunState.Wave, 15f, "objective resolves");
             Assert.IsTrue(run.Session.LastResolution.Success, $"'{lv.displayName}' should succeed");
         }

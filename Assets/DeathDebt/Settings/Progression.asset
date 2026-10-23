@@ -41,7 +41,7 @@ MonoBehaviour:
     price: 6000
     effect: 1
     magnitude: 1
-    approved: 0
+    approved: 1
   - id: contract_opening_credit
     displayName: Opening Credit
     description: 'Every run starts with $500 carried cash. Bought effect only: your
@@ -49,4 +49,4 @@ MonoBehaviour:
     price: 3000
     effect: 0
     magnitude: 500
-    approved: 0
+    approved: 1

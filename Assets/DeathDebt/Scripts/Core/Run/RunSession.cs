@@ -19,8 +19,14 @@ namespace DeathDebt.Core.Run
 
     public enum RunOutcome { None, NormalPathVictory, Death }
 
-    /// <summary>A profile commit that could not be saved yet and is being retried under the same transaction id (G3).</summary>
-    public enum PendingCommit { None, Payout, Victory }
+    /// <summary>A profile commit that could not be saved yet and is being retried under the same transaction id (G3; Finale G4).</summary>
+    public enum PendingCommit { None, Payout, Victory, Finale }
+
+    /// <summary>
+    /// G4 final gauntlet of one run (GDD §5.7), after its normal-path victory: Offered (FinalUnlocked at the bank) →
+    /// Declined, or Intro → Live → Won | Failed (FinaleOutcomeCommitted, once).
+    /// </summary>
+    public enum FinaleStage { None, Offered, Declined, Intro, Live, Won, Failed }
 
     /// <summary>The one primary intermission choice (GDD §5.4).</summary>
     public enum PrimaryChoice { None, Buy, Repay, Save }
@@ -105,8 +111,9 @@ namespace DeathDebt.Core.Run
         readonly List<MinigameTerms> path;
         readonly HashSet<string> local = new HashSet<string>();
 
-        public RunSession(EconomyService economy, EconomyConfig economyConfig, RunBalance runBalance, IList<MinigameTerms> minigames, string runId, int permanentLuck = 0)
+        public RunSession(EconomyService economy, EconomyConfig economyConfig, RunBalance runBalance, IList<MinigameTerms> minigames, string runId, int permanentLuck = 0, bool hasFinale = false)
         {
+            HasFinale = hasFinale;
             if (economy == null) throw new ArgumentNullException("economy");
             if (minigames == null || minigames.Count == 0) throw new ArgumentException("A normal path needs at least one minigame.", "minigames");
             if (string.IsNullOrEmpty(runId)) throw new ArgumentException("runId is required.", "runId");
@@ -147,6 +154,16 @@ namespace DeathDebt.Core.Run
         public TransactionResult TerminalTransaction { get; private set; }
         public string CauseOfDeath { get; private set; } = "";
         public RunStats Stats { get; } = new RunStats();
+
+        /// <summary>G4: this path has a final gauntlet (it is offered after the victory bank when the profile has FinalUnlocked).</summary>
+        public bool HasFinale { get; private set; }
+        public FinaleStage Finale { get; private set; }
+        public bool FinaleOffered { get { return Finale == FinaleStage.Offered; } }
+        /// <summary>The finale is being played (intro or live).</summary>
+        public bool InFinale { get { return Finale == FinaleStage.Intro || Finale == FinaleStage.Live; } }
+        public TransactionResult FinaleTransaction { get; private set; }
+        public string FinaleCause { get; private set; } = "";
+        bool pendingFinaleWon;
 
         public long CarriedCash { get { return eco.CarriedCash; } }
         public long Debt { get { return eco.Debt; } }
@@ -281,6 +298,11 @@ namespace DeathDebt.Core.Run
                 Pending = PendingCommit.None;
                 return CommitVictory();
             }
+            if (Pending == PendingCommit.Finale)
+            {
+                Pending = PendingCommit.None;
+                return CommitFinale(pendingFinaleWon);
+            }
             return null;
         }
 
@@ -293,8 +315,60 @@ namespace DeathDebt.Core.Run
                 Outcome = RunOutcome.NormalPathVictory;
                 Stats.CashBanked = r.WalletDelta;
                 Phase = RunPhase.RunResult;
+                // GDD §5.7: offered only after the bank; the unlock may have happened earlier on this same path.
+                if (HasFinale && eco.FinalUnlocked) Finale = FinaleStage.Offered;
             }
             else if (r.Reason == RejectReason.SaveFailed) Pending = PendingCommit.Victory;
+            return r;
+        }
+
+        // ---- final gauntlet (G4, GDD §5.7) ----
+
+        /// <summary>NOT YET: the offer closes for this run (the next completed normal path offers it again).</summary>
+        public bool DeclineFinale()
+        {
+            if (Finale != FinaleStage.Offered) return false;
+            Finale = FinaleStage.Declined;
+            return true;
+        }
+
+        /// <summary>ENTER NOW: Offered → Intro. The normal path stays settled (banked); nothing is committed yet.</summary>
+        public bool EnterFinale()
+        {
+            if (Finale != FinaleStage.Offered) return false;
+            Finale = FinaleStage.Intro;
+            return true;
+        }
+
+        public bool BeginFinaleLive()
+        {
+            if (Finale != FinaleStage.Intro) return false;
+            Finale = FinaleStage.Live;
+            return true;
+        }
+
+        /// <summary>
+        /// Live → FinaleOutcomeCommitted(Won/Failed), once. Failed changes no money or flag (banked cash and FinalUnlocked
+        /// stay) and never fires a RunDeath; Won sets FinaleWon. A Won whose save fails pends (<see cref="RetryPendingCommit"/>).
+        /// Returns null outside the finale or while a commit is pending (from Intro only an abandoned attempt, i.e. Failed).
+        /// </summary>
+        public TransactionResult ResolveFinale(bool won, string cause = "")
+        {
+            if (!InFinale || HasPendingCommit || won && Finale != FinaleStage.Live) return null;
+            FinaleCause = won ? "" : cause ?? "";
+            return CommitFinale(won);
+        }
+
+        TransactionResult CommitFinale(bool won)
+        {
+            var r = eco.FinaleOutcomeCommitted(Tx("finale"), RunId, won ? FinaleOutcome.Won : FinaleOutcome.Failed);
+            FinaleTransaction = r;
+            if (r.IsApplied || r.IsDuplicate) Finale = won ? FinaleStage.Won : FinaleStage.Failed;
+            else if (r.Reason == RejectReason.SaveFailed)
+            {
+                pendingFinaleWon = won;
+                Pending = PendingCommit.Finale;
+            }
             return r;
         }
 

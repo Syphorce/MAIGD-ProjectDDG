@@ -3120,6 +3120,7 @@ GameObject:
   - component: {fileID: 894693835}
   - component: {fileID: 894693837}
   - component: {fileID: 894693836}
+  - component: {fileID: 894693838}
   m_Layer: 0
   m_Name: MetaUI
   m_TagString: Untagged
@@ -3183,6 +3184,20 @@ MonoBehaviour:
   m_PivotReferenceSize: 0
   m_Pivot: 0
   m_WorldSpaceCollider: {fileID: 0}
+--- !u!114 &894693838
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 894693834}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f952e11a051fdf448dc1160738bc77e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.EndingView
+  run: {fileID: 1165404354}
+  input: {fileID: 836156410}
 --- !u!1 &970130682
 GameObject:
   m_ObjectHideFlags: 0
@@ -3716,7 +3731,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.RunStateMachine
   schedule: {fileID: 11400000, guid: c8c2ec4dfefe2a540b854891659aff6d, type: 2}
   level: {fileID: 11400000, guid: b36e123fdccd6de4f947439e2e9daf0b, type: 2}
-  path: {fileID: 11400000, guid: 93c964ff879cc3a428a8041e1b74ae1d, type: 2}
+  path: {fileID: 11400000, guid: de92b7b9c045fc14795b50b9931b0c95, type: 2}
   scheduler: {fileID: 1165404357}
   spawner: {fileID: 259080853}
   registry: {fileID: 259080851}

@@ -1,4 +1,4 @@
-# Death Debt — Gameplay Tuning Reference (G3)
+# Death Debt — Gameplay Tuning Reference (G3; G4 additions in §G4)
 
 For the HCD and designers: where each player-facing gameplay value lives and when a change takes effect. No C# edit is needed for any row.
 
@@ -125,3 +125,29 @@ Tier counts come from the list length (add or remove rows). Never rename a Contr
 - Atomic-write mechanics.
 - The run state machine order.
 - Input bindings: edited in `Input/DeathDebtControls.inputactions` with Unity's Input Actions editor, not in code.
+
+## G4. Complete greybox path and final gauntlet (all PROVISIONAL authored content)
+
+The scene's `RunStateMachine.path` is `Settings/NormalPath_G4.asset`. `NormalPath_G2` is kept unchanged as the regression/rollback path. Every G4 level is a `DeathDebtLevelDefinition`, editable in the Inspector or the **Live Level Editor**.
+
+| Parameter | Owner (asset ▸ field) | G4 default | Effect |
+|---|---|---|---|
+| Path order / which minigames | `NormalPath_G4` ▸ `minigames` | MG1 Survival, MG2 Collection, MG3 Area Control, MG4 Combination | Next run |
+| Minigame durations | `Levels/G4/G4_MG*.asset` ▸ `objective.timeLimitSeconds` | 120 / 120 / 140 / 180 s | Next minigame |
+| Collection target | `G4_MG2_Collection` ▸ `objective.requiredCount`, item `markers` | 10 items (rings r 11 m and 5 m) | Next minigame |
+| Area Control goal / accumulation | `G4_MG3_AreaControl` ▸ `objective.requiredSeconds`, `areaMode`, zone `markers` (radius) | 80 s, Cumulative (APPROVED D4), 2 zones r 2.5 m | Next minigame |
+| Combination requirements | `G4_MG4_Combination` ▸ `objective.order`, `components[]` | Sequential: Survive 55 s → Collect 5 → Hold 40 s | Next minigame |
+| Hazard spawn rate / counts / caps | level ▸ `hazards.waves[]` ▸ `spawnInterval`, `maxActive`, `families[].weight`, `families[].maxActive`, `activeSeconds` | 4 waves per minigame incl. one short spike | Next minigame |
+| Hazard turn speed, velocity, tracking | `Settings/Hazards/*.asset` ▸ `maxTurnRateDegrees`, `speed`, `steering`, `homingSeconds` (§1) | unchanged from G3 | Next spawn |
+| Hazard damage | `Settings/Hazards/*.asset` ▸ `damage`; per level ▸ `damageOverrides` | unchanged (no overrides) | Next hit |
+| Telegraph timing | `Settings/Hazards/*.asset` ▸ `warningTime`; authored spawners ▸ `warningDuration` | unchanged | Next spawn |
+| Objective rewards / failure penalties | level ▸ `economy.payout`, `penalty`, `financialPenalty`, `healthPenalty` | Same as G2: $15k / $20k (−$10k) / $25k (−$12.5k) / $40k (−$20k) | Next resolve |
+| Intro / resolve / modal timings | `Settings/RunBalance.asset` (§ RunBalance) | unchanged (3 s / 1.75 s) | Next run |
+| Reward chest | `NormalPath_G4` ▸ `rewardChest` | minigame 3, (4, 0) (copied from G2, HCD-approved placement) | Next run |
+| **Finale** level | `NormalPath_G4` ▸ `finale` → `Levels/G4/G4_Finale_Gauntlet.asset` | Survival 100 s | Next finale |
+| Finale gauntlet wave timing | `G4_Finale_Gauntlet` ▸ `hazards.waves[].activeSeconds` | Overture 20, Crossfire 25, Spike 15, Curtain Call 40 s | Next finale |
+| Finale intensity and spawn caps | `G4_Finale_Gauntlet` ▸ `waves[].spawnInterval`, `maxActive`, `families[].maxActive`; `damageOverrides` | interval 0.9 → 0.6 s, caps 7–10, cone cap 2–5 | Next finale |
+| Finale intro countdown | `NormalPath_G4` ▸ `finaleIntroSeconds` | 4 s | Next finale |
+| Finale briefing text | `G4_Finale_Gauntlet` ▸ `economy.briefing` | "No cards. No cash. …" | Next finale |
+| Ending text, credits, Title mark, music | `Settings/Ending_G4.asset` (`EndingSequence`) ▸ `cards[]`, `completionTitle`, `credits`, `titleCompletedMark`, `cardArmSeconds`, `music` (None = procedural), `musicVolume` | 12 cards (G4_UX_Spec §7) | Next ending |
+| Playtest profile seed | code constant (debt $0, FinalUnlocked) in `ProfileHost` | n/a | Next new playtest profile |

@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: G4_MG3_AreaControl
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  levelId: 0db8a30e23a949a88f6cd67529aacdc2
+  displayName: Hold the Floor
+  formatVersion: 2
+  arena: {fileID: 11400000, guid: 44ac2fba80320704b9a17a0c67030745, type: 2}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 2
+    timeLimitSeconds: 140
+    requiredCount: 1
+    requiredSeconds: 80
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers:
+  - markerId: f78aa8d6c2b44031a13ed108d646ade8
+    label: Zone North
+    kind: 1
+    position: {x: 0, y: 6}
+    radius: 2.5
+  - markerId: 149a0fcf383c4419ae609f29133f2ff4
+    label: Zone South
+    kind: 1
+    position: {x: 0, y: -6}
+    radius: 2.5
+  damageOverrides: []
+  economy:
+    payout: 25000
+    penalty: 1
+    financialPenalty: 12500
+    healthPenalty: 10
+    briefing: 
+  hazards:
+    waves:
+    - label: Floor I
+      activeSeconds: 30
+      maxActive: 5
+      spawnInterval: 1.3
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 40
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 40
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 20
+        maxActive: 1
+      waveId: 962210e40e334e02b250a9f1f0ea7e04
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: Floor II
+      activeSeconds: 30
+      maxActive: 5
+      spawnInterval: 1.2
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 35
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 40
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 25
+        maxActive: 2
+      waveId: ccf984a1e11c48debc307cc8b22eada3
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: 'Spike: Hunters'
+      activeSeconds: 12
+      maxActive: 6
+      spawnInterval: 0.9
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 25
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 35
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 40
+        maxActive: 3
+      waveId: 7f2b23f77d7943eb8508aba1dda68367
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: Floor III
+      activeSeconds: 68
+      maxActive: 6
+      spawnInterval: 1.1
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 35
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 35
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 30
+        maxActive: 2
+      waveId: e61596521b88460b83631f14ab659e48
+      enabled: 1
+      mode: 0
+      groups: []
+  powerUps:
+    events: []

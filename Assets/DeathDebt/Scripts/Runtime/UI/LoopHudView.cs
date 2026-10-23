@@ -10,7 +10,9 @@ namespace DeathDebt
 {
     /// <summary>
     /// Normal-path HUD (G2; Docs/UX/G2_UX_Spec.md copy deck): objective panel, cash/debt/Luck, minigame intro, resolve
-    /// banner, intermission (receipt, two offers, REPAY / SAVE, separate Heal, acknowledgments) and Run Result.
+    /// banner, intermission (receipt, two offers, REPAY / SAVE, separate Heal, acknowledgments) and Run Result; G4 adds the
+    /// final gauntlet (intro, HUD header, resolve), the finale offer on the Run Result (ENTER NOW / NOT YET), the finale-failed
+    /// result and the debt-zero unlock lines (Docs/UX/G4_UX_Spec.md; copy PROVISIONAL).
     /// Pure presentation over <see cref="RunStateMachine"/>: buttons only send requests; balances change only through the
     /// economy. Hidden entirely on the legacy wave loop.
     /// </summary>
@@ -33,6 +35,11 @@ namespace DeathDebt
         Label intermissionTitle, receiptResult, receiptPayout, receiptDeduction, receiptCash, receiptDebt, receiptHealth, receiptLuck;
         Label choiceHint, healNote, feedback, resultTitle, resultSubtitle, resultHint;
         Button repayHalf, repayAll, saveButton, healButton, continueButton, newRun;
+        // G4 finale offer (built in code inside the result panel)
+        VisualElement finaleOffer;
+        Label offerHeading, offerHost, offerNote, offerDeclined;
+        Button finaleEnter, finaleLater;
+        bool offerFocusPending;
         readonly List<Button> offerButtons = new List<Button>();
 
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -92,7 +99,8 @@ namespace DeathDebt
             saveButton.clicked += () => run.SaveCash();
             healButton.clicked += () => run.BuyHeal();
             continueButton.clicked += () => run.ContinueRun();
-            newRun.clicked += () => { if (run.IsShowingResults && run.ResultDismissable) run.Retry(); };
+            newRun.clicked += () => { if (run.IsShowingResults && run.ResultDismissable && !run.FinaleOffered) run.Retry(); };
+            BuildFinaleOffer();
 
             // Back (Escape / East-B) inside the intermission moves focus to Continue (G3_UX_Spec §9.1); never leaves.
             intermission.RegisterCallback<NavigationCancelEvent>(_ => { if (continueButton.enabledInHierarchy) continueButton.Focus(); });
@@ -100,6 +108,7 @@ namespace DeathDebt
             run.StateChanged += OnStateChanged;
             run.IntermissionChanged += RefreshIntermission;
             run.CommitStatusChanged += OnCommitStatusChanged;
+            run.FinaleChanged += OnFinaleChanged;
             run.UiOwnsSubmit = UiOwnsSubmit;
             OnStateChanged(run.State);
         }
@@ -110,6 +119,7 @@ namespace DeathDebt
             run.StateChanged -= OnStateChanged;
             run.IntermissionChanged -= RefreshIntermission;
             run.CommitStatusChanged -= OnCommitStatusChanged;
+            run.FinaleChanged -= OnFinaleChanged;
             if (run.UiOwnsSubmit == (System.Func<bool>)UiOwnsSubmit) run.UiOwnsSubmit = null;
         }
 
@@ -138,7 +148,7 @@ namespace DeathDebt
         void OnStateChanged(RunState s)
         {
             bool on = run.IsPathMode;
-            Show(moneyPanel, on);
+            Show(moneyPanel, on && s != RunState.Ending);
             Show(objectivePanel, on && s == RunState.Wave);
             Show(introPanel, on && s == RunState.Intro);
             Show(resolvePanel, on && s == RunState.Resolve);
@@ -147,6 +157,7 @@ namespace DeathDebt
             if (!on) return;
             intermissionFocusPending = s == RunState.Intermission;
             resultFocusPending = run.IsShowingResults;
+            offerFocusPending = run.FinaleOffered;
             if (s != RunState.Intermission && !run.IsShowingResults) BlurIfFocusedInside(intermission, resultOverlay);
             if (s == RunState.Intro) FillIntro();
             else if (s == RunState.Resolve) FillResolve();
@@ -184,6 +195,24 @@ namespace DeathDebt
                     break;
                 case RunState.Defeat:
                 case RunState.Victory:
+                case RunState.FinaleResult:
+                    bool offered = run.FinaleOffered;
+                    Show(finaleOffer, offered || run.Session != null && run.Session.Finale == FinaleStage.Declined && run.State == RunState.Victory);
+                    Show(newRun, !offered);
+                    finaleEnter.SetEnabled(offered && run.ResultDismissable);
+                    finaleLater.SetEnabled(offered && run.ResultDismissable);
+                    if (offered)
+                    {
+                        offerNote.text = OfferNote();
+                        resultHint.text = run.ResultDismissable ? "[Arrows / D-pad] Choose  [Enter / A] Confirm" : "(wait)";
+                        if (offerFocusPending && run.ResultDismissable)
+                        {
+                            offerFocusPending = false;
+                            resultFocusPending = false;
+                            finaleLater.Focus(); // the safe choice is the default (G4_UX_Spec G4-A4)
+                        }
+                        break;
+                    }
                     newRun.SetEnabled(run.ResultDismissable);
                     bool front = MetaFlowView.FrontEndActive;
                     resultHint.text = front
@@ -213,13 +242,21 @@ namespace DeathDebt
             Show(unsavedTag, s != null && s.HasPendingCommit);
         }
 
-        string Header() => $"MINIGAME {run.MinigameIndex + 1} / {run.MinigameCount} · {TypeName(run.CurrentMinigame.objective.type)}";
+        string Header() => run.InFinale ? "FINAL GAUNTLET"
+            : $"MINIGAME {run.MinigameIndex + 1} / {run.MinigameCount} · {TypeName(run.CurrentMinigame.objective.type)}";
 
         void FillIntro()
         {
             var m = run.CurrentMinigame;
             var t = m.ToMinigameTerms();
             introTitle.text = Header();
+            if (run.InFinale)
+            {
+                introText.text = !string.IsNullOrWhiteSpace(m.economy.briefing) ? m.economy.briefing
+                    : "No cards. No cash. No second chances. Outlast every hazard.";
+                introTerms.text = $"You enter at HP {health.Current} / {health.Max} · Your banked money is safe";
+                return;
+            }
             introText.text = !string.IsNullOrWhiteSpace(m.economy.briefing) ? m.economy.briefing : IntroText(m);
             string fail = t.Penalty == PenaltyKind.Financial ? $"Failure: -{Money(t.FinancialPenalty)}"
                 : t.Penalty == PenaltyKind.Health ? $"Failure: -{t.HealthPenalty} HP"
@@ -305,8 +342,19 @@ namespace DeathDebt
             if (r == null) return;
             resolvePanel.EnableInClassList("resolve-panel--success", r.Success);
             resolvePanel.EnableInClassList("resolve-panel--fail", !r.Success);
-            resolveTitle.text = r.Success ? "OBJECTIVE COMPLETE" : "OBJECTIVE FAILED";
             var s = run.Session;
+            if (s.Finale == FinaleStage.Won || s.Finale == FinaleStage.Failed || s.Pending == PendingCommit.Finale)
+            {
+                bool won = s.Finale == FinaleStage.Won || s.Pending == PendingCommit.Finale;
+                resolvePanel.EnableInClassList("resolve-panel--success", won);
+                resolvePanel.EnableInClassList("resolve-panel--fail", !won);
+                resolveTitle.text = won ? "GAUNTLET CLEARED" : "GAUNTLET FAILED";
+                resolveDetail.text = s.HasPendingCommit
+                    ? $"SAVING...\n[!] PROGRESS NOT SAVED - retrying ({run.CommitRetryCount} tries, next in {Mathf.CeilToInt(run.CommitRetryRemaining)} s).\nDon't quit."
+                    : won ? "The show is over. Nobody has done this before." : "Your Health is gone. The door stays shut.";
+                return;
+            }
+            resolveTitle.text = r.Success ? "OBJECTIVE COMPLETE" : "OBJECTIVE FAILED";
             if (s.HasPendingCommit)
             {
                 string what = s.Pending == PendingCommit.Payout ? $"Payout {Money(run.CurrentMinigame.economy.payout)}" : "Banking your carried cash";
@@ -319,7 +367,8 @@ namespace DeathDebt
         string SuccessDetail(ObjectiveResolution r)
         {
             string house = r.Deduction > 0 ? $"The House took {Money(r.Deduction)} toward your debt" : "Debt is cleared - all of it is yours";
-            return $"Payout {Money(r.Payout)}\n{house}\n+{Money(r.CashToCarried)} to your cash";
+            string unlocked = r.Deduction > 0 && run.Session.Debt <= 0 ? "\nDEBT PAID IN FULL - FINAL GAUNTLET UNLOCKED" : "";
+            return $"Payout {Money(r.Payout)}\n{house}\n+{Money(r.CashToCarried)} to your cash{unlocked}";
         }
 
         static string PenaltyDetail(ObjectiveResolution r, string sep)
@@ -534,7 +583,9 @@ namespace DeathDebt
             var s = run.Session;
             if (s == null) return;
             var st = s.Stats;
+            if (run.State == RunState.FinaleResult) { FillFinaleFailed(s); return; }
             bool won = s.Outcome == RunOutcome.NormalPathVictory;
+            FillOffer(s);
             resultTitle.text = won ? "PATH COMPLETE" : "YOU DIED";
             resultSubtitle.text = won ? $"{Money(st.CashBanked)} banked to your wallet." : $"Cause: {(string.IsNullOrEmpty(s.CauseOfDeath) ? "-" : s.CauseOfDeath)}";
             resultStats.Clear();
@@ -574,6 +625,87 @@ namespace DeathDebt
             }
             resultLedger.Add(Text(won ? $"Wallet {Money(s.Wallet - st.CashBanked)} -> {Money(s.Wallet)}" : $"Wallet {Money(s.Wallet)} (unchanged)", "ledger-line"));
             resultLedger.Add(Text($"Debt {Money(st.DebtAtStart)} -> {Money(s.Debt)}", "ledger-line"));
+            if (st.DebtAtStart > 0 && s.Debt <= 0)
+                resultLedger.Add(Text(won && s.HasFinale ? "[UNLOCKED] Debt is $0. The Final Gauntlet is open."
+                    : "[UNLOCKED] Debt is $0. Complete a normal path to be offered the Final Gauntlet.", "ledger-line"));
+        }
+
+        // ---------------- final gauntlet (G4) ----------------
+
+        void BuildFinaleOffer()
+        {
+            var footer = resultOverlay.Q(className: "result-footer");
+            finaleOffer = new VisualElement { name = "finale-offer" };
+            finaleOffer.AddToClassList("result-ledger");
+            offerHeading = Text("THE FINAL GAUNTLET IS OPEN", "ledger-heading");
+            offerHost = Text("HOST: Your debt is paid in full. One last act, and the house lets you walk. Shall we?", "ledger-line");
+            offerNote = Text("", "ledger-line");
+            offerDeclined = Text("HOST: Take your time. The door will still be here after your next run.", "ledger-line");
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.justifyContent = Justify.Center;
+            row.style.marginTop = 10;
+            finaleLater = new Button(() => run.DeclineFinale()) { name = "finale-later", text = "NOT YET" };
+            finaleEnter = new Button(() => run.EnterFinale()) { name = "finale-enter", text = "ENTER NOW" };
+            foreach (var b in new[] { finaleLater, finaleEnter })
+            {
+                b.AddToClassList("dd-button");
+                b.AddToClassList("result-new-run");
+                b.style.marginLeft = b.style.marginRight = 12;
+                row.Add(b);
+            }
+            finaleOffer.Add(offerHeading);
+            finaleOffer.Add(offerHost);
+            finaleOffer.Add(offerNote);
+            finaleOffer.Add(offerDeclined);
+            finaleOffer.Add(row);
+            footer.parent.Insert(footer.parent.IndexOf(footer), finaleOffer);
+            Show(finaleOffer, false);
+        }
+
+        string OfferNote() =>
+            $"Banked money is already safe in your Wallet. You enter with your current Health, HP {health.Current} / {health.Max}. " +
+            "No Heal is available: your carried cash was banked to $0.";
+
+        void FillOffer(RunSession s)
+        {
+            bool offered = run.FinaleOffered;
+            bool declined = s.Finale == FinaleStage.Declined && run.State == RunState.Victory;
+            Show(finaleOffer, offered || declined);
+            Show(offerHost, offered);
+            Show(offerNote, offered);
+            Show(offerDeclined, declined);
+            Show(finaleEnter.parent, offered);
+            Show(newRun, !offered);
+            offerNote.text = OfferNote();
+        }
+
+        void OnFinaleChanged()
+        {
+            if (run.State != RunState.Victory || run.Session == null) return;
+            FillOffer(run.Session);
+            resultFocusPending = true; // CONTINUE takes focus once it is armed again
+        }
+
+        void FillFinaleFailed(RunSession s)
+        {
+            Show(finaleOffer, false);
+            Show(newRun, true);
+            resultTitle.text = "GAUNTLET FAILED";
+            resultSubtitle.text = $"The final act ended. Your debt is still {Money(s.Debt)}.";
+            resultStats.Clear();
+            Row("Entered with", $"HP {run.FinaleEntryHealth}");
+            Row("Cause", string.IsNullOrEmpty(s.FinaleCause) ? "-" : s.FinaleCause);
+            Row("Damage taken (run)", $"{health.DamageTakenThisRun} HP");
+            resultLedger.Clear();
+            resultLedger.EnableInClassList("result-ledger--lost", false);
+            resultLedger.Add(Text("WHAT YOU KEEP", "ledger-heading"));
+            resultLedger.Add(Text($"[KEPT] Banked money stays in your Wallet: {Money(s.Wallet)}", "ledger-line"));
+            resultLedger.Add(Text("[KEPT] Final Gauntlet stays unlocked", "ledger-line"));
+            resultLedger.Add(Text("[NEXT] Complete another normal path to face it again", "ledger-line"));
+            resultLedger.Add(Text($"Wallet {Money(s.Wallet)}   Debt {Money(s.Debt)}", "ledger-line"));
+            resultLedger.Add(Text("HOST: Close. The door doesn't mind waiting. Neither do we.", "ledger-line"));
+            newRun.text = MetaFlowView.FrontEndActive ? "CONTINUE" : "[R] NEW RUN";
         }
 
         void Row(string key, string value)

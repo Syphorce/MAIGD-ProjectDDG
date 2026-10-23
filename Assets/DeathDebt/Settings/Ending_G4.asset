@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ce7015679fd5f244a5f48a68c6308b3, type: 3}
+  m_Name: Ending_G4
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.EndingSequence
+  displayName: Freedom Ending (PROVISIONAL)
+  cards:
+  - speaker: 
+    text: The last hazard goes quiet. The arena is silent. Your hands will not stop
+      shaking, but you are standing.
+    cold: 0
+  - speaker: HOST
+    text: Ladies and gentlemen... our contestant! A perfect finish. Let's hear it
+      for them!
+    cold: 0
+  - speaker: 
+    text: The applause comes from speakers. Up in the box, the faceless shapes sit
+      very still.
+    cold: 0
+  - speaker: HOST
+    text: That is the end of the show. I wish I could say it was a pleasure.
+    cold: 1
+  - speaker: 
+    text: The smile on the mask does not change. The voice under it does. The cameras
+      are off.
+    cold: 1
+  - speaker: HOST
+    text: Go on. The door is open. It is no trick. We honour our contracts. Even
+      this one.
+    cold: 1
+  - speaker: 
+    text: The exit door swings wide. Dawn light, cold and real, spills across the
+      stone.
+    cold: 0
+  - speaker: CONTESTANT
+    text: I don't owe you anything anymore.
+    cold: 0
+  - speaker: 
+    text: No one stops you. The marquee behind you gutters to a dim flicker, then
+      holds.
+    cold: 0
+  - speaker: 
+    text: 'Under your arm: the recorded broadcast and the ledger. Every number. Every
+      name they used.'
+    cold: 0
+  - speaker: CONTESTANT
+    text: They watched us long enough. Now everyone gets to see what happens in there.
+    cold: 0
+  - speaker: 
+    text: You walk toward the road and the city beyond. You are free. And you are
+      going to tell them.
+    cold: 0
+  completionTitle: YOU ARE FREE
+  completionSubtitle: Death Debt - the show is over.
+  credits: 'DEATH DEBT
+
+    Human Creative Director
+
+    Multi-agent production (Claude)
+
+    Original
+    placeholder art and procedural audio
+
+    Thank you for playing.'
+  titleCompletedMark: '[COMPLETED] You escaped the show.'
+  cardArmSeconds: 0.35
+  music: {fileID: 0}
+  musicVolume: 0.5

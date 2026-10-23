@@ -24,3 +24,7 @@ Nothing in this list is authorized for implementation. Items are recorded here s
 | A16 | Transaction-id log growth | About 6 ids per run accumulate in the profile; pruning of completed runs is not implemented. | Engineering backlog |
 | A17 | Paying debt from the wallet outside a run | G-20: not in MVP. | Deferred |
 | A18 | General player-experience improvements | Collected from playtests. | Deferred |
+| A19 | BACK TO TITLE placement / discoverability (G3 HCD playtest) | The HCD could not find it during G3 play. Waived as a G3 requirement by the HCD (G4 authorization §4); deferred usability item, not a blocker. | Deferred (UX), recorded G4 |
+| A20 | Pre-finale Heal / intermission | GDD §5.7 default is "current Health after one pre-finale intermission with Heal". After the victory bank, carried cash is $0 and the wallet never pays in a run, so the existing Heal can't be bought. G4 enters the finale at current Health with no Heal (PROVISIONAL). | HCD decision (escalated in G4 report) |
+| A21 | Ending skip after first view; narrative-seen flags | GDD §3.4: beats skippable after first view. G4's ending is never skippable (no seen flag written). | Deferred |
+| A22 | Finale replay after completion | After FinaleWon, completing a normal path offers the finale again (replay); FinaleWon stays true. | HCD review |

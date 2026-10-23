@@ -39,7 +39,14 @@ namespace DeathDebt.Tests.QA
         /// <summary>A point inside the arena that is in no zone and on no item of any G2 minigame.</summary>
         public static readonly Vector2 Neutral = new Vector2(6f, 0f);
 
-        public IEnumerator Load()
+        /// <summary>
+        /// Loads the arena. <paramref name="useG2Path"/>: DISCLOSED QA CHANGE (G4, 2026-10-23, independent QA): the HCD G4
+        /// authorization §5A ("the G2 minigame durations ... are substantially shorter than the target ... Extend or
+        /// reconfigure the normal path") put NormalPath_G4 into Exp1B_Arena, superseding this harness's assumption that the
+        /// scene carries the G2 path. The G2 QA suites therefore install the unchanged NormalPath_G2.asset (Editor only) while
+        /// READY; every G2 assertion is kept exactly as written. G3/G4 suites keep the scene's real path (default false).
+        /// </summary>
+        public IEnumerator Load(bool useG2Path = false)
         {
             yield return SceneManager.LoadSceneAsync("Exp1B_Arena", LoadSceneMode.Single);
             run = UnityEngine.Object.FindFirstObjectByType<RunStateMachine>();
@@ -59,6 +66,19 @@ namespace DeathDebt.Tests.QA
             UnityEngine.Object.FindFirstObjectByType<HazardQASpawner>().enabled = false;
             health.Invulnerable = true; // hazards fly but can't decide outcomes; penalties and scripted damage still apply
             for (int i = 0; i < 3; i++) yield return null;
+            if (useG2Path)
+            {
+#if UNITY_EDITOR
+                Assert.AreEqual(RunState.Ready, run.State, "G2 path is installed while READY");
+                var g2 = UnityEditor.AssetDatabase.LoadAssetAtPath<NormalPathDefinition>("Assets/DeathDebt/Settings/NormalPath_G2.asset");
+                Assert.IsNotNull(g2, "NormalPath_G2.asset (kept unchanged as the G2 regression path)");
+                run.path = g2;
+                run.ApplySource();
+                yield return null;
+#else
+                Assert.Inconclusive("The G2 QA suite installs NormalPath_G2 through AssetDatabase and runs in the Editor only (HCD G4 §5A).");
+#endif
+            }
             Assert.IsNotNull(run.path, "Exp1B_Arena must carry the G2 normal path");
             realPath = run.path;
             foreach (var m in realPath.minigames) if (m != null && !real.ContainsKey(m.objective.type)) real[m.objective.type] = m;
@@ -187,7 +207,7 @@ namespace DeathDebt.Tests.QA
         IEnumerator Load()
         {
             a = new QA_G2_Arena();
-            yield return a.Load();
+            yield return a.Load(useG2Path: true);
         }
 
         RunStateMachine Run => a.run;
@@ -1001,7 +1021,7 @@ namespace DeathDebt.Tests.QA
         public IEnumerator I01_ArmWindow_HeldAndEarlyKeys_DoNotConfirm_OnePressOneEffect()
         {
             a = new QA_G2_Arena();
-            yield return a.Load();
+            yield return a.Load(useG2Path: true);
             var run = a.run;
             a.UsePath(b => { b.modalInputArmSeconds = 1.0f; b.resultHoldSeconds = 0.6f; b.resolveSeconds = 0.3f; },
                 a.Short(ObjectiveType.Survival, 1.5f), a.Short(ObjectiveType.Survival, 0.3f), a.Short(ObjectiveType.Survival, 0.3f));

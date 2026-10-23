@@ -7,6 +7,8 @@
         <ui:VisualElement name="title-overlay" class="meta-overlay">
             <ui:VisualElement class="meta-panel title-panel">
                 <ui:Label name="title-name" class="title-name" text="DEATH DEBT" picking-mode="Ignore" />
+                <ui:Label name="title-complete" class="meta-status" text="" picking-mode="Ignore" />
+                <ui:Label name="title-playtest" class="meta-feedback" text="" picking-mode="Ignore" />
                 <ui:Label name="title-status" class="meta-status" text="" picking-mode="Ignore" />
                 <ui:Label name="title-debt" class="title-profile" text="Debt $1,000,000" picking-mode="Ignore" />
                 <ui:Label name="title-wallet" class="title-profile" text="Wallet $0" picking-mode="Ignore" />
@@ -22,6 +24,7 @@
         <ui:VisualElement name="shop-overlay" class="meta-overlay">
             <ui:VisualElement class="meta-panel shop-panel">
                 <ui:Label name="shop-title" class="shop-title" text="OUTER GAME LOOP SHOP" picking-mode="Ignore" />
+                <ui:Label name="shop-playtest" class="meta-feedback" text="" picking-mode="Ignore" />
                 <ui:VisualElement class="shop-header" picking-mode="Ignore">
                     <ui:Label name="shop-wallet" class="shop-wallet" text="WALLET $0" picking-mode="Ignore" />
                     <ui:Label name="shop-debt" class="shop-debt" text="Debt $1,000,000" picking-mode="Ignore" />

@@ -12,10 +12,11 @@ namespace DeathDebt
 {
     /// <summary>
     /// Run states. Legacy wave loop: Ready → Wave → Cards → … → Victory | Defeat. Normal path (G2): Ready → Intro → Wave
-    /// (Live) → Resolve → Intermission → Intro … → Resolve → Victory | Defeat (both are the Run Result).
+    /// (Live) → Resolve → Intermission → Intro … → Resolve → Victory | Defeat (both are the Run Result). Final gauntlet (G4):
+    /// Victory (offer) → Intro → Wave → Resolve → Ending (won) | FinaleResult (failed).
     /// Appended values only: never reorder.
     /// </summary>
-    public enum RunState { Ready, Wave, Cards, Defeat, Victory, Intro, Resolve, Intermission }
+    public enum RunState { Ready, Wave, Cards, Defeat, Victory, Intro, Resolve, Intermission, FinaleResult, Ending }
 
     /// <summary>What the player last asked for in an intermission, with its result (for the HUD's acknowledgment).</summary>
     public enum IntermissionAction { None, Buy, RepayHalf, RepayAll, Save, Heal }
@@ -98,7 +99,7 @@ namespace DeathDebt
         public WaveSchedule.Wave CurrentWave => WaveIndex >= 0 && WaveIndex < WaveCount ? WaveAt(WaveIndex) : null;
         public float WaveDuration => CurrentWave != null ? CurrentWave.activeSeconds * waveDurationScale : 0f;
         public float WaveRemaining => Mathf.Max(0f, WaveDuration - WaveElapsed);
-        public bool IsShowingResults => State == RunState.Defeat || State == RunState.Victory;
+        public bool IsShowingResults => State == RunState.Defeat || State == RunState.Victory || State == RunState.FinaleResult;
         /// <summary>The player is in the world and can move (map and threat arrows show).</summary>
         public bool IsInPlay => State == RunState.Ready || State == RunState.Wave || State == RunState.Intro;
 
@@ -149,6 +150,8 @@ namespace DeathDebt
         public event Action<CardDefinition, TransactionResult> ChestClaimed;
         /// <summary>G3: Run Start was refused (e.g. the profile could not be opened); the message says why.</summary>
         public event Action<string> RunStartRefused;
+        /// <summary>G4: the finale offer was taken or declined, or the finale started or resolved.</summary>
+        public event Action FinaleChanged;
 
         /// <summary>The Run Start modifiers applied to the current (or last) run.</summary>
         public RunStartModifiers LastRunModifiers { get; private set; } = new RunStartModifiers();
@@ -310,7 +313,9 @@ namespace DeathDebt
                     break;
                 case RunState.Defeat:
                 case RunState.Victory:
-                    if (!pause.IsPaused && ResultDismissable && input.MenuRestart.WasPressedThisFrame()) Retry();
+                case RunState.FinaleResult:
+                    // While the finale offer is open only its own buttons decide (ENTER NOW / NOT YET), never the Continue key.
+                    if (!pause.IsPaused && ResultDismissable && !FinaleOffered && input.MenuRestart.WasPressedThisFrame()) Retry();
                     break;
             }
         }
@@ -371,6 +376,14 @@ namespace DeathDebt
 
         void OnDefeated(HazardDefinition finalHazard)
         {
+            if (IsPathMode && Session != null && Session.InFinale)
+            {
+                // Zero Health in the finale: FinaleOutcomeCommitted(Failed). Never a RunDeath against the settled path.
+                FinalHazard = finalHazard;
+                FinalCause = health.LastDamageCause;
+                ResolveFinale(false, FinalCause);
+                return;
+            }
             if (IsPathMode && Session != null)
             {
                 // Zero Health ends the run at once (§4.3.1), from Live or from a fatal objective penalty in Resolve.
@@ -458,7 +471,7 @@ namespace DeathDebt
             var terms = new List<MinigameTerms>();
             foreach (var m in minigames) terms.Add(m.ToMinigameTerms());
             var mods = Economy.GetRunStartModifiers();
-            var session = new RunSession(Economy, economyConfig, balance, terms, Guid.NewGuid().ToString("N"), mods.PermanentLuck);
+            var session = new RunSession(Economy, economyConfig, balance, terms, Guid.NewGuid().ToString("N"), mods.PermanentLuck, FinaleConfigured);
             var r = session.Start();
             if (!r.IsApplied)
             {
@@ -491,9 +504,12 @@ namespace DeathDebt
                 if (!health.AddGuardCharge()) break;
         }
 
-        void EnterIntro()
+        void EnterIntro() => EnterIntroFor(minigames[Session.Index], balanceSettings.introSeconds + (ChestOfferedThisMinigame ? ChestSettings.extraIntroSeconds : 0f));
+
+        /// <summary>Intro of a minigame or of the finale: objective and objective world built, nothing spawns, no timers.</summary>
+        void EnterIntroFor(DeathDebtLevelDefinition level, float introSeconds)
         {
-            currentMinigame = minigames[Session.Index];
+            currentMinigame = level;
             ApplyLevelSource();
             WaveIndex = -1;
             WaveElapsed = 0f;
@@ -511,7 +527,7 @@ namespace DeathDebt
             objectiveWorld.TryCollect = TryCollectItem;
             health.AcceptHazardHits = false;
             spawner.spawningEnabled = true;
-            IntroRemaining = balanceSettings.introSeconds + (ChestOfferedThisMinigame ? ChestSettings.extraIntroSeconds : 0f);
+            IntroRemaining = introSeconds;
             Unfreeze();
             SetState(RunState.Intro);
         }
@@ -565,7 +581,8 @@ namespace DeathDebt
 
         void BeginLive()
         {
-            if (State != RunState.Intro || !Session.BeginLive()) return;
+            if (State != RunState.Intro) return;
+            if (Session.InFinale ? !Session.BeginFinaleLive() : !Session.BeginLive()) return;
             Objective.Begin();
             objectiveWorld.Detecting = true;
             health.AcceptHazardHits = true;
@@ -623,6 +640,7 @@ namespace DeathDebt
         void ResolveMinigame()
         {
             bool success = Objective.Status == ObjectiveStatus.Succeeded;
+            if (Session.InFinale) { ResolveFinale(success, success ? "" : $"Objective failed — {currentMinigame.displayName}"); return; }
             StopMinigameWorld();
             var res = Session.ResolveObjective(success, health.Max, health.Current);
             if (res == null) return;
@@ -684,6 +702,8 @@ namespace DeathDebt
 
         void FinishResolve()
         {
+            if (Session.Finale == FinaleStage.Won) { EndPathRun(RunState.Ending); return; }
+            if (Session.Finale == FinaleStage.Failed) { EndPathRun(RunState.FinaleResult); return; }
             if (Session.Outcome == RunOutcome.NormalPathVictory) { EndPathRun(RunState.Victory); return; }
             if (Session.Phase != RunPhase.Intermission) return;
             offers.Clear();
@@ -720,6 +740,75 @@ namespace DeathDebt
             pause.AllowPauseFromMenu = false;
             Time.timeScale = 1f;
             EndAttempt(result);
+        }
+
+        // ---- final gauntlet (G4, GDD §5.7) ----
+
+        /// <summary>This path has a finale (never in a one-level Level Editor preview).</summary>
+        public bool FinaleConfigured => IsPathMode && levelOverride == null && path != null && path.finale != null;
+        /// <summary>The Run Result is showing the finale offer (normal path banked, FinalUnlocked).</summary>
+        public bool FinaleOffered => State == RunState.Victory && Session != null && Session.FinaleOffered;
+        /// <summary>The finale is being played (intro or live).</summary>
+        public bool InFinale => Session != null && Session.InFinale;
+        public DeathDebtLevelDefinition FinaleLevel => path != null ? path.finale : null;
+        /// <summary>Health the finale was entered with: the path's remaining Health (PROVISIONAL default; no Heal, see G4 report).</summary>
+        public int FinaleEntryHealth { get; private set; }
+
+        /// <summary>
+        /// ENTER NOW: the finale level plays in the same arena at the Health the normal path ended with (no refill; run
+        /// cards already expired at the bank). Its intro → live → resolve reuse the minigame states; the result is the
+        /// Ending (won) or the FinaleResult screen (failed). False unless the offer is open and armed.
+        /// </summary>
+        public bool EnterFinale()
+        {
+            if (!FinaleOffered || !ResultDismissable || pause.IsPaused || !Session.EnterFinale()) return false;
+            health.Unseal();
+            FinaleEntryHealth = health.Current;
+            FinalHazard = null;
+            FinalCause = "";
+            Debug.Log($"[RunStateMachine] Final gauntlet '{path.finale.displayName}' entered at HP {health.Current}/{health.Max}.");
+            EnterIntroFor(path.finale, path.finaleIntroSeconds);
+            FinaleChanged?.Invoke();
+            return true;
+        }
+
+        /// <summary>NOT YET: the offer closes; the Run Result's CONTINUE goes on to the shop. The next completed path offers it again.</summary>
+        public bool DeclineFinale()
+        {
+            if (!FinaleOffered || !ResultDismissable || pause.IsPaused || !Session.DeclineFinale()) return false;
+            stateEnteredUnscaled = Time.unscaledTime; // re-arm, so the same press can't also confirm CONTINUE
+            FinaleChanged?.Invoke();
+            return true;
+        }
+
+        void ResolveFinale(bool won, string cause)
+        {
+            // Zero Health also counts in the finale intro (scripted / penalty damage; G4-QA-D1): Failed, never a later Won.
+            if (!Session.InFinale || won && Session.Finale != FinaleStage.Live) return;
+            StopMinigameWorld();
+            var r = Session.ResolveFinale(won, cause);
+            if (r == null) return;
+            if (!r.IsApplied && !r.IsDuplicate && !Session.HasPendingCommit)
+                Debug.LogError($"[RunStateMachine] Finale outcome not applied: {r.Status} {r.Reason}");
+            SealOutcome();
+            commitRetryDelay = commitRetrySeconds;
+            commitRetryTimer = commitRetryDelay;
+            CommitRetryCount = 0;
+            if (Session.HasPendingCommit)
+                Debug.LogWarning($"[RunStateMachine] Finale outcome could not be saved ({profile?.LastSaveError}); holding and retrying.");
+            resolveRemaining = balanceSettings.resolveSeconds;
+            FreezeForMenu();
+            SetState(RunState.Resolve);
+            FinaleChanged?.Invoke();
+            if (Session.HasPendingCommit) CommitStatusChanged?.Invoke();
+        }
+
+        /// <summary>The ending's last card was dismissed: back to READY (the front end then shows the Title).</summary>
+        public bool CompleteEnding()
+        {
+            if (State != RunState.Ending) return false;
+            Retry();
+            return true;
         }
 
         // ---- intermission requests (UI buttons and keys) ----
@@ -842,7 +931,7 @@ namespace DeathDebt
         {
             if (paused) return;
             if (State == RunState.Cards || State == RunState.Resolve || State == RunState.Intermission) FreezeForMenu();
-            else if (IsShowingResults)
+            else if (IsShowingResults || State == RunState.Ending)
             {
                 player.InputEnabled = false;
                 input.SetMode(InputRouter.Mode.Menu);
@@ -853,6 +942,8 @@ namespace DeathDebt
         {
             if (IsPathMode && Session != null && !Session.IsTerminal)
                 Session.PlayerDied("Run abandoned (restart)"); // GDD §8.4 recommended default: quitting mid-run forfeits carried cash
+            else if (IsPathMode && Session != null && Session.InFinale)
+                Session.ResolveFinale(false, "Finale abandoned (restart)"); // a failed attempt: banked money and the unlock stay
             scheduler.Stop();
             objectiveWorld.Clear();
             Objective = null;

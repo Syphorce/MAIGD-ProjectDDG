@@ -40,6 +40,27 @@ namespace DeathDebt
         public int ItemCount => items.Count;
         public int ZoneCount => zones.Count;
 
+        /// <summary>Read-only (DEV journey driver, tests): the nearest item not yet taken, in arena XZ.</summary>
+        public bool TryGetNearestItem(Vector2 from, out Vector2 position)
+        {
+            position = default;
+            float best = float.MaxValue;
+            foreach (var i in items)
+            {
+                if (i.taken) continue;
+                float d = (i.pos - from).sqrMagnitude;
+                if (d < best) { best = d; position = i.pos; }
+            }
+            return best < float.MaxValue;
+        }
+
+        /// <summary>Read-only: the first control zone's centre, in arena XZ.</summary>
+        public bool TryGetFirstZone(out Vector2 position)
+        {
+            position = zones.Count > 0 ? zones[0].pos : default;
+            return zones.Count > 0;
+        }
+
         /// <summary>Builds the markers <paramref name="spec"/> uses (its own and its components').</summary>
         public void Build(DeathDebtLevelDefinition level, ObjectiveSpec spec)
         {

@@ -59,7 +59,7 @@ namespace DeathDebt
 
         VisualElement root, titleOverlay, shopOverlay, confirmOverlay, quitOverlay, statsRow, contractsRow;
         Label titleStatus, titleDebt, titleWallet, titleMessageLabel, shopWallet, shopDebt, shopFeedback;
-        Label confirmText, confirmWallet, saveBanner, chestPrompt, chestToast;
+        Label confirmText, confirmWallet, saveBanner, chestPrompt, chestToast, titleComplete, titlePlaytest, shopPlaytest;
         Button titleStart, titleShop, titleQuit, shopStart, shopBack, confirmYes, confirmNo, quitKeep, quitAnyway;
 
         public bool IsTitleOpen => screen == Screen.Title;
@@ -84,6 +84,9 @@ namespace DeathDebt
             titleDebt = root.Q<Label>("title-debt");
             titleWallet = root.Q<Label>("title-wallet");
             titleMessageLabel = root.Q<Label>("title-message");
+            titleComplete = root.Q<Label>("title-complete");
+            titlePlaytest = root.Q<Label>("title-playtest");
+            shopPlaytest = root.Q<Label>("shop-playtest");
             shopWallet = root.Q<Label>("shop-wallet");
             shopDebt = root.Q<Label>("shop-debt");
             shopFeedback = root.Q<Label>("shop-feedback");
@@ -137,7 +140,12 @@ namespace DeathDebt
         {
             if (!FrontEndActive) return;
             // Result CONTINUE (or R) restarts into READY: between runs the player is in the shop, never loose in the arena.
-            if (s == RunState.Ready && run.Session != null && run.Session.IsTerminal) ShowShop();
+            // After the ending (FinaleWon this run) the game returns to the Title with its Completed mark (G4).
+            if (s == RunState.Ready && run.Session != null && run.Session.IsTerminal)
+            {
+                if (run.Session.Finale == Core.Run.FinaleStage.Won) ShowTitle();
+                else ShowShop();
+            }
             else if (s != RunState.Ready && screen != Screen.None) HideScreens();
         }
 
@@ -224,6 +232,22 @@ namespace DeathDebt
             titleWallet.text = $"Wallet {LoopHudView.Money(eco.Wallet)}";
             titleStatus.text = LoadStatusText();
             titleMessageLabel.text = titleMessage;
+            string mark = run.path != null && run.path.ending != null ? run.path.ending.titleCompletedMark : "[COMPLETED] You escaped the show.";
+            SetLabel(titleComplete, eco.FinaleWon ? mark : "");
+            SetLabel(titlePlaytest, PlaytestTag(true));
+        }
+
+        /// <summary>The QA / Classmate Playtest profile is always labeled as a testing convenience (G4, GDD §10.7).</summary>
+        string PlaytestTag(bool full) =>
+            profileHost == null || !profileHost.IsPlaytestProfile ? ""
+            : full ? "[TEST PROFILE] QA / Classmate Playtest profile - testing convenience: debt $0 and Final Gauntlet unlocked. Separate save; your real progress is not changed."
+            : "[TEST PROFILE] not your real save";
+
+        static void SetLabel(Label l, string text)
+        {
+            if (l == null) return;
+            l.text = text;
+            l.style.display = string.IsNullOrEmpty(text) ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         string LoadStatusText()
@@ -276,6 +300,7 @@ namespace DeathDebt
             var contracts = run.ContractCatalogInUse;
             shopWallet.text = $"WALLET {LoopHudView.Money(eco.Wallet)}";
             shopDebt.text = $"Debt {LoopHudView.Money(eco.Debt)}";
+            SetLabel(shopPlaytest, PlaytestTag(false));
             statsRow.Clear();
             contractsRow.Clear();
             itemButtons.Clear();
