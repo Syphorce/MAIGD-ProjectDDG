@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace DeathDebt
@@ -21,6 +22,11 @@ namespace DeathDebt
 
         [Tooltip("Movement multiplier for temporary upgrades (e.g. Fleet Feet).")]
         public float speedMultiplier = 1f;
+        /// <summary>Permanent Movement Speed upgrade (Outer Game Loop Shop), set at Run Start; multiplies with the card multiplier.</summary>
+        [NonSerialized] public float permanentSpeedMultiplier = 1f;
+
+        /// <summary>Current horizontal move speed, m/s.</summary>
+        public float EffectiveMoveSpeed => tuning.moveSpeed * speedMultiplier * permanentSpeedMultiplier;
 
         CharacterController controller;
         float verticalVelocity;
@@ -56,7 +62,7 @@ namespace DeathDebt
             if (InputEnabled) Look(dt);
 
             Vector2 move = InputEnabled ? Vector2.ClampMagnitude(input.Move.ReadValue<Vector2>(), 1f) : Vector2.zero;
-            Vector3 horizontal = (transform.right * move.x + transform.forward * move.y) * (tuning.moveSpeed * speedMultiplier);
+            Vector3 horizontal = (transform.right * move.x + transform.forward * move.y) * EffectiveMoveSpeed;
 
             if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = GroundStickVelocity;
             if (InputEnabled && controller.isGrounded && input.Jump.WasPressedThisFrame()) verticalVelocity = tuning.JumpVelocity;

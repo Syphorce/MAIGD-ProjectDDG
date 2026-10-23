@@ -28,6 +28,8 @@ namespace DeathDebt
         [Min(0f)] public float warningTime = 0.9f;
         [Tooltip("Bounded homing only: maximum heading change in degrees per second.")]
         [Min(0f)] public float maxTurnRateDegrees = 120f;
+        [Tooltip("Bounded homing only: seconds the hazard keeps re-targeting the player after launch, then it flies straight. 0 = its whole lifetime.")]
+        [Min(0f)] public float homingSeconds;
 
         [Header("Damage (GDD Rev 2 §4.3.1)")]
         [Tooltip("Health removed per accepted hit. A level can override it per hazard. TEMP balance (not HCD-approved).")]
@@ -44,11 +46,11 @@ namespace DeathDebt
         public HazardWarning warningPrefab;
 
         public HazardFlight Launch(Vector3 start, Vector3 launchDirection, Vector3 playerPosition) =>
-            new HazardFlight(steering, start, launchDirection, playerPosition, speed, lifetime, maxTurnRateDegrees);
+            new HazardFlight(steering, start, launchDirection, playerPosition, speed, lifetime, maxTurnRateDegrees, homingSeconds);
 
         /// <summary>Authored launch: a non-zero override replaces this definition's speed or lifetime.</summary>
         public HazardFlight Launch(Vector3 start, Vector3 launchDirection, Vector3 playerPosition, SpawnOverrides ov) =>
             new HazardFlight(steering, start, launchDirection, playerPosition,
-                             ov.speed > 0f ? ov.speed : speed, ov.lifetime > 0f ? ov.lifetime : lifetime, maxTurnRateDegrees);
+                             ov.speed > 0f ? ov.speed : speed, ov.lifetime > 0f ? ov.lifetime : lifetime, maxTurnRateDegrees, homingSeconds);
     }
 }

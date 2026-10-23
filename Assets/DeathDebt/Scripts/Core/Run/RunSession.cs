@@ -19,6 +19,9 @@ namespace DeathDebt.Core.Run
 
     public enum RunOutcome { None, NormalPathVictory, Death }
 
+    /// <summary>A profile commit that could not be saved yet and is being retried under the same transaction id (G3).</summary>
+    public enum PendingCommit { None, Payout, Victory }
+
     /// <summary>The one primary intermission choice (GDD §5.4).</summary>
     public enum PrimaryChoice { None, Buy, Repay, Save }
 
@@ -60,6 +63,8 @@ namespace DeathDebt.Core.Run
         public HealthPenalty HealthPenalty;
         /// <summary>The economy transaction (payout or financial penalty), or null when none was needed.</summary>
         public TransactionResult Transaction;
+        /// <summary>G3: the payout could not be saved yet; <see cref="RunSession.RetryPendingCommit"/> retries it (same id).</summary>
+        public bool Pending;
     }
 
     /// <summary>Run Result figures (GDD §5.1). Damage taken and run time come from the Unity side.</summary>
@@ -81,6 +86,8 @@ namespace DeathDebt.Core.Run
         public long CashBanked;
         public long CashForfeited;
         public readonly List<string> CardIdsBought = new List<string>();
+        /// <summary>Free cards from reward chests (G3; never a purchase).</summary>
+        public readonly List<string> ChestCardIds = new List<string>();
     }
 
     /// <summary>
@@ -128,6 +135,13 @@ namespace DeathDebt.Core.Run
         public int PermanentLuck { get; private set; }
         public long EffectiveLuck { get { return PermanentLuck + eco.RunLuck; } }
         public int HealAmount { get { return balance.HealAmount(EffectiveLuck); } }
+
+        /// <summary>
+        /// G3: a payout or victory bank whose save failed. The run stays in Resolve (nothing else commits, the run can't be
+        /// abandoned) until <see cref="RetryPendingCommit"/> saves it. It is never applied twice and never reported as saved early.
+        /// </summary>
+        public PendingCommit Pending { get; private set; }
+        public bool HasPendingCommit { get { return Pending != PendingCommit.None; } }
 
         public ObjectiveResolution LastResolution { get; private set; }
         public TransactionResult TerminalTransaction { get; private set; }
@@ -178,15 +192,13 @@ namespace DeathDebt.Core.Run
                 Stats.MinigamesCleared++;
                 if (t.Payout > 0)
                 {
-                    var r = eco.Payout(Tx("mg" + Index + ":payout"), t.Payout);
+                    var r = eco.Payout(PayoutTx(), t.Payout);
                     res.Transaction = r;
-                    if (r.IsApplied)
+                    if (r.IsApplied) RecordPayout(res, t, r);
+                    else if (r.Reason == RejectReason.SaveFailed)
                     {
-                        res.Payout = t.Payout;
-                        res.Deduction = r.DebtReduction;
-                        res.CashToCarried = r.CarriedCashDelta;
-                        Stats.PayoutsGross += t.Payout;
-                        Stats.AutomaticDeductions += r.DebtReduction;
+                        res.Pending = true;
+                        Pending = PendingCommit.Payout;
                     }
                 }
             }
@@ -232,25 +244,87 @@ namespace DeathDebt.Core.Run
         /// </summary>
         public TransactionResult CompleteResolve(int currentHealth)
         {
-            if (Phase != RunPhase.Resolve || IsTerminal) return null;
+            if (Phase != RunPhase.Resolve || IsTerminal || HasPendingCommit) return null;
             if (currentHealth <= 0) return PlayerDied("Objective penalty");
-            if (IsLastMinigame)
-            {
-                var r = eco.NormalPathVictoryCommitted(Tx("victory"), RunId);
-                TerminalTransaction = r;
-                if (r.IsApplied)
-                {
-                    Outcome = RunOutcome.NormalPathVictory;
-                    Stats.CashBanked = r.WalletDelta;
-                    Phase = RunPhase.RunResult;
-                }
-                return r;
-            }
+            if (IsLastMinigame) return CommitVictory();
             Phase = RunPhase.Intermission;
             Choice = PrimaryChoice.None;
             HealBoughtThisIntermission = false;
             return null;
         }
+
+        /// <summary>
+        /// G3: retries the pending payout or victory bank under its original transaction id. Applied (now saved),
+        /// Rejected SaveFailed (still pending), or null when nothing is pending. A payout that commits leaves the run in
+        /// Resolve; call <see cref="CompleteResolve"/> next.
+        /// </summary>
+        public TransactionResult RetryPendingCommit()
+        {
+            if (Pending == PendingCommit.Payout)
+            {
+                var t = path[Index];
+                var r = eco.Payout(PayoutTx(), t.Payout);
+                if (r.IsApplied || r.IsDuplicate)
+                {
+                    Pending = PendingCommit.None;
+                    if (r.IsApplied && LastResolution != null)
+                    {
+                        LastResolution.Pending = false;
+                        LastResolution.Transaction = r;
+                        RecordPayout(LastResolution, t, r);
+                    }
+                }
+                return r;
+            }
+            if (Pending == PendingCommit.Victory)
+            {
+                Pending = PendingCommit.None;
+                return CommitVictory();
+            }
+            return null;
+        }
+
+        TransactionResult CommitVictory()
+        {
+            var r = eco.NormalPathVictoryCommitted(Tx("victory"), RunId);
+            TerminalTransaction = r;
+            if (r.IsApplied)
+            {
+                Outcome = RunOutcome.NormalPathVictory;
+                Stats.CashBanked = r.WalletDelta;
+                Phase = RunPhase.RunResult;
+            }
+            else if (r.Reason == RejectReason.SaveFailed) Pending = PendingCommit.Victory;
+            return r;
+        }
+
+        void RecordPayout(ObjectiveResolution res, MinigameTerms t, TransactionResult r)
+        {
+            res.Payout = t.Payout;
+            res.Deduction = r.DebtReduction;
+            res.CashToCarried = r.CarriedCashDelta;
+            Stats.PayoutsGross += t.Payout;
+            Stats.AutomaticDeductions += r.DebtReduction;
+        }
+
+        // ---- reward chest (G3, GDD §5.4.1) ----
+
+        /// <summary>
+        /// Claims reward chest <paramref name="chestId"/> once per run, while a minigame is in its intro or live. Applied:
+        /// the caller grants the free card now (no money moves). A second claim is a Duplicate (AlreadyClaimed).
+        /// </summary>
+        public TransactionResult ClaimChest(string chestId, string cardId)
+        {
+            string tx = Tx("chest:" + (chestId ?? ""));
+            if (string.IsNullOrEmpty(chestId)) return Rejected(tx, RejectReason.InvalidTransactionId);
+            if (local.Contains(tx)) return Result(tx, TransactionStatus.Duplicate, RejectReason.AlreadyClaimed);
+            if (IsTerminal || (Phase != RunPhase.MinigameIntro && Phase != RunPhase.Live)) return Rejected(tx, RejectReason.WrongPhase);
+            local.Add(tx);
+            Stats.ChestCardIds.Add(cardId ?? "");
+            return Result(tx, TransactionStatus.Applied, RejectReason.None);
+        }
+
+        public bool HasClaimedChest(string chestId) { return local.Contains(Tx("chest:" + (chestId ?? ""))); }
 
         // ---- intermission ----
 
@@ -336,6 +410,7 @@ namespace DeathDebt.Core.Run
         public TransactionResult PlayerDied(string cause)
         {
             if (Phase == RunPhase.NotStarted || IsTerminal) return null;
+            if (HasPendingCommit) return Rejected(Tx("death"), RejectReason.CommitPending); // never discard an unsaved payout/bank
             var r = eco.RunDeathForfeit(Tx("death"), RunId);
             TerminalTransaction = r;
             if (r.IsApplied)
@@ -351,6 +426,7 @@ namespace DeathDebt.Core.Run
         // ---- helpers ----
 
         string Tx(string suffix) { return "run:" + RunId + ":" + suffix; }
+        string PayoutTx() { return Tx("mg" + Index + ":payout"); }
         string PrimaryTx() { return Tx("i" + Index + ":primary"); }
 
         TransactionResult RequireChoiceOpen(string what)

@@ -25,8 +25,10 @@ namespace DeathDebt
         [Min(0f)] public float lowTimeSeconds = 10f;
 
         VisualElement objectivePanel, progressFill, objectiveSub, moneyPanel, introPanel, resolvePanel;
-        VisualElement intermission, offerRow, repayRow, resultOverlay, resultStats;
-        Label objectiveTitle, objectiveText, objectiveTime, progressText, cashValue, debtValue, luckValue;
+        VisualElement intermission, offerRow, repayRow, resultOverlay, resultStats, resultLedger;
+        Label objectiveTitle, objectiveText, objectiveTime, progressText, cashValue, debtValue, luckValue, unsavedTag;
+        // G3 gamepad / keyboard focus: set once the modal's buttons are armed (they are disabled before that).
+        bool intermissionFocusPending, resultFocusPending;
         Label introTitle, introText, introTerms, introCountdown, resolveTitle, resolveDetail;
         Label intermissionTitle, receiptResult, receiptPayout, receiptDeduction, receiptCash, receiptDebt, receiptHealth, receiptLuck;
         Label choiceHint, healNote, feedback, resultTitle, resultSubtitle, resultHint;
@@ -49,6 +51,8 @@ namespace DeathDebt
             cashValue = root.Q<Label>("cash-value");
             debtValue = root.Q<Label>("debt-value");
             luckValue = root.Q<Label>("luck-value");
+            unsavedTag = root.Q<Label>("unsaved-tag");
+            resultLedger = root.Q("result-ledger");
             introPanel = root.Q("intro-panel");
             introTitle = root.Q<Label>("intro-title");
             introText = root.Q<Label>("intro-text");
@@ -90,8 +94,13 @@ namespace DeathDebt
             continueButton.clicked += () => run.ContinueRun();
             newRun.clicked += () => { if (run.IsShowingResults && run.ResultDismissable) run.Retry(); };
 
+            // Back (Escape / East-B) inside the intermission moves focus to Continue (G3_UX_Spec §9.1); never leaves.
+            intermission.RegisterCallback<NavigationCancelEvent>(_ => { if (continueButton.enabledInHierarchy) continueButton.Focus(); });
+
             run.StateChanged += OnStateChanged;
             run.IntermissionChanged += RefreshIntermission;
+            run.CommitStatusChanged += OnCommitStatusChanged;
+            run.UiOwnsSubmit = UiOwnsSubmit;
             OnStateChanged(run.State);
         }
 
@@ -100,6 +109,30 @@ namespace DeathDebt
             if (run == null) return;
             run.StateChanged -= OnStateChanged;
             run.IntermissionChanged -= RefreshIntermission;
+            run.CommitStatusChanged -= OnCommitStatusChanged;
+            if (run.UiOwnsSubmit == (System.Func<bool>)UiOwnsSubmit) run.UiOwnsSubmit = null;
+        }
+
+        void OnCommitStatusChanged()
+        {
+            if (run.State == RunState.Resolve) FillResolve();
+        }
+
+        /// <summary>
+        /// Enter both submits the focused button (UI Toolkit) and is the intermission's Continue key. When another enabled
+        /// button has focus, the button owns the press, so one press never does two things.
+        /// </summary>
+        bool UiOwnsSubmit()
+        {
+            var focused = GetComponent<UIDocument>().rootVisualElement.panel?.focusController?.focusedElement as Button;
+            return focused != null && focused != continueButton && focused.enabledInHierarchy && IsDisplayed(focused);
+        }
+
+        static bool IsDisplayed(VisualElement e)
+        {
+            for (var v = e; v != null; v = v.parent)
+                if (v.resolvedStyle.display == DisplayStyle.None) return false;
+            return true;
         }
 
         void OnStateChanged(RunState s)
@@ -112,11 +145,23 @@ namespace DeathDebt
             Show(intermission, on && s == RunState.Intermission);
             Show(resultOverlay, on && run.IsShowingResults);
             if (!on) return;
+            intermissionFocusPending = s == RunState.Intermission;
+            resultFocusPending = run.IsShowingResults;
+            if (s != RunState.Intermission && !run.IsShowingResults) BlurIfFocusedInside(intermission, resultOverlay);
             if (s == RunState.Intro) FillIntro();
             else if (s == RunState.Resolve) FillResolve();
             else if (s == RunState.Intermission) RefreshIntermission();
             else if (run.IsShowingResults) FillResult();
             RefreshMoney();
+        }
+
+        // A hidden button must not keep focus (gamepad South / Enter would still submit it during play).
+        void BlurIfFocusedInside(params VisualElement[] containers)
+        {
+            var focused = GetComponent<UIDocument>().rootVisualElement.panel?.focusController?.focusedElement as VisualElement;
+            if (focused == null) return;
+            foreach (var c in containers)
+                if (c != null && (c == focused || c.Contains(focused))) { focused.Blur(); return; }
         }
 
         void Update()
@@ -131,13 +176,24 @@ namespace DeathDebt
                 case RunState.Wave:
                     RefreshObjective();
                     break;
+                case RunState.Resolve:
+                    if (run.Session != null && run.Session.HasPendingCommit) FillResolve();
+                    break;
                 case RunState.Intermission:
                     RefreshArming();
                     break;
                 case RunState.Defeat:
                 case RunState.Victory:
                     newRun.SetEnabled(run.ResultDismissable);
-                    resultHint.text = run.ResultDismissable ? "[R] New run" : "[R] New run (wait)";
+                    bool front = MetaFlowView.FrontEndActive;
+                    resultHint.text = front
+                        ? (run.ResultDismissable ? "[Enter / A] Continue" : "Continue (wait)")
+                        : (run.ResultDismissable ? "[R] New run" : "[R] New run (wait)");
+                    if (resultFocusPending && run.ResultDismissable)
+                    {
+                        resultFocusPending = false;
+                        newRun.Focus();
+                    }
                     break;
             }
         }
@@ -151,7 +207,10 @@ namespace DeathDebt
             long debt = run.Economy != null ? run.Economy.Debt : Core.Profile.ProfileData.StartingDebt;
             cashValue.text = $"CASH {Money(cash)} · AT RISK";
             debtValue.text = $"DEBT {Money(debt)}";
-            luckValue.text = $"LUCK {(s != null ? s.EffectiveLuck : 0)}";
+            luckValue.text = s != null
+                ? $"LUCK {s.EffectiveLuck} (perm {s.PermanentLuck} + run {s.EffectiveLuck - s.PermanentLuck})"
+                : "LUCK 0";
+            Show(unsavedTag, s != null && s.HasPendingCommit);
         }
 
         string Header() => $"MINIGAME {run.MinigameIndex + 1} / {run.MinigameCount} · {TypeName(run.CurrentMinigame.objective.type)}";
@@ -247,6 +306,13 @@ namespace DeathDebt
             resolvePanel.EnableInClassList("resolve-panel--success", r.Success);
             resolvePanel.EnableInClassList("resolve-panel--fail", !r.Success);
             resolveTitle.text = r.Success ? "OBJECTIVE COMPLETE" : "OBJECTIVE FAILED";
+            var s = run.Session;
+            if (s.HasPendingCommit)
+            {
+                string what = s.Pending == PendingCommit.Payout ? $"Payout {Money(run.CurrentMinigame.economy.payout)}" : "Banking your carried cash";
+                resolveDetail.text = $"{what} - SAVING...\n[!] PROGRESS NOT SAVED - retrying ({run.CommitRetryCount} tries, next in {Mathf.CeilToInt(run.CommitRetryRemaining)} s).\nNothing is lost while the game stays open. Don't quit.";
+                return;
+            }
             resolveDetail.text = r.Success ? SuccessDetail(r) : PenaltyDetail(r, "\n");
         }
 
@@ -297,12 +363,21 @@ namespace DeathDebt
 
             bool chosen = s.Choice != PrimaryChoice.None;
             bool debtCleared = s.Debt <= 0;
+            // Re-place focus after this refresh when the choice changed or an offer button is rebuilt under the focus.
+            var fe = GetComponent<UIDocument>().rootVisualElement.panel?.focusController?.focusedElement as VisualElement;
+            string focusedOffer = fe != null && offerRow.Contains(fe) ? fe.name : null;
+            if (chosen && fe != healButton && fe != continueButton) intermissionFocusPending = true;
             choiceHint.text = chosen
                 ? $"Choice made: {ChoiceSummary()}. Heal [H] is still open. [Enter] to continue."
                 : debtCleared ? "Choose ONE: buy a card [1] [2] or save [5]. Debt is cleared. Heal [H] is separate."
                 : "Choose ONE: buy a card [1] [2], repay debt [3] [4], or save [5]. Heal [H] is separate.";
 
             BuildOffers(chosen);
+            if (focusedOffer != null && !chosen)
+            {
+                var again = offerRow.Q<Button>(focusedOffer);
+                if (again != null) again.Focus();
+            }
 
             long repayable = System.Math.Min(s.CarriedCash, s.Debt);
             Show(repayRow, !debtCleared);
@@ -374,6 +449,28 @@ namespace DeathDebt
             saveButton.SetEnabled(armed && !chosen);
             healButton.SetEnabled(armed && run.Session != null && !run.Session.HealBoughtThisIntermission && health.Current < health.Max);
             continueButton.SetEnabled(armed && chosen);
+            if (armed) ApplyIntermissionFocus();
+        }
+
+        /// <summary>
+        /// Keeps keyboard/gamepad focus on something usable (G3_UX_Spec §9.1): on open the first enabled offer, else SAVE;
+        /// after the primary choice the Heal if it can still be bought, else CONTINUE.
+        /// </summary>
+        void ApplyIntermissionFocus()
+        {
+            var focused = GetComponent<UIDocument>().rootVisualElement.panel?.focusController?.focusedElement as VisualElement;
+            bool focusUsable = focused is Button fb && fb.enabledInHierarchy && intermission.Contains(fb);
+            if (!intermissionFocusPending && focusUsable) return;
+            intermissionFocusPending = false;
+            bool chosen = run.Session != null && run.Session.Choice != PrimaryChoice.None;
+            Button target = null;
+            if (!chosen)
+            {
+                foreach (var b in offerButtons) if (b.enabledInHierarchy) { target = b; break; }
+                if (target == null) target = saveButton;
+            }
+            else target = healButton.enabledInHierarchy ? healButton : continueButton;
+            if (target != null && target.enabledInHierarchy) target.Focus();
         }
 
         static void MarkChoice(Button b, bool chosen, bool taken)
@@ -454,16 +551,29 @@ namespace DeathDebt
             else Row("Debt payments kept", Money(st.AutomaticDeductions + st.Repaid));
             Row("Cards bought", st.CardsBought.ToString(Inv));
             Row("Heals bought", st.HealsBought.ToString(Inv));
-            if (won)
-            {
-                Row("Cash banked", Money(st.CashBanked));
-                Row("Wallet", Money(s.Wallet));
-            }
-            else Row("Cash forfeited", Money(st.CashForfeited));
-            Row("Debt", $"{Money(st.DebtAtStart)} -> {Money(s.Debt)}");
             int secs = Mathf.FloorToInt(run.AttemptSeconds);
             Row("Run time (live)", $"{secs / 60}:{secs % 60:00}");
-            newRun.text = "[R] NEW RUN";
+            FillLedger(s, won);
+            newRun.text = MetaFlowView.FrontEndActive ? "CONTINUE" : "[R] NEW RUN";
+        }
+
+        // G3_UX_Spec §3: what happened to the money — banked (wallet) vs lost (carried cash), debt before/after.
+        void FillLedger(RunSession s, bool won)
+        {
+            var st = s.Stats;
+            resultLedger.Clear();
+            resultLedger.EnableInClassList("result-ledger--lost", !won);
+            resultLedger.Add(Text("WHAT HAPPENED TO YOUR MONEY", "ledger-heading"));
+            long carried = won ? st.CashBanked : st.CashForfeited;
+            resultLedger.Add(Text($"Carried cash this run  {Money(carried)}", "ledger-line"));
+            if (won) resultLedger.Add(Text($"[BANKED] +{Money(st.CashBanked)} moved to your wallet", "ledger-line"));
+            else
+            {
+                resultLedger.Add(Text($"[LOST] {Money(st.CashForfeited)} carried cash forfeited", "ledger-line"));
+                resultLedger.Add(Text($"Kept: {Money(st.AutomaticDeductions + st.Repaid)} paid toward debt (automatic + repaid)", "ledger-line"));
+            }
+            resultLedger.Add(Text(won ? $"Wallet {Money(s.Wallet - st.CashBanked)} -> {Money(s.Wallet)}" : $"Wallet {Money(s.Wallet)} (unchanged)", "ledger-line"));
+            resultLedger.Add(Text($"Debt {Money(st.DebtAtStart)} -> {Money(s.Debt)}", "ledger-line"));
         }
 
         void Row(string key, string value)

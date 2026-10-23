@@ -26,7 +26,13 @@ namespace DeathDebt.Core.Economy
         WrongPhase,
         ChoiceAlreadyMade,
         HealthFull,
-        NotEligible
+        NotEligible,
+        // G3
+        /// <summary>A shop request for a tier that is no longer the next one (e.g. a second confirm after the first committed).</summary>
+        StaleRequest,
+        /// <summary>A previous profile commit of this run is still waiting to be saved; nothing else may commit first.</summary>
+        CommitPending,
+        AlreadyClaimed
     }
 
     /// <summary>Health damage for the Health system to apply (the economy never models Health). Flags per <see cref="PenaltyConfig"/> (APPROVED defaults).</summary>

@@ -19,3 +19,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 78525332570ed4e40afa2de65c8842b7, type: 2}
   - {fileID: 11400000, guid: 084acf9bdba7ad24e9ea3d2c4f593585, type: 2}
   balance: {fileID: 11400000, guid: 1b9be98359a28284a8fe38f5aa4684bc, type: 2}
+  rewardChest:
+    enabled: 1
+    chestId: chest_mid_run
+    minigameNumber: 3
+    position: {x: 4, y: 0}
+    interactRadius: 1.75
+    extraIntroSeconds: 0
+    cardPool: []

@@ -13,6 +13,7 @@ namespace DeathDebt
         readonly float speed;
         readonly float lifetime;
         readonly float maxTurnRadians;
+        readonly float homingSeconds;
         readonly float flightY;
 
         public Vector3 Position { get; private set; }
@@ -23,13 +24,15 @@ namespace DeathDebt
         /// <summary>Half-Moon only: the player XZ captured at launch.</summary>
         public Vector3? SnapshotTarget { get; }
 
+        /// <param name="homingSeconds">Bounded homing only: seconds of steering after launch, then straight flight. 0 = the whole lifetime.</param>
         public HazardFlight(HazardSteering steering, Vector3 start, Vector3 launchDirection, Vector3 playerPosition,
-                            float speed, float lifetime, float maxTurnRateDegrees)
+                            float speed, float lifetime, float maxTurnRateDegrees, float homingSeconds = 0f)
         {
             this.steering = steering;
             this.speed = speed;
             this.lifetime = lifetime;
             maxTurnRadians = maxTurnRateDegrees * Mathf.Deg2Rad;
+            this.homingSeconds = homingSeconds;
             flightY = start.y;
             Position = start;
 
@@ -55,7 +58,7 @@ namespace DeathDebt
             if (IsExpired || dt <= 0f) return;
             dt = Mathf.Min(dt, lifetime - Age);
 
-            if (steering == HazardSteering.BoundedHoming)
+            if (steering == HazardSteering.BoundedHoming && (homingSeconds <= 0f || Age < homingSeconds))
             {
                 Vector3 desired = Flat(playerPosition - Position);
                 if (desired.sqrMagnitude > 1e-8f)

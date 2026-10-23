@@ -19,6 +19,7 @@ MonoBehaviour:
   lifetime: 6
   warningTime: 1.2
   maxTurnRateDegrees: 120
+  homingSeconds: 0
   damage: 25
   size: 0.65
   color: {r: 0.25, g: 0.62, b: 0.62, a: 1}

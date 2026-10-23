@@ -32,6 +32,7 @@
                     <ui:Label name="debt-value" class="money-debt" text="DEBT $1,000,000" picking-mode="Ignore" />
                     <ui:Label name="luck-value" class="money-luck" text="LUCK 0" picking-mode="Ignore" />
                 </ui:VisualElement>
+                <ui:Label name="unsaved-tag" class="unsaved-tag" text="[!] UNSAVED" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="upgrade-row" class="upgrade-row" picking-mode="Ignore" />
         </ui:VisualElement>
@@ -152,6 +153,7 @@
             <ui:VisualElement class="pause-panel result-panel" picking-mode="Ignore">
                 <ui:Label name="result-title" class="result-title" text="RUN OVER" picking-mode="Ignore" />
                 <ui:Label name="result-subtitle" class="result-subtitle" text="" picking-mode="Ignore" />
+                <ui:VisualElement name="result-ledger" class="result-ledger" picking-mode="Ignore" />
                 <ui:VisualElement name="result-stats" class="result-stats" picking-mode="Ignore" />
                 <ui:VisualElement class="result-footer" picking-mode="Ignore">
                     <ui:Label name="result-hint" class="result-hint" text="[R] New run" picking-mode="Ignore" />

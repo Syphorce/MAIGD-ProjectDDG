@@ -989,3 +989,41 @@
     margin: 0;
     min-width: 220px;
 }
+
+/* --- G3 (G3_UX_Spec §3, §8): result ledger and the UNSAVED tag --- */
+.unsaved-tag {
+    display: none;
+    margin-top: 4px;
+    padding: 2px 6px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(255, 235, 235);
+    border-width: 2px;
+    border-color: rgb(255, 235, 235);
+    align-self: flex-start;
+}
+
+.result-ledger {
+    margin: 10px 0 6px 0;
+    padding: 10px 12px;
+    border-width: 2px;
+    border-color: rgb(200, 200, 205);
+}
+
+.result-ledger--lost {
+    border-width: 8px;
+}
+
+.ledger-heading {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(200, 200, 205);
+    margin-bottom: 4px;
+}
+
+.ledger-line {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(240, 240, 240);
+    white-space: normal;
+}

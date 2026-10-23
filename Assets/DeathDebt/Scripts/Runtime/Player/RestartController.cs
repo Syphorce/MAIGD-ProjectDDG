@@ -26,8 +26,16 @@ namespace DeathDebt
                 Restart();
         }
 
+        /// <summary>G3: when set and false, restarting is refused (a run with an unsaved payout/bank can't be abandoned).</summary>
+        public Func<bool> CanRestart { get; set; }
+
         public void Restart()
         {
+            if (CanRestart != null && !CanRestart())
+            {
+                Debug.LogWarning("[RestartController] Restart refused: a commit is still being saved.");
+                return;
+            }
             player.Teleport(spawnPoint.position, spawnPoint.eulerAngles.y);
             Restarted?.Invoke();
         }

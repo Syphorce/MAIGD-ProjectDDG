@@ -1,0 +1,69 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ExperimentHud.uss" />
+    <Style src="MetaScreens.uss" />
+    <!-- G3 meta loop screens (Docs/UX/G3_UX_Spec.md). Every panel is hidden in USS and shown by MetaFlowView. -->
+    <ui:VisualElement name="meta-root" class="meta-root" picking-mode="Ignore">
+
+        <ui:VisualElement name="title-overlay" class="meta-overlay">
+            <ui:VisualElement class="meta-panel title-panel">
+                <ui:Label name="title-name" class="title-name" text="DEATH DEBT" picking-mode="Ignore" />
+                <ui:Label name="title-status" class="meta-status" text="" picking-mode="Ignore" />
+                <ui:Label name="title-debt" class="title-profile" text="Debt $1,000,000" picking-mode="Ignore" />
+                <ui:Label name="title-wallet" class="title-profile" text="Wallet $0" picking-mode="Ignore" />
+                <ui:Label name="title-wallet-note" class="meta-note" text="Wallet = banked money, spent in the shop." picking-mode="Ignore" />
+                <ui:Button name="title-start" class="dd-button meta-button" text="START RUN" />
+                <ui:Button name="title-shop" class="dd-button meta-button" text="OUTER GAME LOOP SHOP" />
+                <ui:Button name="title-quit" class="dd-button meta-button" text="QUIT" />
+                <ui:Label name="title-message" class="meta-feedback" text="" picking-mode="Ignore" />
+                <ui:Label name="title-hint" class="meta-note" text="[Arrows / D-pad] Move   [Enter / A] Select" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="shop-overlay" class="meta-overlay">
+            <ui:VisualElement class="meta-panel shop-panel">
+                <ui:Label name="shop-title" class="shop-title" text="OUTER GAME LOOP SHOP" picking-mode="Ignore" />
+                <ui:VisualElement class="shop-header" picking-mode="Ignore">
+                    <ui:Label name="shop-wallet" class="shop-wallet" text="WALLET $0" picking-mode="Ignore" />
+                    <ui:Label name="shop-debt" class="shop-debt" text="Debt $1,000,000" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="shop-explain" class="meta-note" text="Wallet is banked money from finished runs. It is permanent and is spent only here. Carried cash (in a run) is lost if you die." picking-mode="Ignore" />
+                <ui:Label class="shop-heading" text="PERMANENT UPGRADES" picking-mode="Ignore" />
+                <ui:VisualElement name="shop-stats-row" class="shop-row" />
+                <ui:Label class="shop-heading" text="CONTRACTS" picking-mode="Ignore" />
+                <ui:VisualElement name="shop-contracts-row" class="shop-row" />
+                <ui:Label name="shop-feedback" class="meta-feedback" text="" picking-mode="Ignore" />
+                <ui:VisualElement class="shop-footer">
+                    <ui:Button name="shop-back" class="dd-button meta-button" text="BACK TO TITLE" />
+                    <ui:Button name="shop-start" class="dd-button meta-button meta-button--primary" text="START NEXT RUN" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="confirm-overlay" class="meta-overlay meta-dialog-overlay">
+            <ui:VisualElement class="meta-panel dialog-panel">
+                <ui:Label name="confirm-title" class="dialog-title" text="CONFIRM PURCHASE" picking-mode="Ignore" />
+                <ui:Label name="confirm-text" class="dialog-text" text="" picking-mode="Ignore" />
+                <ui:Label name="confirm-wallet" class="dialog-wallet" text="" picking-mode="Ignore" />
+                <ui:VisualElement class="dialog-buttons">
+                    <ui:Button name="confirm-no" class="dd-button meta-button" text="CANCEL" />
+                    <ui:Button name="confirm-yes" class="dd-button meta-button meta-button--primary" text="CONFIRM" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="quit-overlay" class="meta-overlay meta-dialog-overlay">
+            <ui:VisualElement class="meta-panel dialog-panel">
+                <ui:Label class="dialog-title" text="PROGRESS NOT SAVED" picking-mode="Ignore" />
+                <ui:Label name="quit-text" class="dialog-text" text="Progress couldn't be saved. If you quit now, your last change may be lost." picking-mode="Ignore" />
+                <ui:VisualElement class="dialog-buttons">
+                    <ui:Button name="quit-keep" class="dd-button meta-button" text="KEEP TRYING" />
+                    <ui:Button name="quit-anyway" class="dd-button meta-button" text="QUIT ANYWAY" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:Label name="save-banner" class="save-banner" text="" picking-mode="Ignore" />
+        <ui:Label name="chest-prompt" class="chest-prompt" text="[E] / [X] Open chest" picking-mode="Ignore" />
+        <ui:Label name="chest-toast" class="chest-toast" text="" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

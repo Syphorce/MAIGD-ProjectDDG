@@ -243,7 +243,30 @@ namespace DeathDebt.Core.Economy
             return Finish(Applied(txId));
         }
 
-        // ---- shop (service-level only, wallet-funded) ----
+        // ---- shop (Outer Game Loop Shop, wallet-funded) ----
+
+        /// <summary>Stable id of "buy tier <paramref name="tier"/> of <paramref name="type"/>": a repeated confirm can never buy the next tier.</summary>
+        public static string UpgradeTransactionId(UpgradeType type, int tier) { return "shop:upgrade:" + type + ":t" + tier; }
+        public static string ContractTransactionId(string contractId) { return "shop:contract:" + contractId; }
+
+        /// <summary>
+        /// G3 shop request: buys exactly <paramref name="tier"/> (1-based) of <paramref name="type"/> under its stable id.
+        /// A repeat of a committed request is a Duplicate; a request for any tier other than the next one is StaleRequest.
+        /// </summary>
+        public TransactionResult PurchaseUpgradeTier(UpgradeType type, int tier)
+        {
+            string txId = UpgradeTransactionId(type, tier);
+            TransactionResult r;
+            if (Precheck(txId, out r)) return r;
+            if (tier != profile.Snapshot().GetTier(type) + 1) return Reject(txId, RejectReason.StaleRequest);
+            return PurchaseUpgrade(txId, type);
+        }
+
+        /// <summary>G3 shop request: buys a Contract under its stable id (one purchase per Contract per profile).</summary>
+        public TransactionResult PurchaseContract(string contractId)
+        {
+            return PurchaseContract(ContractTransactionId(contractId), contractId);
+        }
 
         public TransactionResult PurchaseUpgrade(string txId, UpgradeType type)
         {

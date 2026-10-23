@@ -65,6 +65,13 @@ namespace DeathDebt
         public PauseController pause;
         public CardSelectionController cards;
         public ObjectiveWorld objectiveWorld;
+        [Tooltip("G3: the saved profile (debt, wallet, upgrades, Contracts). None = an in-memory profile for this session only.")]
+        public ProfileHost profileHost;
+        [Tooltip("G3: Outer Game Loop Shop catalog (upgrade tiers and Contracts). None = built-in TEMP catalog.")]
+        public ProgressionSettings progression;
+        [Tooltip("G3: seconds before the first retry of a payout / bank whose save failed; doubles each time up to the cap.")]
+        [Min(0.1f)] public float commitRetrySeconds = 1f;
+        [Min(0.1f)] public float commitRetryMaxSeconds = 8f;
 
         [Tooltip("QA only: scales every wave's duration (F7 toggles 0.25×).")]
         [Min(0.01f)] public float waveDurationScale = 1f;
@@ -136,21 +143,48 @@ namespace DeathDebt
         public event Action RunStarted;
         /// <summary>Normal path: the intermission's offers, choice or feedback changed.</summary>
         public event Action IntermissionChanged;
+        /// <summary>G3: a pending payout / bank was retried (saved or still pending), or a save failed.</summary>
+        public event Action CommitStatusChanged;
+        /// <summary>G3: a reward chest was claimed (the free card) or refused (card null).</summary>
+        public event Action<CardDefinition, TransactionResult> ChestClaimed;
+        /// <summary>G3: Run Start was refused (e.g. the profile could not be opened); the message says why.</summary>
+        public event Action<string> RunStartRefused;
+
+        /// <summary>The Run Start modifiers applied to the current (or last) run.</summary>
+        public RunStartModifiers LastRunModifiers { get; private set; } = new RunStartModifiers();
+        /// <summary>Unscaled seconds until the next automatic retry of a pending commit.</summary>
+        public float CommitRetryRemaining => commitRetryTimer;
+        public int CommitRetryCount { get; private set; }
+        float commitRetryTimer, commitRetryDelay;
 
         void OnEnable()
         {
             health.Defeated += OnDefeated;
             restart.Restarted += OnRestarted;
+            restart.CanRestart = CanAbandon;
             cards.Chosen += OnCardChosen;
             pause.PausedChanged += OnPausedChanged;
+            if (profileHost != null) profileHost.Loaded += OnProfileReloaded;
         }
 
         void OnDisable()
         {
             health.Defeated -= OnDefeated;
             restart.Restarted -= OnRestarted;
+            if (restart.CanRestart == (Func<bool>)CanAbandon) restart.CanRestart = null;
             cards.Chosen -= OnCardChosen;
             pause.PausedChanged -= OnPausedChanged;
+            if (profileHost != null) profileHost.Loaded -= OnProfileReloaded;
+        }
+
+        /// <summary>A run with an unsaved payout or bank can't be abandoned: that would discard the transaction.</summary>
+        bool CanAbandon() => Session == null || !Session.HasPendingCommit;
+
+        // A reloaded profile needs a new economy over it (only between runs).
+        void OnProfileReloaded()
+        {
+            if (Session != null && !Session.IsTerminal) return;
+            Economy = null;
         }
 
         void Start()
@@ -262,6 +296,12 @@ namespace DeathDebt
                     break;
                 case RunState.Resolve:
                     if (pause.IsPaused) break;
+                    if (Session != null && Session.HasPendingCommit)
+                    {
+                        commitRetryTimer -= Time.unscaledDeltaTime;
+                        if (commitRetryTimer <= 0f) RetryPendingCommit();
+                        break;
+                    }
                     resolveRemaining -= Time.unscaledDeltaTime; // the world is frozen; the banner runs on real time
                     if (resolveRemaining <= 0f) FinishResolve();
                     break;
@@ -339,6 +379,12 @@ namespace DeathDebt
                 FinalHazard = finalHazard;
                 FinalCause = health.LastDamageCause;
                 var r = Session.PlayerDied(FinalCause);
+                if (r != null && r.Reason == RejectReason.CommitPending)
+                {
+                    // Unreachable in play (no damage in Resolve), but never end the run over an unsaved payout / bank.
+                    Debug.LogError("[RunStateMachine] Zero Health while a commit is pending; holding the run until it is saved.");
+                    return;
+                }
                 if (r == null || !r.IsApplied) Debug.LogError($"[RunStateMachine] Death forfeit not applied: {r?.Status} {r?.Reason}");
                 EndPathRun(RunState.Defeat);
                 return;
@@ -370,16 +416,44 @@ namespace DeathDebt
 
         // ---------------- normal path ----------------
 
-        void EnsureEconomy()
+        /// <summary>
+        /// The economy over the saved profile (G3) — created on first use, so the shop can use it before the first run.
+        /// Without a <see cref="profileHost"/> the profile is in memory for this session only (G2 behaviour).
+        /// </summary>
+        public EconomyService EnsureEconomy()
         {
-            if (Economy != null) return;
-            profile = new ProfileService(new MemoryProfileStore());
-            profile.Load();
-            Economy = new EconomyService(profile, UpgradeCatalog.CreateTemp(), ContractCatalog.CreateTemp(), economyConfig);
+            if (Economy != null) return Economy;
+            if (economyConfig == null)
+            {
+                var bal = balanceSettings != null ? balanceSettings : path != null ? path.balance : null;
+                economyConfig = bal != null ? bal.ToEconomyConfig() : new EconomyConfig();
+            }
+            if (profileHost != null && profileHost.Service != null) profile = profileHost.Service;
+            else
+            {
+                profile = new ProfileService(new MemoryProfileStore());
+                profile.Load();
+            }
+            var upgrades = progression != null ? progression.ToUpgradeCatalog() : UpgradeCatalog.CreateTemp();
+            var contracts = progression != null ? progression.ToContractCatalog() : ContractCatalog.CreateTemp();
+            Economy = new EconomyService(profile, upgrades, contracts, economyConfig);
+            return Economy;
         }
+
+        /// <summary>The upgrade catalog the economy uses (shop display).</summary>
+        public UpgradeCatalog UpgradeCatalogInUse => progression != null ? progression.ToUpgradeCatalog() : UpgradeCatalog.CreateTemp();
+        public ContractCatalog ContractCatalogInUse => progression != null ? progression.ToContractCatalog() : ContractCatalog.CreateTemp();
+        public ProfileService Profile { get { EnsureEconomy(); return profile; } }
 
         void StartRun()
         {
+            if (profileHost != null && !profileHost.IsAvailable)
+            {
+                string why = "Your save file could not be opened, so a run can't start (progress could not be saved). " + profileHost.LoadResult?.Message;
+                Debug.LogError("[RunStateMachine] " + why);
+                RunStartRefused?.Invoke(why);
+                return;
+            }
             EnsureEconomy();
             var terms = new List<MinigameTerms>();
             foreach (var m in minigames) terms.Add(m.ToMinigameTerms());
@@ -389,8 +463,10 @@ namespace DeathDebt
             if (!r.IsApplied)
             {
                 Debug.LogError($"[RunStateMachine] Run start refused: {r.Status} {r.Reason}");
+                RunStartRefused?.Invoke($"Run start refused: {r.Reason}");
                 return;
             }
+            ApplyRunStartModifiers(mods);
             Session = session;
             AttemptSeconds = 0f;
             WavesCompleted = 0;
@@ -399,6 +475,20 @@ namespace DeathDebt
             LastFeedback = new IntermissionFeedback();
             RunStarted?.Invoke();
             EnterIntro();
+        }
+
+        /// <summary>
+        /// Run Start (GDD §5.1): Health at the upgraded maximum, permanent move-speed multiplier, Contract Guard charges
+        /// (capped). Starter cash and permanent Luck are applied by the economy / session.
+        /// </summary>
+        void ApplyRunStartModifiers(RunStartModifiers mods)
+        {
+            LastRunModifiers = mods;
+            health.MaxHealthBonus = mods.MaxHealthBonus;
+            health.ResetForAttempt();
+            player.permanentSpeedMultiplier = (float)mods.MoveSpeedMultiplier;
+            for (int i = 0; i < mods.ProtectionCharges; i++)
+                if (!health.AddGuardCharge()) break;
         }
 
         void EnterIntro()
@@ -421,9 +511,56 @@ namespace DeathDebt
             objectiveWorld.TryCollect = TryCollectItem;
             health.AcceptHazardHits = false;
             spawner.spawningEnabled = true;
-            IntroRemaining = balanceSettings.introSeconds;
+            IntroRemaining = balanceSettings.introSeconds + (ChestOfferedThisMinigame ? ChestSettings.extraIntroSeconds : 0f);
             Unfreeze();
             SetState(RunState.Intro);
+        }
+
+        // ---- reward chest (G3, GDD §5.4.1) ----
+
+        /// <summary>The path's chest settings when a chest is enabled (normal path only; never in a one-level preview).</summary>
+        public RewardChestSettings ChestSettings =>
+            IsPathMode && levelOverride == null && path != null && path.rewardChest != null && path.rewardChest.enabled ? path.rewardChest : null;
+
+        /// <summary>This minigame is the chest's minigame and the chest is still unclaimed this run.</summary>
+        public bool ChestOfferedThisMinigame =>
+            ChestSettings != null && Session != null && !Session.IsTerminal && Session.Index == ChestSettings.minigameNumber - 1
+            && !Session.HasClaimedChest(ChestSettings.chestId);
+
+        /// <summary>The chest can be opened right now (its minigame's intro or live, not paused).</summary>
+        public bool ChestClaimable => ChestOfferedThisMinigame && (State == RunState.Intro || State == RunState.Wave) && !pause.IsPaused;
+
+        /// <summary>
+        /// Opens the chest: draws one eligible card (rarity weighted by effective Luck, stack caps respected), claims the
+        /// chest once for this run and grants the card free. No money moves. Refused (card null) outside the window, after
+        /// the claim, or when no card is eligible (the chest then stays closed).
+        /// </summary>
+        public TransactionResult ClaimChest(out CardDefinition card)
+        {
+            card = null;
+            var cs = ChestSettings;
+            string id = cs != null ? cs.chestId : "chest";
+            TransactionResult r;
+            if (cs == null || Session == null) r = new TransactionResult(id, TransactionStatus.Rejected, RejectReason.WrongPhase);
+            else if (Session.HasClaimedChest(cs.chestId)) r = new TransactionResult(id, TransactionStatus.Duplicate, RejectReason.AlreadyClaimed);
+            else if (!ChestClaimable) r = new TransactionResult(id, TransactionStatus.Rejected, RejectReason.WrongPhase);
+            else
+            {
+                IReadOnlyList<CardDefinition> pool = cs.cardPool != null && cs.cardPool.Count > 0 ? cs.cardPool : cards.pool;
+                var drawn = cards.DrawFrom(pool, 1, balance.Rarity, Session.EffectiveLuck);
+                if (drawn.Count == 0) r = new TransactionResult(id, TransactionStatus.Rejected, RejectReason.NotEligible);
+                else
+                {
+                    r = Session.ClaimChest(cs.chestId, drawn[0].id);
+                    if (r.IsApplied)
+                    {
+                        card = drawn[0];
+                        if (!cards.Grant(card)) Debug.LogError($"[RunStateMachine] Chest card '{card.displayName}' could not be applied.", card);
+                    }
+                }
+            }
+            ChestClaimed?.Invoke(card, r);
+            return r;
         }
 
         void BeginLive()
@@ -500,12 +637,49 @@ namespace DeathDebt
                 health.ApplyPenaltyDamage(res.HealthPenalty.Damage, $"Objective penalty — {currentMinigame.displayName}", rules);
             }
             if (Session.IsTerminal) return; // the penalty was fatal: OnDefeated already committed the death
-            Session.CompleteResolve(health.Current);
-            if (Session.Outcome == RunOutcome.Death) { EndPathRun(RunState.Defeat); return; }
-            if (Session.Outcome == RunOutcome.NormalPathVictory) SealOutcome();
+            if (!Session.HasPendingCommit)
+            {
+                Session.CompleteResolve(health.Current);
+                if (Session.Outcome == RunOutcome.Death) { EndPathRun(RunState.Defeat); return; }
+                if (Session.Outcome == RunOutcome.NormalPathVictory) SealOutcome();
+            }
+            commitRetryDelay = commitRetrySeconds;
+            commitRetryTimer = commitRetryDelay;
+            CommitRetryCount = 0;
+            if (Session.HasPendingCommit)
+                Debug.LogWarning($"[RunStateMachine] {Session.Pending} could not be saved ({profile?.LastSaveError}); holding the run and retrying.");
             resolveRemaining = balanceSettings.resolveSeconds;
             FreezeForMenu();
             SetState(RunState.Resolve);
+            if (Session.HasPendingCommit) CommitStatusChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// G3: retries the pending payout / victory bank now (also called automatically with backoff while in Resolve).
+        /// Once it is saved the resolve continues exactly as if the first save had worked.
+        /// </summary>
+        public TransactionResult RetryPendingCommit()
+        {
+            if (Session == null || !Session.HasPendingCommit || State != RunState.Resolve) return null;
+            var kind = Session.Pending;
+            var r = Session.RetryPendingCommit();
+            CommitRetryCount++;
+            if (Session.HasPendingCommit)
+            {
+                commitRetryDelay = Mathf.Min(commitRetryMaxSeconds, commitRetryDelay * 2f);
+                commitRetryTimer = commitRetryDelay;
+                Debug.LogWarning($"[RunStateMachine] Retry {CommitRetryCount}: {kind} still not saved ({profile?.LastSaveError}); next try in {commitRetryDelay:0.#}s.");
+            }
+            else
+            {
+                Debug.Log($"[RunStateMachine] {kind} saved after {CommitRetryCount} retr{(CommitRetryCount == 1 ? "y" : "ies")}.");
+                if (kind == PendingCommit.Payout) Session.CompleteResolve(health.Current); // the last minigame's bank may now pend in turn
+                if (Session.Outcome == RunOutcome.NormalPathVictory) SealOutcome();
+                if (Session.HasPendingCommit) commitRetryTimer = commitRetryDelay;
+                else resolveRemaining = balanceSettings.resolveSeconds;
+            }
+            CommitStatusChanged?.Invoke();
+            return r;
         }
 
         void FinishResolve()
@@ -558,8 +732,11 @@ namespace DeathDebt
             else if (input.MenuChoice4.WasPressedThisFrame()) Repay(IntermissionAction.RepayAll);
             else if (input.MenuChoice5.WasPressedThisFrame()) SaveCash();
             else if (input.MenuHeal.WasPressedThisFrame()) BuyHeal();
-            else if (input.MenuContinue.WasPressedThisFrame()) ContinueRun();
+            else if (input.MenuContinue.WasPressedThisFrame() && !(UiOwnsSubmit?.Invoke() ?? false)) ContinueRun();
         }
+
+        /// <summary>Set by the HUD: true when a focused UI button owns Enter (the Continue key must not also fire).</summary>
+        public Func<bool> UiOwnsSubmit { get; set; }
 
         bool IntermissionOpen(IntermissionAction action)
         {

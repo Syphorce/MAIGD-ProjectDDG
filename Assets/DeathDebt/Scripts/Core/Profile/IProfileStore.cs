@@ -1,11 +1,13 @@
 namespace DeathDebt.Core.Profile
 {
+    /// <summary>Serialized by value: append only.</summary>
     public enum ProfileLoadOutcome
     {
         Loaded,                 // primary file read fine
         NewProfile,             // no file existed: fresh profile
         RecoveredFromBackup,    // primary missing/unreadable, .bak used
-        FreshAfterCorruption    // primary (and backup) unreadable: fresh profile
+        FreshAfterCorruption,   // primary (and backup) unreadable: fresh profile
+        Unavailable             // G3: the file exists but could not be opened (locked/denied); left untouched, saving refused
     }
 
     public sealed class ProfileLoadResult

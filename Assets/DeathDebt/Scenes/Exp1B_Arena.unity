@@ -1503,6 +1503,55 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 474628379}
   m_Mesh: {fileID: 4300000, guid: 0469676332a0cd04a95bdc0d88d5977b, type: 2}
+--- !u!1 &505670206
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 505670208}
+  - component: {fileID: 505670207}
+  m_Layer: 0
+  m_Name: RewardChest
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &505670207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 505670206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f2ee02336989f04d8396ce7137f4a45, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.RewardChest
+  run: {fileID: 1165404354}
+  input: {fileID: 836156410}
+  player: {fileID: 624815630}
+  chestMaterial: {fileID: 2100000, guid: 94849b0bee586b94791cecea13d8dad8, type: 2}
+  armSeconds: 0.35
+--- !u!4 &505670208
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 505670206}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 836156415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &522507570
 GameObject:
   m_ObjectHideFlags: 0
@@ -2662,6 +2711,7 @@ GameObject:
   - component: {fileID: 836156413}
   - component: {fileID: 836156412}
   - component: {fileID: 836156411}
+  - component: {fileID: 836156416}
   m_Layer: 0
   m_Name: ExperimentSystems
   m_TagString: Untagged
@@ -2776,8 +2826,24 @@ Transform:
   - {fileID: 259080854}
   - {fileID: 1165404358}
   - {fileID: 2081786633}
+  - {fileID: 505670208}
+  - {fileID: 894693835}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &836156416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 836156408}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7be1211080e8c324c8baaef31eea24b1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.ProfileHost
+  saveAttempts: 3
+  newProfileStartingDebt: 1000000
 --- !u!1 &865732631
 GameObject:
   m_ObjectHideFlags: 0
@@ -3043,6 +3109,80 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.341163, y: 13.6, z: 0.5}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &894693834
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 894693835}
+  - component: {fileID: 894693837}
+  - component: {fileID: 894693836}
+  m_Layer: 0
+  m_Name: MetaUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &894693835
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 894693834}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 836156415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &894693836
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 894693834}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 479221792ac1bc446bc609b107206cc3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.MetaFlowView
+  run: {fileID: 1165404354}
+  profileHost: {fileID: 836156416}
+  input: {fileID: 836156410}
+  chest: {fileID: 505670207}
+  inputArmSeconds: 0.35
+  chestToastSeconds: 4
+--- !u!114 &894693837
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 894693834}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 4d6c5acfa65f38847b29ef4884a2e64b, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: a5810499fea7dd546a973d6ac7798901, type: 3}
+  m_SortingOrder: 10
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
 --- !u!1 &970130682
 GameObject:
   m_ObjectHideFlags: 0
@@ -3587,6 +3727,10 @@ MonoBehaviour:
   pause: {fileID: 836156413}
   cards: {fileID: 1165404355}
   objectiveWorld: {fileID: 1165404359}
+  profileHost: {fileID: 836156416}
+  progression: {fileID: 11400000, guid: 84bb08f07d7ace5478020e2b87787694, type: 2}
+  commitRetrySeconds: 1
+  commitRetryMaxSeconds: 8
   waveDurationScale: 1
 --- !u!114 &1165404355
 MonoBehaviour:

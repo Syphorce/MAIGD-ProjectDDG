@@ -1,0 +1,198 @@
+/* G3 meta loop screens (Docs/UX/G3_UX_Spec.md). Greybox: neutral greys; state is carried by text and frames, never colour alone. */
+
+.meta-root {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+}
+
+.meta-overlay {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(10, 10, 12, 0.9);
+}
+
+.meta-dialog-overlay {
+    background-color: rgba(10, 10, 12, 0.6);
+}
+
+.meta-panel {
+    padding: 28px 32px;
+    background-color: rgb(34, 34, 38);
+    border-width: 1px;
+    border-color: rgb(80, 80, 88);
+    border-radius: 6px;
+}
+
+.title-panel { width: 760px; align-items: stretch; }
+.shop-panel { width: 1500px; }
+.dialog-panel { width: 640px; }
+
+.title-name {
+    font-size: 56px;
+    -unity-font-style: bold;
+    color: rgb(240, 240, 240);
+    -unity-text-align: middle-center;
+    margin-bottom: 8px;
+}
+
+.title-profile {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(235, 235, 235);
+}
+
+.meta-status, .meta-note {
+    font-size: 18px;
+    color: rgb(205, 205, 212);
+    white-space: normal;
+    margin: 4px 0;
+}
+
+.meta-feedback {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(240, 240, 240);
+    white-space: normal;
+    min-height: 28px;
+    margin: 8px 0;
+}
+
+.meta-button {
+    margin: 6px 0;
+    font-size: 22px;
+}
+
+.meta-button--primary {
+    border-width: 3px;
+}
+
+/* Visible focus for keyboard / gamepad (4 px white border, G3_UX_Spec §9). */
+.meta-button:focus, .shop-item:focus {
+    border-width: 4px;
+    border-color: rgb(255, 255, 255);
+}
+
+.shop-title {
+    font-size: 36px;
+    -unity-font-style: bold;
+    color: rgb(240, 240, 240);
+}
+
+.shop-header {
+    flex-direction: row;
+    align-items: center;
+    margin: 8px 0;
+}
+
+.shop-wallet {
+    font-size: 30px;
+    -unity-font-style: bold;
+    color: rgb(245, 245, 245);
+    border-width: 3px;
+    border-color: rgb(220, 220, 225);
+    padding: 4px 10px;
+    margin-right: 24px;
+}
+
+.shop-debt {
+    font-size: 24px;
+    color: rgb(215, 215, 222);
+}
+
+.shop-heading {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(200, 200, 205);
+    margin-top: 12px;
+}
+
+.shop-row {
+    flex-direction: row;
+    margin: 6px 0;
+}
+
+.shop-item {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 12px;
+    padding: 10px 14px;
+    align-items: flex-start;
+    background-color: rgb(52, 52, 60);
+    border-width: 2px;
+    border-color: rgb(110, 110, 122);
+    border-radius: 4px;
+    white-space: normal;
+}
+
+.shop-item:hover {
+    background-color: rgb(70, 70, 82);
+}
+
+.shop-item--unavailable {
+    opacity: 0.55;
+    background-color: rgb(30, 30, 34);
+}
+
+.shop-item--owned {
+    border-width: 5px;
+}
+
+.item-name { font-size: 24px; -unity-font-style: bold; color: rgb(240, 240, 240); }
+.item-line { font-size: 20px; color: rgb(220, 220, 226); white-space: normal; }
+.item-price { font-size: 22px; -unity-font-style: bold; color: rgb(245, 245, 245); margin-top: 4px; }
+
+.shop-footer {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 10px;
+}
+
+.dialog-title { font-size: 28px; -unity-font-style: bold; color: rgb(240, 240, 240); }
+.dialog-text { font-size: 22px; color: rgb(225, 225, 230); white-space: normal; margin: 10px 0; }
+.dialog-wallet { font-size: 24px; -unity-font-style: bold; color: rgb(245, 245, 245); margin-bottom: 10px; }
+
+.dialog-buttons {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.save-banner {
+    display: none;
+    position: absolute;
+    top: 16px;
+    left: 510px;
+    width: 900px;
+    padding: 10px 14px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 240, 240);
+    background-color: rgba(40, 14, 14, 0.92);
+    border-width: 2px;
+    border-color: rgb(255, 235, 235);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.save-banner--failed { border-width: 6px; }
+
+.chest-prompt, .chest-toast {
+    display: none;
+    position: absolute;
+    left: 560px;
+    width: 800px;
+    padding: 8px 12px;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(245, 245, 245);
+    background-color: rgba(14, 14, 18, 0.85);
+    border-width: 2px;
+    border-color: rgb(220, 220, 225);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.chest-prompt { bottom: 260px; }
+.chest-toast { bottom: 320px; }
