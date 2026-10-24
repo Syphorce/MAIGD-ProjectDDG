@@ -518,7 +518,8 @@ namespace DeathDebt
                 foreach (var b in offerButtons) if (b.enabledInHierarchy) { target = b; break; }
                 if (target == null) target = saveButton;
             }
-            else target = healButton.enabledInHierarchy ? healButton : continueButton;
+            // "Usable" Heal (G3_UX_Spec §9.1) includes affordable: an unaffordable Heal must not take Enter / South from CONTINUE (G5-D01).
+            else target = healButton.enabledInHierarchy && run.Session.CarriedCash >= run.Session.HealPrice ? healButton : continueButton;
             if (target != null && target.enabledInHierarchy) target.Focus();
         }
 

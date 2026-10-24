@@ -198,6 +198,24 @@ namespace DeathDebt.Tests
             Assert.AreEqual(90, health.Current);
         }
 
+        /// <summary>G5-D01: after the primary choice, an unaffordable Heal must not hold focus (Enter / South would submit the
+        /// rejected Heal instead of CONTINUE); an affordable one still does (G3_UX_Spec §9.1 "if usable").</summary>
+        [UnityTest]
+        public IEnumerator IntermissionFocus_AfterChoice_SkipsUnaffordableHeal()
+        {
+            yield return Load(src => new[] { src[1], src[0], src[1] });
+            yield return BeginRun();
+            yield return Until(() => run.State != RunState.Wave, 15f, "time runs out");
+            yield return ToIntermission();
+            Assert.Less(health.Current, health.Max, "the $0 failure costs Health, so Heal is enabled");
+            Assert.Less(run.Session.CarriedCash, run.Session.HealPrice, "but it is unaffordable");
+            Assert.IsTrue(run.SaveCash().IsApplied);
+            for (int i = 0; i < 3; i++) yield return null;
+            var root = UnityEngine.Object.FindFirstObjectByType<LoopHudView>().GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement;
+            var focused = root.panel.focusController.focusedElement as UnityEngine.UIElements.VisualElement;
+            Assert.AreEqual("continue-button", focused?.name, "focus after SAVE with an unaffordable Heal");
+        }
+
         [UnityTest]
         public IEnumerator FatalPenalty_OnLastMinigame_IsDeath_NotVictory()
         {

@@ -119,7 +119,9 @@ namespace DeathDebt
             if (string.IsNullOrEmpty(slot)) return DefaultSlot;
             var sb = new StringBuilder();
             foreach (char c in slot)
-                if (char.IsLetterOrDigit(c) && c < 128 || c == '-' || c == '_') sb.Append(c);
+                // Lower case: Windows file names ignore case, so "PROFILE" / "Playtest" must resolve to the same slot
+                // (and the same playtest seeding/label) as the file they open (G5 QA D01).
+                if (char.IsLetterOrDigit(c) && c < 128 || c == '-' || c == '_') sb.Append(char.ToLowerInvariant(c));
             return sb.Length == 0 ? DefaultSlot : sb.ToString();
         }
 
