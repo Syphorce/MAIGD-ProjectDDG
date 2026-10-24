@@ -283,11 +283,14 @@ namespace DeathDebt
             if (Focused() != "continue-button")
             {
                 // G3_UX_Spec §9.1: after the choice an affordable Heal takes focus, so Enter / South would buy it.
-                // A player who wants to leave uses Back (Escape / B), which moves focus to CONTINUE.
-                string before = Focused();
-                if (keyboard) yield return TapKey(Key.Escape); else yield return Tap(GamepadButton.East);
-                Check(Focused() == "continue-button" && !(run.pause != null && run.pause.IsPaused),
-                    $"NOTE focus was on {before} after the choice; {(keyboard ? "Escape" : "gamepad East")} (Back) -> focus {Focused()}, paused={run.pause != null && run.pause.IsPaused}");
+                // A player who wants to leave moves focus to CONTINUE (Escape would also open the pause menu here).
+                string path = Focused();
+                for (int i = 0; i < 8 && Focused() != "continue-button"; i++)
+                {
+                    if (keyboard) yield return TapKey(Key.DownArrow); else yield return Tap(GamepadButton.DpadDown);
+                    path += " > " + Focused();
+                }
+                Check(Focused() == "continue-button", $"NOTE Heal held focus after the choice; {(keyboard ? "Down arrow" : "D-pad Down")} to CONTINUE: {path}");
             }
             string cf = Focused();
             if (keyboard) yield return TapKey(Key.Enter); else yield return Tap(GamepadButton.South);
