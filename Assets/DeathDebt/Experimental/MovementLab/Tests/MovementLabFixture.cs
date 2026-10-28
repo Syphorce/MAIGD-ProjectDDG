@@ -248,8 +248,9 @@ namespace DeathDebt.Experimental.Tests
             Press(keyboard.spaceKey);
             yield return null;
             Release(keyboard.spaceKey);
-            // Run until well past the landing, then look for a second rise.
-            bool landed = false;
+            // Run until well past the landing, then look for a second rise. A buffered takeoff happens on the frame
+            // after the landing move, so the landing itself may be the frame the press was seen.
+            bool landed = motor.IsGrounded;
             float peakAfterLanding = floor;
             for (int i = 0; i < framesEarly + 30; i++)
             {

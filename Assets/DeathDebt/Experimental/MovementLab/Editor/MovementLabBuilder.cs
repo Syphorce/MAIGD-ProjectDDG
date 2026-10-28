@@ -21,6 +21,8 @@ namespace DeathDebt.Experimental.Editor
         public const string Dir = "Assets/DeathDebt/Experimental/MovementLab";
         public const string ScenePath = Dir + "/MovementLab.unity";
         const string MaterialDir = Dir + "/Materials";
+        public const string BaselineProfilePath = Dir + "/Profiles/Movement_Baseline.asset";
+        public const string ExperimentalProfilePath = Dir + "/Profiles/Movement_Experimental.asset";
         const string ComfortPath = "Assets/DeathDebt/Settings/ComfortDefaults.asset";
         const string InputPath = "Assets/DeathDebt/Input/DeathDebtControls.inputactions";
 
@@ -57,9 +59,29 @@ namespace DeathDebt.Experimental.Editor
             lab.spawner = spawner;
             lab.health = health;
             lab.stations = new[] { laneSpawn, ledgeSpawn, arenaStation };
+            lab.baselineProfile = EnsureProfile(BaselineProfilePath, false);
+            lab.experimentalProfile = EnsureProfile(ExperimentalProfilePath, true);
+            motor.feel = lab.baselineProfile; // the lab starts on the production jump rule
+
+            var telemetry = lab.gameObject.AddComponent<MovementTelemetry>();
+            telemetry.motor = motor;
+            telemetry.input = motor.input;
+            telemetry.lab = lab;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log($"[MovementLabBuilder] Saved {ScenePath}");
+        }
+
+        /// <summary>Creates a profile with TEMP defaults if missing; never overwrites an existing (possibly tuned) one.</summary>
+        static MovementFeelProfile EnsureProfile(string path, bool forgiveness)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<MovementFeelProfile>(path);
+            if (existing != null) return existing;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var p = ScriptableObject.CreateInstance<MovementFeelProfile>();
+            p.jumpForgiveness = forgiveness;
+            AssetDatabase.CreateAsset(p, path);
+            return p;
         }
 
         static Transform Marker(Transform parent, string name, Vector3 position)

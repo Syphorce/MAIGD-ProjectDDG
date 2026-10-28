@@ -14,11 +14,16 @@ namespace DeathDebt
         const float SkinWidth = 0.02f;
         const float GroundStickVelocity = -2f;
         const float SmoothingTime = 0.03f;
+        const float WindowEpsilon = 1e-4f;
+
+        public enum JumpKind { Grounded, Coyote, Buffered }
 
         public ExperimentTuning tuning;
         public InputRouter input;
         public ComfortSettingsService comfort;
         public CameraComfortController cameraRig;
+        [Tooltip("Movement R&D: optional jump forgiveness. Empty = production jump rule.")]
+        public MovementFeelProfile feel;
 
         [Tooltip("Movement multiplier for temporary upgrades (e.g. Fleet Feet).")]
         public float speedMultiplier = 1f;
@@ -31,10 +36,16 @@ namespace DeathDebt
         CharacterController controller;
         float verticalVelocity;
         Vector2 smoothedLook;
+        float airborneTime;
+        float jumpPressAge = float.PositiveInfinity;
+        bool coyoteAvailable;
 
         public float Yaw { get; private set; }
         public bool IsGrounded => controller.isGrounded;
         public bool InputEnabled { get; set; } = true;
+
+        /// <summary>Raised on every takeoff, with what allowed it (Coyote/Buffered only with jump forgiveness on).</summary>
+        public event Action<JumpKind> Jumped;
 
         void Awake()
         {
@@ -65,11 +76,42 @@ namespace DeathDebt
             Vector3 horizontal = (transform.right * move.x + transform.forward * move.y) * EffectiveMoveSpeed;
 
             if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = GroundStickVelocity;
-            if (InputEnabled && controller.isGrounded && input.Jump.WasPressedThisFrame()) verticalVelocity = tuning.JumpVelocity;
+            if (feel != null && feel.jumpForgiveness) ForgivingJump(dt);
+            else if (InputEnabled && controller.isGrounded && input.Jump.WasPressedThisFrame())
+            {
+                verticalVelocity = tuning.JumpVelocity;
+                Jumped?.Invoke(JumpKind.Grounded);
+            }
             verticalVelocity += tuning.gravity * dt;
 
             var flags = controller.Move((horizontal + Vector3.up * verticalVelocity) * dt);
             if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f) verticalVelocity = 0f;
+        }
+
+        /// <summary>
+        /// Coyote time: a press up to <see cref="MovementFeelProfile.coyoteTime"/> after walking off a ledge still jumps
+        /// (never after a jump). Buffer: a press up to <see cref="MovementFeelProfile.jumpBufferTime"/> before landing
+        /// fires on landing. A press while grounded jumps on the same frame, exactly as in production.
+        /// </summary>
+        void ForgivingJump(float dt)
+        {
+            bool grounded = controller.isGrounded;
+            if (grounded) { airborneTime = 0f; coyoteAvailable = true; }
+            else airborneTime += dt;
+
+            if (!InputEnabled) { jumpPressAge = float.PositiveInfinity; return; }
+            if (input.Jump.WasPressedThisFrame()) jumpPressAge = 0f;
+            else jumpPressAge += dt;
+
+            bool coyote = !grounded && coyoteAvailable && airborneTime <= feel.coyoteTime + WindowEpsilon;
+            if ((grounded || coyote) && jumpPressAge <= feel.jumpBufferTime + WindowEpsilon)
+            {
+                var kind = coyote ? JumpKind.Coyote : jumpPressAge > 0f ? JumpKind.Buffered : JumpKind.Grounded;
+                verticalVelocity = tuning.JumpVelocity;
+                jumpPressAge = float.PositiveInfinity;
+                coyoteAvailable = false;
+                Jumped?.Invoke(kind);
+            }
         }
 
         void Look(float dt)
@@ -99,6 +141,9 @@ namespace DeathDebt
             controller.enabled = true;
             verticalVelocity = 0f;
             smoothedLook = Vector2.zero;
+            airborneTime = 0f;
+            jumpPressAge = float.PositiveInfinity;
+            coyoteAvailable = false;
             cameraRig.ResetPitch();
         }
     }
