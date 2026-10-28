@@ -15,7 +15,7 @@ Operational rules for agents working in this repository. These rules are self-co
 
 ## Stage gates (GDD §13.4, §14.5)
 - Production runs Gate by Gate: G0 readiness → G1 Health & Logic → G2 First Integrated Loop → G3 Persistent Meta-Loop → G4 Complete Greybox Path → G5 Release Candidate.
-- Each Gate ends with Engineering evidence, an independent QA record, the Producer's forecast-vs-actual comparison, and an explicit HCD GO / CONDITIONAL GO / NO-GO.
+- Each Gate ends with Engineering evidence, an independent QA record, the Producer's forecast-vs-actual comparison, a TKT-001 status table (see below), and an explicit HCD GO / CONDITIONAL GO / NO-GO.
 - **A GO authorizes only the next named Gate.** Never start a later Gate's work, even partially, without the HCD's explicit authorization. Stop and report at each Gate's end.
 - Scope protection: no unrequested features, polish or "juice" beyond what the authorized Gate needs. Backlog it instead.
 
@@ -23,6 +23,15 @@ Operational rules for agents working in this repository. These rules are self-co
 - **One authoritative Unity integration owner** (the Engineering Lead) owns scenes, shared code and the Unity Editor session, and commits the accepted state. Other agents never edit scenes or shared runtime code without the integrator handing that task off.
 - **Independent QA** derives tests from requirements, not from the implementation, keeps failing tests failing, and owns the Gate scorecard and metrics. Engineering must not weaken QA tests. A QA test may change only for an HCD decision that supersedes it, and the change must be disclosed in the Gate report.
 - Bounded specialists (Creative/UX, temporary helpers) work only in the files they are assigned.
+
+## Technical knowledge transfer (TKT-001, adopted by the HCD 2026-10-28)
+- The authoritative policy is [Docs/Governance/TKT-001_Technical_Knowledge_Transfer.md](Docs/Governance/TKT-001_Technical_Knowledge_Transfer.md); its appendices define when it applies, the handoff template, the QA checks and the acceptance statuses. Use [Docs/Governance/Engineering_Task_Template.md](Docs/Governance/Engineering_Task_Template.md) for delegations, completion reports and QA verification.
+- **Orchestration:** every agent delegation carries one declaration line: `TKT-001: REQUIRED (Light|Standard|Full)`, `TKT-001: DEFERRED — <outstanding item, owner>` or `TKT-001: N/A — <reason>`. REQUIRED and DEFERRED delegations tell the subagent to read the policy file. Before presenting work as ready for acceptance, name any substantive item that lacks a handoff or a QA verification status.
+- **Engineering:** substantive work returns the six-question handoff in its completion report, sized to the change. Describe only what was built and verified.
+- **Independent QA:** verifies the handoff against the delivered implementation and tests (policy Appendix C) and records VERIFIED / INACCURATE / MISSING / DEFERRED. QA does not certify the HCD's understanding, and this duty doesn't change QA's ownership of tests or the scorecard.
+- **Statuses stay separate:** technical acceptance, QA handoff verification, HCD knowledge-transfer acceptance and final acceptance. Only the HCD sets knowledge-transfer acceptance; no agent may set or imply it. Full GO needs it ACCEPTED for every substantive feature in the Gate. A CONDITIONAL GO lists each outstanding item and owner and is not final feature acceptance.
+- Handoffs and QA verification records are Gate evidence and live outside the repo with the other evidence.
+- A project hook ([.claude/settings.json](.claude/settings.json) → [.claude/hooks/tkt001_delegation_check.ps1](.claude/hooks/tkt001_delegation_check.ps1)) blocks Agent/Task delegations without a valid declaration line. It does not cover Workflow-internal agents, SendMessage follow-ups or work outside Claude Code; the rules above still apply there.
 
 ## Unity Editor access
 - Primary path: Unity MCP (`Unity_RunCommand` for Editor scripting, `Unity_GetConsoleLogs` for verification). Run the MCP environment check first (GDD §11.2): the open project's `dataPath` must be this repo.
