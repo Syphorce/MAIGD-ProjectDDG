@@ -103,12 +103,14 @@ namespace DeathDebt.Experimental.Tests
         {
             yield return LoadArena();
             var spawner = Object.FindFirstObjectByType<HazardSpawner>();
-            Assert.IsNull(motor.feel, "Production arena player has no movement profile");
+            Assert.IsNotNull(motor.feel, "Production arena player uses the shipped PlayerMovement profile");
+            Assert.AreEqual("PlayerMovement", motor.feel.name, "Production uses the shipped asset, never the lab sandbox profiles");
+            var shipped = motor.feel;
             Assert.AreEqual(HazardSpawner.EyeLevelMode.LiveEyeAtActivation, spawner.eyeLevelMode, "Production hazard-height rule");
             Assert.IsNull(Object.FindFirstObjectByType<MovementLabController>(), "No lab controller in the arena");
             yield return Tap(keyboard.f9Key);
             yield return Tap(keyboard.f11Key);
-            Assert.IsNull(motor.feel, "F9 does nothing in the production arena");
+            Assert.AreSame(shipped, motor.feel, "F9 does nothing in the production arena");
             Assert.AreEqual(HazardSpawner.EyeLevelMode.LiveEyeAtActivation, spawner.eyeLevelMode, "F11 does nothing in the production arena");
         }
     }

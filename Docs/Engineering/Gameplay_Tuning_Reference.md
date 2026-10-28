@@ -76,7 +76,9 @@ G2 waves (s / max / interval):
 | Guard charge cap | `PlayerHealth.maxGuardCharges` | 2 (HCD G2) | Next run |
 | Critical Health threshold | `PlayerHealth.lowHealthFraction` | 0.25 of max | Immediate |
 | Hazard damage received | hazard `damage` / level `damageOverrides` (above) | | |
-| Movement speed | `ExperimentTuning.moveSpeed` | 6.5 m/s | Immediate |
+| Movement speed | `Settings/PlayerMovement.asset` ▸ Move Speed (while Override Movement is on; else `ExperimentTuning.moveSpeed`) | 6.5 m/s | Immediate |
+| Jump height / gravity | `Settings/PlayerMovement.asset` ▸ Jump Height / Gravity (while Override Movement is on; else `ExperimentTuning`) | 0.65 m / -20 | Immediate |
+| Jump forgiveness | `Settings/PlayerMovement.asset` ▸ Jump Forgiveness, Coyote Time, Jump Buffer Time (DV-05, TEMP) | on, 0.10 s, 0.12 s | Immediate |
 | Temporary modifiers | card assets `Settings/Cards/*.asset` (`amount`, `maxPicks`, `rarity`, `price`) | see §4 | Next offer / pick |
 | Permanent modifiers | `Settings/Progression.asset` (see §5) | | Next run |
 

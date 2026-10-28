@@ -3,11 +3,12 @@ using UnityEngine;
 namespace DeathDebt
 {
     /// <summary>
-    /// Movement R&D (CD-06): optional tuning for <see cref="FirstPersonPlayerMotor"/>. A motor with no profile
-    /// (every production scene) runs the production rules from the ExperimentTuning asset unchanged. All values TEMP
-    /// (not HCD-approved).
-    /// The defaults below equal today's production values, so an untouched profile feels like production plus jump
-    /// forgiveness. Edit these in the Inspector; in Play Mode, changes to this asset apply immediately and are kept.
+    /// Player-movement tuning for <see cref="FirstPersonPlayerMotor"/>. The shipped game assigns
+    /// Settings/PlayerMovement.asset (HCD-approved 2026-10-28, DV-05): jump forgiveness on, plus speed, jump height and
+    /// gravity (the values the game uses while Override Movement is on). A motor with no profile, or a profile with
+    /// Override Movement off, reads the ExperimentTuning asset instead (the original G5 rules).
+    /// The Movement Lab keeps its own sandbox profiles (Experimental, Baseline) so tuning can be tried before it is
+    /// copied into PlayerMovement. Edit in the Inspector; in Play Mode, changes to an asset apply immediately and are kept.
     /// </summary>
     [CreateAssetMenu(menuName = "Death Debt/Movement Feel Profile", fileName = "MovementFeelProfile")]
     public class MovementFeelProfile : ScriptableObject

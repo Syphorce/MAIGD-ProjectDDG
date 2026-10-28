@@ -27,8 +27,8 @@ namespace DeathDebt.Experimental.Tests
         public IEnumerator Equivalence_Arena_BaselineProfile_MatchesGolden()
         {
             yield return LoadArena();
-            Assert.IsNull(motor.feel, "The production arena assigns no movement profile");
-            motor.feel = ScriptableObject.CreateInstance<MovementFeelProfile>(); // forgiveness off
+            Assert.IsNotNull(motor.feel, "The production arena assigns the shipped PlayerMovement profile (DV-05)");
+            motor.feel = ScriptableObject.CreateInstance<MovementFeelProfile>(); // override and forgiveness off = the original G5 rules
             var rows = new List<string>();
             yield return RecordSequence(rows);
             Object.Destroy(motor.feel);

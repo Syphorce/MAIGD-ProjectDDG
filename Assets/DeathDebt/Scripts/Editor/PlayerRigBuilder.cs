@@ -16,10 +16,39 @@ namespace DeathDebt.Editor
         public const string PlayerName = "Player";
         public const string SystemsName = "ExperimentSystems";
         const string ComfortPath = "Assets/DeathDebt/Settings/ComfortDefaults.asset";
+        /// <summary>The shipped player-movement tuning (jump forgiveness, speed, jump height, gravity). HCD-approved 2026-10-28 (DV-05).</summary>
+        public const string PlayerMovementPath = "Assets/DeathDebt/Settings/PlayerMovement.asset";
         const string InputPath = "Assets/DeathDebt/Input/DeathDebtControls.inputactions";
         const string HudUxmlPath = "Assets/DeathDebt/UI/ExperimentHud.uxml";
         const string ThemePath = "Assets/DeathDebt/UI/DeathDebtTheme.tss";
         const string PanelSettingsPath = "Assets/DeathDebt/UI/HudPanelSettings.asset";
+
+        /// <summary>Loads the shipped movement asset, creating it with the approved defaults if it is missing. Never overwrites an existing (tuned) asset.</summary>
+        public static MovementFeelProfile EnsurePlayerMovement()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<MovementFeelProfile>(PlayerMovementPath);
+            if (existing != null) return existing;
+            var p = ScriptableObject.CreateInstance<MovementFeelProfile>();
+            p.overrideMovement = true; // speed, jump height and gravity below are the values the game uses
+            p.moveSpeed = MovementFeelProfile.ProductionMoveSpeed;
+            p.jumpHeight = MovementFeelProfile.ProductionJumpHeight;
+            p.gravity = MovementFeelProfile.ProductionGravity;
+            p.jumpForgiveness = true;
+            p.coyoteTime = 0.10f;
+            p.jumpBufferTime = 0.12f;
+            AssetDatabase.CreateAsset(p, PlayerMovementPath);
+            return p;
+        }
+
+        [MenuItem("Death Debt/Wire Player Movement Into Active Scene")]
+        static void WireMovementMenu()
+        {
+            var motor = Object.FindFirstObjectByType<FirstPersonPlayerMotor>();
+            if (motor == null) { Debug.LogError("[PlayerRigBuilder] No player motor in the active scene."); return; }
+            Undo.RecordObject(motor, "Wire player movement");
+            motor.feel = EnsurePlayerMovement();
+            EditorSceneManager.MarkSceneDirty(motor.gameObject.scene);
+        }
 
         [MenuItem("Death Debt/Create Player Rig In Active Scene")]
         static void BuildMenu() => Build();
@@ -57,6 +86,7 @@ namespace DeathDebt.Editor
             player.transform.SetPositionAndRotation(spawn.transform.position, Quaternion.Euler(0f, spawn.transform.eulerAngles.y, 0f));
             FirstPersonPlayerMotor.ConfigureController(player.AddComponent<CharacterController>(), tuning);
             var motor = player.AddComponent<FirstPersonPlayerMotor>();
+            motor.feel = EnsurePlayerMovement();
 
             var camGo = new GameObject("PlayerCamera");
             camGo.transform.SetParent(player.transform, false);

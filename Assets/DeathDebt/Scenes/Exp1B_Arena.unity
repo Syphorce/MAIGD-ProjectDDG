@@ -2031,6 +2031,7 @@ MonoBehaviour:
   input: {fileID: 836156410}
   comfort: {fileID: 836156409}
   cameraRig: {fileID: 257347975}
+  feel: {fileID: 11400000, guid: 8fd7cb8b4e1c0954286ff5b61f1b0d39, type: 2}
   speedMultiplier: 1
 --- !u!143 &624815629
 CharacterController:

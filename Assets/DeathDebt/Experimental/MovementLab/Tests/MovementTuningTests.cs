@@ -150,8 +150,9 @@ namespace DeathDebt.Experimental.Tests
         public IEnumerator ProductionArena_StillUsesTuningAsset_NoProfile()
         {
             yield return LoadArena();
-            Assert.IsNull(motor.feel, "No profile in the production arena");
-            Assert.AreEqual(motor.tuning.moveSpeed, motor.EffectiveMoveSpeed, 1e-4f, "Production speed comes from ExperimentTuning");
+            Assert.IsNotNull(motor.feel, "The production arena uses the shipped PlayerMovement profile");
+            Assert.AreEqual(motor.feel.moveSpeed * motor.speedMultiplier * motor.permanentSpeedMultiplier, motor.EffectiveMoveSpeed, 1e-4f, "Production speed comes from the shipped profile while its override is on");
+            Assert.AreEqual(motor.tuning.moveSpeed, motor.EffectiveMoveSpeed / (motor.speedMultiplier * motor.permanentSpeedMultiplier), 1e-4f, "...and equals the original ExperimentTuning speed at the shipped defaults");
         }
     }
 }

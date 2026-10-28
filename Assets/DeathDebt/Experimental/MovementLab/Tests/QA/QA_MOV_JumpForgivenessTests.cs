@@ -219,18 +219,55 @@ namespace DeathDebt.Experimental.Tests.QA
 
         // ------------------------------------------------------------------ tests
 
-        // R-MOV-01
+        // R-MOV-01 / R-MOV-20 (HCD decision DV-05: production ships the PlayerMovement profile)
         [UnityTest]
-        public IEnumerator QA_MOV_01_ProductionArena_NoProfile_ProductionJumpRule()
+        public IEnumerator QA_MOV_01_ProductionArena_PlayerMovementProfile_ProductionJumpFeel()
         {
             yield return LoadArena();
-            Assert.IsNull(motor.feel, "production arena assigns no movement profile");
+            QA_MOV_ProductionProfileCheck.Assert(motor);
             var r = new Run();
-            // second press 6 frames before the landing (airtime 30): production rule must not buffer it
-            yield return GroundJump(r, false, Vector3.zero, 0f, latePress: 24);
-            Assert.AreEqual(1, r.kinds.Count, "one takeoff only: no buffered jump on landing in production");
-            Assert.AreEqual(FirstPersonPlayerMotor.JumpKind.Grounded, r.kinds[0]);
+            yield return GroundJump(r, false, Vector3.zero, 0f);
+            CollectionAssert.AreEqual(new[] { FirstPersonPlayerMotor.JumpKind.Grounded }, r.kinds, "grounded press takes off as Grounded");
+            Assert.Greater(r.firstFrameLift, 0.01f, "grounded press lifts on the same frame it is seen");
             Assert.AreEqual(motor.tuning.jumpHeight, r.apex, 0.06f, "production apex");
+        }
+
+        // R-MOV-21: the shipped game buffers a press made just before landing
+        [UnityTest]
+        public IEnumerator QA_MOV_21_ProductionArena_BufferedJumpFiresOnLanding()
+        {
+            yield return LoadArena();
+            QA_MOV_ProductionProfileCheck.Assert(motor);
+            var cal = new Run();
+            yield return GroundJump(cal, false, Vector3.zero, 0f);
+            Assert.GreaterOrEqual(cal.airFrames, 20, "arena jump airtime");
+
+            var r = new Run();
+            yield return GroundJump(r, false, Vector3.zero, 0f, latePress: BeforeLanding(cal.airFrames, 3));
+            CollectionAssert.AreEqual(new[] { FirstPersonPlayerMotor.JumpKind.Grounded, FirstPersonPlayerMotor.JumpKind.Buffered },
+                r.kinds, "press 3 frames before landing fires on landing in production");
+        }
+
+        // R-MOV-22: production comfort contract during the same jumps
+        [UnityTest]
+        public IEnumerator QA_MOV_22_ProductionArena_ComfortContract_DuringGroundedAndBufferedJumps()
+        {
+            yield return LoadArena();
+            var start = new Vector3(0f, 0f, -3f);
+            var cal = new Run();
+            yield return GroundJump(cal, false, start, 0f);
+
+            var cg = new Comfort();
+            var g = new Run();
+            yield return GroundJump(g, false, start, 0f, onFrame: () => cg.Sample(motor), walk: true);
+            AssertComfort(cg, "production grounded jump");
+            Assert.AreEqual(1, g.kinds.Count);
+
+            var cb = new Comfort();
+            var b = new Run();
+            yield return GroundJump(b, false, start, 0f, BeforeLanding(cal.airFrames, 3), () => cb.Sample(motor), null, true);
+            AssertComfort(cb, "production buffered jump");
+            Assert.AreEqual(2, b.kinds.Count, "grounded + buffered takeoff");
         }
 
         // R-MOV-02
@@ -546,6 +583,39 @@ namespace DeathDebt.Experimental.Tests.QA
             var back = new Run();
             yield return Drop(back, new[] { AfterLeaving(3) });
             Assert.AreEqual(0, back.kinds.Count, "toggled back: baseline behaviour again");
+        }
+    }
+    /// <summary>R-MOV-20: the shipped arena motor carries the PlayerMovement profile (HCD decision DV-05).</summary>
+    internal static class QA_MOV_ProductionProfileCheck
+    {
+        public static void Assert(FirstPersonPlayerMotor m)
+        {
+            var f = m.feel;
+            NUnit.Framework.Assert.IsNotNull(f, "arena motor.feel is the PlayerMovement profile");
+            NUnit.Framework.Assert.AreEqual("PlayerMovement", f.name, "profile asset name");
+#if UNITY_EDITOR
+            NUnit.Framework.Assert.AreEqual("Assets/DeathDebt/Settings/PlayerMovement.asset", UnityEditor.AssetDatabase.GetAssetPath(f), "profile asset path");
+#endif
+            NUnit.Framework.Assert.AreNotEqual("Movement_Baseline", f.name, "not a lab profile");
+            NUnit.Framework.Assert.AreNotEqual("Movement_Experimental", f.name, "not a lab profile");
+            NUnit.Framework.Assert.IsTrue(f.overrideMovement, "override on");
+            NUnit.Framework.Assert.AreEqual(6.5f, f.moveSpeed, 1e-4f);
+            NUnit.Framework.Assert.AreEqual(0.65f, f.jumpHeight, 1e-4f);
+            NUnit.Framework.Assert.AreEqual(-20f, f.gravity, 1e-4f);
+            NUnit.Framework.Assert.IsTrue(f.jumpForgiveness, "forgiveness on");
+            NUnit.Framework.Assert.AreEqual(0.10f, f.coyoteTime, 1e-4f);
+            NUnit.Framework.Assert.AreEqual(0.12f, f.jumpBufferTime, 1e-4f);
+            NUnit.Framework.Assert.AreEqual(m.tuning.moveSpeed, f.moveSpeed, 1e-4f, "identical to ExperimentTuning");
+            NUnit.Framework.Assert.AreEqual(m.tuning.jumpHeight, f.jumpHeight, 1e-4f);
+            NUnit.Framework.Assert.AreEqual(m.tuning.gravity, f.gravity, 1e-4f);
+            float keep = m.speedMultiplier;
+            m.speedMultiplier = 1f;
+            float e1 = m.EffectiveMoveSpeed;
+            m.speedMultiplier = 2f;
+            float e2 = m.EffectiveMoveSpeed;
+            m.speedMultiplier = keep;
+            NUnit.Framework.Assert.AreEqual(6.5f, e1, 0.001f, "EffectiveMoveSpeed = 6.5 x multipliers (1x reading)");
+            NUnit.Framework.Assert.AreEqual(e1 * 2f, e2, 0.001f, "scales with speedMultiplier");
         }
     }
 }

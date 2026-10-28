@@ -234,7 +234,7 @@ namespace DeathDebt.Experimental.Tests.QA
 
         // R-MOV-17
         [UnityTest]
-        public IEnumerator QA_MOV_17_Defaults_ExperimentalEqualsProduction_BaselineOff_ArenaUntouched()
+        public IEnumerator QA_MOV_17_Defaults_ExperimentalEqualsProduction_BaselineOff_ArenaCarriesPlayerMovement()
         {
             yield return LoadLab();
             var t = motor.tuning;
@@ -247,8 +247,8 @@ namespace DeathDebt.Experimental.Tests.QA
             Assert.AreSame(lab.experimentalProfile, motor.feel, "lab starts on Experimental");
 
             yield return LoadArena();
-            Assert.IsNull(motor.feel, "production arena has no movement profile");
-            Assert.AreEqual(motor.tuning.moveSpeed, motor.EffectiveMoveSpeed, 0.001f, "arena EffectiveMoveSpeed = tuning.moveSpeed");
+            QA_MOV_ProductionProfileCheck.Assert(motor); // R-MOV-20 (DV-05): production ships the PlayerMovement profile, equal to tuning
+            Assert.AreEqual(motor.tuning.moveSpeed, motor.EffectiveMoveSpeed, 0.001f, "arena EffectiveMoveSpeed = tuning.moveSpeed (profile equals tuning)");
         }
 
         // R-MOV-18
