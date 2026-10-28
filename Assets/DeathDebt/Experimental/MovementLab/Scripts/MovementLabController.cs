@@ -6,25 +6,29 @@ namespace DeathDebt.Experimental
     /// <summary>
     /// Movement R&D lab only (CD-01: isolated experiment, never in a production scene).
     /// F9 switches the motor between the Baseline (production jump) and Experimental (jump forgiveness) profiles.
-    /// F10 cycles the station the player restarts at (R restarts, as in the arena).
-    /// F11 switches the lab's hazard flight height between the production rule (live eye height at activation)
-    /// and the standing eye height (CD-05 experiment), using the spawner's existing setting; hazard code is unchanged.
-    /// A defeat in the lab simply restarts the player at the current station.
+    /// F10 cycles the station the player restarts at (R restarts at the current station).
+    /// Falling off the course restarts at the current station.
+    /// The lab has no arena, so it has no hazards. The hazard fields stay optional so a future hazard station can
+    /// reuse F11 (the hazard flight-height rule) without changing this class.
     /// </summary>
     public class MovementLabController : MonoBehaviour
     {
         public FirstPersonPlayerMotor motor;
         public RestartController restart;
-        public HazardSpawner spawner;
-        public PlayerHealth health;
         public MovementFeelProfile baselineProfile, experimentalProfile;
         [Tooltip("Restart points, in F10 order.")]
         public Transform[] stations;
+        [Tooltip("Falling below this world height restarts at the current station.")]
+        public float fallResetHeight = -10f;
         public bool showOverlay = true;
+        [Header("Optional (a future hazard station)")]
+        public HazardSpawner spawner;
+        public PlayerHealth health;
 
         public int StationIndex { get; private set; }
         public Transform CurrentStation => stations != null && stations.Length > 0 ? stations[StationIndex] : null;
         public int Hits { get; private set; }
+        public int FallResets { get; private set; }
 
         void OnEnable()
         {
@@ -40,6 +44,11 @@ namespace DeathDebt.Experimental
 
         void Update()
         {
+            if (motor.transform.position.y < fallResetHeight)
+            {
+                FallResets++;
+                restart.Restart();
+            }
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb.f9Key.wasPressedThisFrame) ToggleProfile();
@@ -60,8 +69,10 @@ namespace DeathDebt.Experimental
 
         public void ToggleProfile() => motor.feel = ExperimentalActive ? baselineProfile : experimentalProfile;
 
+        /// <summary>No-op while the lab has no hazard spawner.</summary>
         public void ToggleHazardEyeLevel()
         {
+            if (spawner == null) return;
             spawner.eyeLevelMode = spawner.eyeLevelMode == HazardSpawner.EyeLevelMode.LiveEyeAtActivation
                 ? HazardSpawner.EyeLevelMode.StandingEyeHeight
                 : HazardSpawner.EyeLevelMode.LiveEyeAtActivation;
@@ -74,8 +85,9 @@ namespace DeathDebt.Experimental
         void OnGUI()
         {
             if (!showOverlay) return;
-            GUI.Label(new Rect(12, 12, 900, 22),
-                $"MOVEMENT LAB  profile [{(ExperimentalActive ? "Experimental" : "Baseline")}] (F9)  station [{CurrentStation?.name}] (F10)  hazard height [{spawner.eyeLevelMode}] (F11)  hits {Hits}  hazards F1/F2/F3, trickle F4, invuln F5, restart R");
+            string hazard = spawner != null ? $"  hazard height [{spawner.eyeLevelMode}] (F11)  hits {Hits}" : "";
+            GUI.Label(new Rect(12, 12, 1100, 22),
+                $"MOVEMENT LAB  profile [{(ExperimentalActive ? "EXPERIMENTAL" : "BASELINE")}] (F9)  station [{CurrentStation?.name}] (F10){hazard}  |  WASD move, Space jump, R restart at station");
         }
     }
 }

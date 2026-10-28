@@ -43,7 +43,7 @@ namespace DeathDebt.Experimental.Tests
         public const string LabScenePath = "Assets/DeathDebt/Experimental/MovementLab/MovementLab.unity";
         public const string ArenaSceneName = "Exp1B_Arena";
         public const float Dt = 1f / 60f;
-        public const int LaneStation = 0, LedgeStation = 1, ArenaStation = 2;
+        public const int LaneStation = 0, LedgeStation = 1;
 
         protected Keyboard keyboard;
         protected Mouse mouse;
@@ -95,6 +95,9 @@ namespace DeathDebt.Experimental.Tests
             UnityEngine.Object.FindFirstObjectByType<HazardSpawner>().spawningEnabled = false;
             yield return BindPlayer();
         }
+
+        /// <summary>The lab starts on the Experimental profile; tests of the production jump rule switch to Baseline first.</summary>
+        protected void ForceBaseline() => motor.feel = lab.baselineProfile;
 
         IEnumerator BindPlayer()
         {

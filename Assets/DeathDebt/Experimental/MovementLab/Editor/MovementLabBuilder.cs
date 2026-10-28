@@ -11,9 +11,9 @@ namespace DeathDebt.Experimental.Editor
 {
     /// <summary>
     /// Generates the Movement R&D lab scene (never added to Build Settings, never touches production scenes).
-    /// Station C is the production arena (built by <see cref="ArenaBuilder"/> at the origin, where hazard flight
-    /// expects it). Station A (fundamentals: lane, staircase, ledge, jump gaps) sits outside the arena wall.
-    /// The player is the production motor/camera with a minimal hazard rig and no run, HUD or front end.
+    /// An open movement course with no arena: a 30 m lane, a staircase, a 1 m ledge, and a 2 m and a 3 m gap.
+    /// The player is the production motor/camera (same wiring as <see cref="PlayerRigBuilder"/>) with no run, HUD,
+    /// front end or hazards, and starts on the Experimental movement profile at the lane start.
     /// Re-running rebuilds the whole scene. Lab geometry values are TEMP.
     /// </summary>
     public static class MovementLabBuilder
@@ -42,26 +42,22 @@ namespace DeathDebt.Experimental.Editor
             }
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var arena = ArenaBuilder.Build(tuning);
-            var arenaSpawn = arena.transform.Find("PlayerSpawn");
+            BuildLighting();
 
             var stations = new GameObject("LabStations").transform;
             var laneSpawn = Marker(stations, "A_Lane", new Vector3(36f, 0f, -17f));
             var ledgeSpawn = Marker(stations, "A_Ledge", new Vector3(44f, LedgeTop, -6.5f));
-            var arenaStation = Marker(stations, "C_Arena", arenaSpawn.position);
             BuildStationA(new GameObject("StationA").transform);
 
-            var (motor, restart, spawner, health) = BuildRig(tuning, comfortDefaults, actions, arenaStation);
+            var (motor, restart) = BuildRig(tuning, comfortDefaults, actions, laneSpawn);
 
             var lab = new GameObject("MovementLab").AddComponent<MovementLabController>();
             lab.motor = motor;
             lab.restart = restart;
-            lab.spawner = spawner;
-            lab.health = health;
-            lab.stations = new[] { laneSpawn, ledgeSpawn, arenaStation };
+            lab.stations = new[] { laneSpawn, ledgeSpawn };
             lab.baselineProfile = EnsureProfile(BaselineProfilePath, false);
             lab.experimentalProfile = EnsureProfile(ExperimentalProfilePath, true);
-            motor.feel = lab.baselineProfile; // the lab starts on the production jump rule
+            motor.feel = lab.experimentalProfile; // the lab starts on the experimental system; F9 switches to Baseline
 
             var telemetry = lab.gameObject.AddComponent<MovementTelemetry>();
             telemetry.motor = motor;
@@ -70,6 +66,16 @@ namespace DeathDebt.Experimental.Editor
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log($"[MovementLabBuilder] Saved {ScenePath}");
+        }
+
+        static void BuildLighting()
+        {
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.1f;
+            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.45f, 0.47f, 0.52f);
         }
 
         /// <summary>Creates a profile with TEMP defaults if missing; never overwrites an existing (possibly tuned) one.</summary>
@@ -137,8 +143,8 @@ namespace DeathDebt.Experimental.Editor
             return m;
         }
 
-        /// <summary>Production player (same components and wiring as <see cref="PlayerRigBuilder"/>) plus hazards and health only.</summary>
-        static (FirstPersonPlayerMotor, RestartController, HazardSpawner, PlayerHealth) BuildRig(
+        /// <summary>Production player (same components and wiring as <see cref="PlayerRigBuilder"/>) without run, HUD, hazards or health.</summary>
+        static (FirstPersonPlayerMotor, RestartController) BuildRig(
             ExperimentTuning tuning, ComfortDefaults comfortDefaults, InputActionAsset actions, Transform spawn)
         {
             var systems = new GameObject(PlayerRigBuilder.SystemsName);
@@ -157,7 +163,7 @@ namespace DeathDebt.Experimental.Editor
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = Color.black;
+            cam.backgroundColor = new Color(0.10f, 0.12f, 0.16f);
             cam.farClipPlane = 100f;
             camGo.AddComponent<AudioListener>();
             camGo.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = false;
@@ -183,32 +189,7 @@ namespace DeathDebt.Experimental.Editor
             pause.restart = restart;
 
             systems.AddComponent<FrameTimeProbe>();
-
-            var hazards = new GameObject("Hazards");
-            hazards.transform.SetParent(systems.transform, false);
-            var registry = hazards.AddComponent<HazardRegistry>();
-            registry.restart = restart;
-            registry.viewer = rig.transform;
-            var spawner = hazards.AddComponent<HazardSpawner>();
-            spawner.tuning = tuning;
-            spawner.registry = registry;
-            spawner.player = motor;
-            spawner.eye = rig;
-
-            var health = systems.AddComponent<PlayerHealth>();
-            health.registry = registry;
-            health.restart = restart;
-
-            var qa = hazards.AddComponent<HazardQASpawner>();
-            qa.spawner = spawner;
-            qa.registry = registry;
-            qa.pause = pause;
-            qa.health = health;
-            string dir = HazardPrefabBuilder.DefinitionDir;
-            qa.cube = AssetDatabase.LoadAssetAtPath<HazardDefinition>($"{dir}/CubeHazard.asset");
-            qa.halfMoon = AssetDatabase.LoadAssetAtPath<HazardDefinition>($"{dir}/HalfMoonHazard.asset");
-            qa.cone = AssetDatabase.LoadAssetAtPath<HazardDefinition>($"{dir}/ConeHazard.asset");
-            return (motor, restart, spawner, health);
+            return (motor, restart);
         }
     }
 }

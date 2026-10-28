@@ -26,6 +26,7 @@ namespace DeathDebt.Experimental.Tests
         public IEnumerator Golden_LabLedge_ScriptedSequence()
         {
             yield return LoadLab();
+            ForceBaseline();
             yield return SettleAt(LedgeStation);
             var rows = new List<string>();
             yield return RecordSequence(rows);
@@ -36,6 +37,7 @@ namespace DeathDebt.Experimental.Tests
         public IEnumerator Baseline_Fundamentals_InstantSpeedAndJumpShape()
         {
             yield return LoadLab();
+            ForceBaseline();
             yield return SettleAt(LaneStation);
             float target = motor.EffectiveMoveSpeed;
 
@@ -83,6 +85,7 @@ namespace DeathDebt.Experimental.Tests
         public IEnumerator Baseline_NoCoyoteTime_LatePressAfterLedgeIsIgnored()
         {
             yield return LoadLab();
+            ForceBaseline();
             var r = new bool[1];
             var results = new System.Text.StringBuilder();
             for (int k = 1; k <= 8; k++)
@@ -98,6 +101,7 @@ namespace DeathDebt.Experimental.Tests
         public IEnumerator Baseline_NoJumpBuffer_EarlyPressBeforeLandingIsIgnored()
         {
             yield return LoadLab();
+            ForceBaseline();
             var air = new int[1];
             yield return MeasureAirborneFrames(air);
             var r = new bool[1];

@@ -39,7 +39,8 @@ namespace DeathDebt.Experimental.Tests
         public IEnumerator Equivalence_Lab_BaselineProfile_MatchesGolden()
         {
             yield return LoadLab();
-            Assert.AreSame(lab.baselineProfile, motor.feel, "The lab starts on the Baseline profile");
+            Assert.AreSame(lab.experimentalProfile, motor.feel, "The lab starts on the Experimental profile");
+            ForceBaseline();
             Assert.IsFalse(motor.feel.jumpForgiveness, "Baseline profile = production jump rule");
             yield return SettleAt(LedgeStation);
             var rows = new List<string>();

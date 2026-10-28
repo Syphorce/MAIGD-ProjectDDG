@@ -239,7 +239,8 @@ namespace DeathDebt.Experimental.Tests.QA
         {
             yield return LoadLab();
             Assert.IsFalse(lab.baselineProfile.jumpForgiveness, "baseline asset has forgiveness off");
-            Assert.AreSame(lab.baselineProfile, motor.feel, "lab starts with the baseline profile");
+            motor.feel = lab.baselineProfile; // HCD decision: the lab now starts on Experimental; this test sets its Baseline precondition explicitly
+            Assert.AreSame(lab.baselineProfile, motor.feel, "baseline profile assigned");
 
             var ground = new Run();
             yield return CalibrateLane(ground);
@@ -495,13 +496,39 @@ namespace DeathDebt.Experimental.Tests.QA
             }
         }
 
+        // R-MOV-13 (HCD decision: open-course lab, no arena or hazards, starts on Experimental at A_Lane)
+        [UnityTest]
+        public IEnumerator QA_MOV_13_OpenCourseLab_NoArenaNoHazards_StartsOnLaneExperimental_LaneIsOpen()
+        {
+            yield return LoadLab();
+            foreach (var go in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                Assert.IsFalse(go.name.StartsWith("Arena"), "no arena object in the lab: " + go.name);
+            Assert.IsNull(Object.FindFirstObjectByType<HazardSpawner>(FindObjectsInactive.Include), "no HazardSpawner in the lab");
+
+            Assert.AreSame(lab.experimentalProfile, motor.feel, "starts on the experimental profile");
+            Assert.IsTrue(lab.ExperimentalActive);
+            var lane = lab.stations[0];
+            Assert.AreEqual("A_Lane", lane.name);
+            var p0 = motor.transform.position;
+            Assert.Less(new Vector2(p0.x - lane.position.x, p0.z - lane.position.z).magnitude, 1f, "starts at the lane station");
+            Assert.IsTrue(motor.IsGrounded, "grounded at start");
+
+            Press(kb.wKey);
+            for (int i = 0; i < 60; i++) yield return null;
+            Release(kb.wKey);
+            yield return null;
+            Assert.Greater(motor.transform.position.z - p0.z, 5f, "W for 60 frames moves > 5 m down +Z, unblocked");
+        }
+
         // R-MOV-12
         [UnityTest]
         public IEnumerator QA_MOV_12_ToggleProfile_TakesEffectOnNextJump_NoRestart()
         {
             yield return LoadLab();
             Assert.IsTrue(lab.experimentalProfile.jumpForgiveness, "experimental profile has forgiveness on");
+            if (lab.ExperimentalActive) lab.ToggleProfile(); // lab now starts on Experimental (HCD decision): start from Baseline explicitly
             Assert.IsFalse(lab.ExperimentalActive);
+            Assert.AreSame(lab.baselineProfile, motor.feel);
 
             var off = new Run();
             yield return Drop(off, new[] { AfterLeaving(3) });
