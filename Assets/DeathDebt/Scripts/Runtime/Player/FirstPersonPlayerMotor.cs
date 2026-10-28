@@ -31,7 +31,13 @@ namespace DeathDebt
         [NonSerialized] public float permanentSpeedMultiplier = 1f;
 
         /// <summary>Current horizontal move speed, m/s.</summary>
-        public float EffectiveMoveSpeed => tuning.moveSpeed * speedMultiplier * permanentSpeedMultiplier;
+        public float EffectiveMoveSpeed => BaseMoveSpeed * speedMultiplier * permanentSpeedMultiplier;
+
+        bool OverridesMovement => feel != null && feel.overrideMovement;
+        float BaseMoveSpeed => OverridesMovement ? feel.moveSpeed : tuning.moveSpeed;
+        float Gravity => OverridesMovement ? feel.gravity : tuning.gravity;
+        /// <summary>Launch speed for the active jump height and gravity (production: from ExperimentTuning).</summary>
+        float JumpVelocity => OverridesMovement ? Mathf.Sqrt(2f * Mathf.Abs(feel.gravity) * feel.jumpHeight) : tuning.JumpVelocity;
 
         CharacterController controller;
         float verticalVelocity;
@@ -79,10 +85,10 @@ namespace DeathDebt
             if (feel != null && feel.jumpForgiveness) ForgivingJump(dt);
             else if (InputEnabled && controller.isGrounded && input.Jump.WasPressedThisFrame())
             {
-                verticalVelocity = tuning.JumpVelocity;
+                verticalVelocity = JumpVelocity;
                 Jumped?.Invoke(JumpKind.Grounded);
             }
-            verticalVelocity += tuning.gravity * dt;
+            verticalVelocity += Gravity * dt;
 
             var flags = controller.Move((horizontal + Vector3.up * verticalVelocity) * dt);
             if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f) verticalVelocity = 0f;
@@ -107,7 +113,7 @@ namespace DeathDebt
             if ((grounded || coyote) && jumpPressAge <= feel.jumpBufferTime + WindowEpsilon)
             {
                 var kind = coyote ? JumpKind.Coyote : jumpPressAge > 0f ? JumpKind.Buffered : JumpKind.Grounded;
-                verticalVelocity = tuning.JumpVelocity;
+                verticalVelocity = JumpVelocity;
                 jumpPressAge = float.PositiveInfinity;
                 coyoteAvailable = false;
                 Jumped?.Invoke(kind);

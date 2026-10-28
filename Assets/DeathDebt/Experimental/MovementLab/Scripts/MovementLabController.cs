@@ -78,6 +78,17 @@ namespace DeathDebt.Experimental
                 : HazardSpawner.EyeLevelMode.LiveEyeAtActivation;
         }
 
+        /// <summary>Live movement values next to the production values, so tuning in the Inspector is visible in the game view.</summary>
+        string TuningLine()
+        {
+            var t = motor.tuning;
+            var f = motor.feel;
+            bool over = f != null && f.overrideMovement;
+            float speed = over ? f.moveSpeed : t.moveSpeed, height = over ? f.jumpHeight : t.jumpHeight, g = over ? f.gravity : t.gravity;
+            string forgive = f != null && f.jumpForgiveness ? $"coyote {f.coyoteTime:0.00}s  buffer {f.jumpBufferTime:0.00}s" : "no jump forgiveness";
+            return $"speed {speed:0.0} (prod {t.moveSpeed:0.0})  jump {height:0.00} m (prod {t.jumpHeight:0.00})  gravity {g:0} (prod {t.gravity:0})  {forgive}";
+        }
+
         void OnHit(HazardDefinition def) => Hits++;
 
         void OnDefeated(HazardDefinition def) => restart.Restart();
@@ -88,6 +99,7 @@ namespace DeathDebt.Experimental
             string hazard = spawner != null ? $"  hazard height [{spawner.eyeLevelMode}] (F11)  hits {Hits}" : "";
             GUI.Label(new Rect(12, 12, 1100, 22),
                 $"MOVEMENT LAB  profile [{(ExperimentalActive ? "EXPERIMENTAL" : "BASELINE")}] (F9)  station [{CurrentStation?.name}] (F10){hazard}  |  WASD move, Space jump, R restart at station");
+            GUI.Label(new Rect(12, 32, 1100, 22), TuningLine());
         }
     }
 }

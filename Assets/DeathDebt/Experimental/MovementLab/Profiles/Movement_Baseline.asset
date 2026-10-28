@@ -12,6 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4692a46a2d79bb047a1d99b2d6786fed, type: 3}
   m_Name: Movement_Baseline
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.MovementFeelProfile
+  overrideMovement: 0
+  moveSpeed: 6.5
+  jumpHeight: 0.65
+  gravity: -20
   jumpForgiveness: 0
   coyoteTime: 0.1
   jumpBufferTime: 0.12
