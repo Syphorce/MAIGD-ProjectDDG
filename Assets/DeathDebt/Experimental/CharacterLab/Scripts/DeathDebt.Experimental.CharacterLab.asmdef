@@ -1,0 +1,19 @@
+{
+    "name": "DeathDebt.Experimental.CharacterLab",
+    "rootNamespace": "DeathDebt.Experimental",
+    "references": [
+        "DeathDebt.Runtime",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_EDITOR || DEVELOPMENT_BUILD"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5a548d4e3d917b4fadad8d2cbc2c6d6, type: 3}
+  m_Name: CV15_Tied_Mismatched
+  m_EditorClassIdentifier: DeathDebt.Experimental.CharacterVariations::DeathDebt.Experimental.CharacterAppearancePreset
+  id: 15
+  displayName: Tied Mismatched
+  seed: 15
+  skin: 1
+  hair: 1
+  hairColor: 0
+  jacket: 4
+  sleeves: 0
+  missingSleeve: 0
+  highCollar: 0
+  chestPatch: 0
+  tornJacket: 0
+  tornShoulder: 0
+  jacketWear: 0
+  shirt: 1
+  waistbandVisible: 0
+  pants: 0
+  knees: 1
+  sidePocket: 0
+  pantsWear: 17
+  leftSock: 0
+  rightSock: 1
+  leftShoe: 3
+  rightShoe: 0

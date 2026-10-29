@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5a548d4e3d917b4fadad8d2cbc2c6d6, type: 3}
+  m_Name: CV20_Severely_Damaged
+  m_EditorClassIdentifier: DeathDebt.Experimental.CharacterVariations::DeathDebt.Experimental.CharacterAppearancePreset
+  id: 20
+  displayName: Severely Damaged
+  seed: 20
+  skin: 0
+  hair: 1
+  hairColor: 2
+  jacket: 3
+  sleeves: 1
+  missingSleeve: 0
+  highCollar: 0
+  chestPatch: 0
+  tornJacket: 1
+  tornShoulder: 1
+  jacketWear: 18
+  shirt: 1
+  waistbandVisible: 0
+  pants: 0
+  knees: 2
+  sidePocket: 0
+  pantsWear: 18
+  leftSock: 0
+  rightSock: 0
+  leftShoe: 0
+  rightShoe: 0

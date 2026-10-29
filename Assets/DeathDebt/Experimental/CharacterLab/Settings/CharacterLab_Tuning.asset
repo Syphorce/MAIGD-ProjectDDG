@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b7caf283d2ab6f41a2ebf5a05bf66fb, type: 3}
+  m_Name: CharacterLab_Tuning
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.ExperimentTuning
+  arenaRadius: 13
+  ceilingHeight: 12.6
+  wallSegments: 64
+  wallThickness: 0.5
+  floorRingRadii:
+  - 4
+  - 8
+  - 12
+  floorRingWidth: 0.15
+  ceilingFixtureRadius: 2.5
+  lightHeight: 3.3
+  centerLightIntensity: 8
+  ringLightIntensity: 10
+  ringLightRadius: 7.5
+  ringLightCount: 4
+  lightRange: 16
+  lightSpotAngle: 160
+  lightColor: {r: 1, g: 0.96, b: 0.9, a: 1}
+  ambientColor: {r: 0.78, g: 0.78, b: 0.8, a: 1}
+  wallMarkerCenterHeight: 1.65
+  wallMarkerSize: {x: 0.6, y: 0.6}
+  wallMarkerDepth: 0.05
+  pillarCount: 4
+  pillarRingRadius: 6
+  pillarAngleOffset: 45
+  pillarRadius: 0.35
+  pillarHeight: 0.9
+  playerHeight: 2
+  playerRadius: 0.35
+  eyeHeight: 1.65
+  moveSpeed: 6.5
+  gravity: -20
+  jumpHeight: 0.65
+  pitchMin: -75
+  pitchMax: 75

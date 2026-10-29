@@ -144,7 +144,7 @@ namespace DeathDebt.Experimental.Editor
         }
 
         /// <summary>Production player (same components and wiring as <see cref="PlayerRigBuilder"/>) without run, HUD, hazards or health.</summary>
-        static (FirstPersonPlayerMotor, RestartController) BuildRig(
+        public static (FirstPersonPlayerMotor, RestartController) BuildRig(
             ExperimentTuning tuning, ComfortDefaults comfortDefaults, InputActionAsset actions, Transform spawn)
         {
             var systems = new GameObject(PlayerRigBuilder.SystemsName);
