@@ -3,7 +3,8 @@
     "rootNamespace": "DeathDebt.Experimental",
     "references": [
         "DeathDebt.Runtime",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "DeathDebt.Experimental.CharacterVariations"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

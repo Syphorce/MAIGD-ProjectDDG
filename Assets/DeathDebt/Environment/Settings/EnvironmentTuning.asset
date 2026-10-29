@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46b8b00fa967dd04dac3c6fed22ac298, type: 3}
+  m_Name: EnvironmentTuning
+  m_EditorClassIdentifier: DeathDebt.Environment::DeathDebt.Environment.EnvironmentTuning
+  charcoal: {r: 0.08235294, g: 0.09803922, b: 0.101960786, a: 1}
+  concrete: {r: 0.44313726, g: 0.41568628, b: 0.35686275, a: 1}
+  amber: {r: 0.8509804, g: 0.6313726, b: 0.30588236, a: 1}
+  danger: {r: 0.9098039, g: 0.3137255, b: 0.3137255, a: 1}
+  confirm: {r: 0.41568628, g: 0.7490196, b: 0.63529414, a: 1}
+  ambientColor: {r: 0.3, g: 0.31, b: 0.34, a: 1}
+  keyLightColor: {r: 1, g: 0.93, b: 0.82, a: 1}
+  keyLightIntensity: 60
+  keySpotAngle: 95
+  heroLightIntensity: 70
+  heroShadows: 1
+  settlementLightIntensity: 140
+  ledEmission: 2.2
+  lampEmission: 1.6
+  windowEmission: 1.3
+  fixtureEmission: 2.5
+  fog: 1
+  fogColor: {r: 0.05, g: 0.055, b: 0.06, a: 1}
+  fogStart: 20
+  fogEnd: 80
+  postProcessing: 1
+  bloomIntensity: 0.45
+  bloomThreshold: 1
+  vignette: 0.28
+  ledgerLines:
+  - THE HOUSE
+  - ACCOUNT 0001  BALANCE DUE
+  - $1,250,000
+  galleryLabel: INVESTOR GALLERY
+  settlementLabel: SETTLEMENT COUNTER
+  intakeLabel: INTAKE
+  releaseLabel: RELEASE
+  slogans:
+  - YOU ARE BEING OBSERVED
+  - ALL LOSSES ARE BILLABLE
+  - THE HOUSE ALWAYS COLLECTS
+  - YOUR SURVIVAL IS AN ASSET
+  ambienceVolume: 0.25
+  paVolume: 0.35
+  paIntervalSeconds: {x: 35, y: 70}
+  startCueVolume: 0.4
+  outfitId: 4

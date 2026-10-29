@@ -13,7 +13,7 @@ namespace DeathDebt.Experimental.Editor
 {
     /// <summary>
     /// Generates the Character Variations library (review only; never in Build Settings, never touches production, Movement Lab or
-    /// Character Lab assets, which are only read): the body source data, the 20 concept-sheet presets (created only when missing,
+    /// Character Lab assets, which are only read): the body source data, the HCD-approved concept-sheet presets (created only when missing,
     /// so Inspector edits survive), the material template (created only when missing), a base prefab, one baked prefab variant
     /// per preset, the library index and CharacterVariationGallery.unity. Everything except presets and the template is
     /// regenerated on every run. Looks, colours and numbers are TEMP.
@@ -21,7 +21,7 @@ namespace DeathDebt.Experimental.Editor
     public static class CharacterVariationBuilder
     {
         public const string Dir = "Assets/DeathDebt/Experimental/CharacterVariations";
-        public const string ScenePath = Dir + "/CharacterVariationGallery.unity";
+        public const string ScenePath = "Assets/DeathDebt/Scenes/CharacterVariationGallery.unity";
         public const string PresetDir = Dir + "/Presets";
         public const string PrefabDir = Dir + "/Prefabs";
         public const string GeneratedDir = Dir + "/Generated";
@@ -34,36 +34,22 @@ namespace DeathDebt.Experimental.Editor
         const string LabDir = "Assets/DeathDebt/Experimental/CharacterLab";
         const string ModelPath = LabDir + "/ThirdParty/Quaternius/AnimatedHuman/AnimatedHuman.fbx";
         const string SourcePalette = LabDir + "/ThirdParty/Quaternius/AnimatedHuman/Textures/ClothedLightSkin.png";
-        const string ControllerPath = LabDir + "/Animation/CharacterLab_Preview.controller";
 
         /// <summary>Character height (m); matches the Character Lab's HCD-approved 2.0 m lab scale.</summary>
         public const float TargetHeight = 2.0f;
         public const float ColumnSpacing = 1.6f, RowHeight = 2.6f;
 
-        // ---------- The 20 concept-sheet designs (initial values for new presets) ----------
+        // ---------- The seven HCD-approved concept-sheet designs (initial values for new presets; the other 13 were deleted 2026-10-29 by HCD decision, recoverable from git history at 1468214) ----------
 
         static readonly (int id, string name, Action<CharacterAppearancePreset> set)[] Specs =
         {
-            (1, "Standard Inmate", p => { p.skin = SkinTone.Deep; p.hair = HairStyle.Swept; p.jacket = JacketMode.Zipped; p.shirt = ShirtStyle.None; }),
-            (2, "Casual Inmate", p => { p.skin = SkinTone.Light; p.hair = HairStyle.Swept; p.hairColor = HairColor.Ash; p.jacket = JacketMode.Open; p.sleeves = SleeveStyle.Rolled; p.leftShoe = p.rightShoe = ShoeStyle.WhiteSneaker; }),
-            (3, "Half Zipped", p => { p.skin = SkinTone.Deep; p.hair = HairStyle.Short; p.jacket = JacketMode.HalfZipped; p.shirt = ShirtStyle.Grey; p.leftShoe = p.rightShoe = ShoeStyle.DarkShoe; }),
             (4, "Cuffed Barefoot", p => { p.skin = SkinTone.Tan; p.hair = HairStyle.Swept; p.jacket = JacketMode.Open; p.sleeves = SleeveStyle.Rolled; p.pants = PantsStyle.Cuffed; }),
             (5, "Tied Jacket", p => { p.skin = SkinTone.Light; p.hair = HairStyle.Swept; p.jacket = JacketMode.TiedAtWaist; p.leftShoe = p.rightShoe = ShoeStyle.DarkShoe; }),
-            (6, "Weathered", p => { p.skin = SkinTone.Light; p.hair = HairStyle.Swept; p.hairColor = HairColor.Ash; p.jacket = JacketMode.Open; p.jacketWear = p.pantsWear = Wear.Dirty | Wear.Scuffed; p.leftShoe = p.rightShoe = ShoeStyle.DarkShoe; }),
             (7, "White Socks", p => { p.skin = SkinTone.Brown; p.hair = HairStyle.Short; p.jacket = JacketMode.Open; p.sleeves = SleeveStyle.Rolled; p.leftSock = p.rightSock = SockStyle.White; }),
-            (8, "Torn", p => { p.skin = SkinTone.Tan; p.hair = HairStyle.Swept; p.hairColor = HairColor.DarkBrown; p.jacket = JacketMode.Open; p.sleeves = SleeveStyle.Rolled; p.tornJacket = true; p.knees = KneeTreatment.Torn; p.jacketWear = p.pantsWear = Wear.Scuffed; }),
             (9, "Bloodstained", p => { p.skin = SkinTone.Light; p.hair = HairStyle.Long; p.jacket = JacketMode.Open; p.sleeves = SleeveStyle.Rolled; p.jacketWear = Wear.Bloodstained | Wear.Dirty; p.pantsWear = Wear.Bloodstained; p.leftShoe = p.rightShoe = ShoeStyle.DarkShoe; }),
-            (10, "Waistband", p => { p.skin = SkinTone.Brown; p.hair = HairStyle.Curly; p.jacket = JacketMode.Open; p.shirt = ShirtStyle.None; p.waistbandVisible = true; p.pants = PantsStyle.Cuffed; p.leftShoe = ShoeStyle.WhiteSneaker; p.rightShoe = ShoeStyle.DarkSneaker; }),
-            (11, "Bun", p => { p.skin = SkinTone.Brown; p.hair = HairStyle.Bun; p.jacket = JacketMode.Open; p.sleeves = SleeveStyle.Rolled; p.pants = PantsStyle.Cuffed; p.leftSock = SockStyle.Striped; p.rightSock = SockStyle.White; }),
-            (12, "High Collar", p => { p.skin = SkinTone.Light; p.hair = HairStyle.Swept; p.jacket = JacketMode.Zipped; p.highCollar = true; p.shirt = ShirtStyle.None; p.knees = KneeTreatment.Patched; p.leftShoe = p.rightShoe = ShoeStyle.Boot; }),
-            (13, "Missing Sleeve", p => { p.skin = SkinTone.Deep; p.hair = HairStyle.Short; p.jacket = JacketMode.Open; p.missingSleeve = MissingSleeve.Right; p.knees = KneeTreatment.Patched; p.rightShoe = ShoeStyle.DarkSneaker; p.jacketWear = Wear.Scuffed; }),
             (14, "Muddy", p => { p.skin = SkinTone.Light; p.hair = HairStyle.Swept; p.hairColor = HairColor.Ash; p.jacket = JacketMode.Open; p.sleeves = SleeveStyle.Rolled; p.pantsWear = Wear.Muddy; }),
-            (15, "Tied Mismatched", p => { p.skin = SkinTone.Tan; p.hair = HairStyle.Swept; p.jacket = JacketMode.TiedAtWaist; p.knees = KneeTreatment.Patched; p.pantsWear = Wear.Faded | Wear.Scuffed; p.rightSock = SockStyle.White; p.leftShoe = ShoeStyle.DarkShoe; }),
-            (16, "Patched", p => { p.skin = SkinTone.Brown; p.hair = HairStyle.Short; p.jacket = JacketMode.Open; p.chestPatch = true; p.knees = KneeTreatment.Patched; p.leftShoe = p.rightShoe = ShoeStyle.DarkShoe; }),
-            (17, "Distressed", p => { p.skin = SkinTone.Light; p.hair = HairStyle.Long; p.jacket = JacketMode.Open; p.jacketWear = Wear.Dirty | Wear.Scuffed; p.pantsWear = Wear.Dirty | Wear.Scuffed | Wear.Muddy; }),
             (18, "Short Sleeves", p => { p.skin = SkinTone.Light; p.hair = HairStyle.Swept; p.jacket = JacketMode.Open; p.sleeves = SleeveStyle.Short; p.pants = PantsStyle.Cuffed; p.leftSock = p.rightSock = SockStyle.White; p.leftShoe = p.rightShoe = ShoeStyle.DarkSneaker; }),
             (19, "Locs Pocket", p => { p.skin = SkinTone.Deep; p.hair = HairStyle.Locs; p.jacket = JacketMode.Open; p.sleeves = SleeveStyle.Rolled; p.shirt = ShirtStyle.Dark; p.pants = PantsStyle.Cuffed; p.sidePocket = true; p.rightShoe = ShoeStyle.DarkSneaker; }),
-            (20, "Severely Damaged", p => { p.skin = SkinTone.Light; p.hair = HairStyle.Swept; p.hairColor = HairColor.Ash; p.jacket = JacketMode.Open; p.sleeves = SleeveStyle.Rolled; p.tornJacket = p.tornShoulder = true; p.knees = KneeTreatment.Torn; p.jacketWear = p.pantsWear = Wear.Dirty | Wear.Scuffed; }),
         };
 
         public static int SpecCount => Specs.Length;
@@ -78,8 +64,8 @@ namespace DeathDebt.Experimental.Editor
             var template = EnsureTemplate();
             var basePrefab = BuildBasePrefab(source, template);
             var prefabs = presets.Select(p => BakeVariant(basePrefab, p)).ToArray();
-            BuildLibrary(presets, prefabs);
-            BuildGallery(prefabs);
+            var lib = BuildLibrary(presets, prefabs);
+            BuildGallery(lib.ApprovedPrefabs());
             AssetDatabase.SaveAssets();
             Debug.Log($"[CharacterVariationBuilder] Rebuilt {prefabs.Length} variations and {ScenePath}.");
         }
@@ -299,8 +285,7 @@ namespace DeathDebt.Experimental.Editor
             if (h > 0.01f) model.transform.localScale = Vector3.one * (TargetHeight / h);
             var animator = model.GetComponent<Animator>();
             if (animator == null) animator = model.AddComponent<Animator>();
-            animator.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath);
-            animator.applyRootMotion = false;
+            CharacterAnimationBuilder.Configure(root, CharacterAnimationBuilder.EnsureController());
 
             var app = root.AddComponent<CharacterAppearance>();
             app.source = source;
@@ -336,7 +321,7 @@ namespace DeathDebt.Experimental.Editor
             return prefab;
         }
 
-        static void BuildLibrary(CharacterAppearancePreset[] presets, GameObject[] prefabs)
+        static CharacterVariationLibrary BuildLibrary(CharacterAppearancePreset[] presets, GameObject[] prefabs)
         {
             var lib = AssetDatabase.LoadAssetAtPath<CharacterVariationLibrary>(LibraryPath);
             if (lib == null)
@@ -347,13 +332,29 @@ namespace DeathDebt.Experimental.Editor
             lib.presets = presets;
             lib.prefabs = prefabs;
             EditorUtility.SetDirty(lib);
+            return lib;
+        }
+
+        /// <summary>Regenerates only the gallery scene from the library's approved shortlist; meshes and prefabs are untouched.</summary>
+        [MenuItem("Death Debt/Character Variations/Rebuild Gallery (Approved Shortlist)")]
+        public static void RebuildGalleryOnly()
+        {
+            var lib = AssetDatabase.LoadAssetAtPath<CharacterVariationLibrary>(LibraryPath);
+            BuildGallery(lib.ApprovedPrefabs());
+            Debug.Log($"[CharacterVariationBuilder] Gallery rebuilt with {lib.approvedIds.Length} approved variations.");
         }
 
         // ---------- Gallery scene ----------
 
-        /// <summary>Gallery slot of the n-th character (0-based): rows of five, each row on its own shelf, facing −Z (row 4+ continues below).</summary>
-        public static Vector3 GalleryPosition(int i) =>
-            new Vector3((i % 5 - 2) * ColumnSpacing, (3 - i / 5) * RowHeight, 0f);
+        /// <summary>Characters per gallery row: one row for a shortlist of up to eight, otherwise rows of five.</summary>
+        public static int PerRow(int count) => count <= 8 ? Mathf.Max(1, count) : 5;
+
+        /// <summary>Gallery slot of the i-th of <paramref name="count"/> characters: centred rows, each on its own shelf, facing −Z.</summary>
+        public static Vector3 GalleryPosition(int i, int count)
+        {
+            int perRow = PerRow(count), rows = (count + perRow - 1) / perRow;
+            return new Vector3((i % perRow - (perRow - 1) * 0.5f) * ColumnSpacing, (rows - 1 - i / perRow) * RowHeight, 0f);
+        }
 
         static void BuildGallery(GameObject[] prefabs)
         {
@@ -379,7 +380,7 @@ namespace DeathDebt.Experimental.Editor
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var gallery = new GameObject("Gallery").transform;
             var characters = new List<CharacterAppearance>();
-            int rows = (prefabs.Length + 4) / 5;
+            int n = prefabs.Length, perRow = PerRow(n), rows = (n + perRow - 1) / perRow;
             for (int row = 0; row < rows; row++)
             {
                 var rowT = new GameObject($"Row_{row + 1}").transform;
@@ -387,25 +388,26 @@ namespace DeathDebt.Experimental.Editor
                 var shelf = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 shelf.name = $"Shelf_{row + 1}";
                 shelf.transform.SetParent(env, false);
-                shelf.transform.position = new Vector3(0f, (3 - row) * RowHeight - 0.05f, 0.4f);
-                shelf.transform.localScale = new Vector3(ColumnSpacing * 5f + 0.4f, 0.1f, 2.0f);
+                shelf.transform.position = new Vector3(0f, (rows - 1 - row) * RowHeight - 0.05f, 0.4f);
+                shelf.transform.localScale = new Vector3(ColumnSpacing * perRow + 0.4f, 0.1f, 2.0f);
                 var shelfRenderer = shelf.GetComponent<MeshRenderer>();
                 shelfRenderer.sharedMaterial = shelfMat;
                 shelfRenderer.shadowCastingMode = ShadowCastingMode.Off; // would shade the row below
-                for (int col = 0; col < 5; col++)
+                for (int col = 0; col < perRow; col++)
                 {
-                    int i = row * 5 + col;
-                    if (i >= prefabs.Length) break;
+                    int i = row * perRow + col;
+                    if (i >= n) break;
                     var go = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[i]);
                     go.transform.SetParent(rowT, false);
-                    go.transform.SetPositionAndRotation(GalleryPosition(i), Quaternion.Euler(0f, 180f, 0f));
-                    characters.Add(go.GetComponent<CharacterAppearance>());
+                    go.transform.SetPositionAndRotation(GalleryPosition(i, n), Quaternion.Euler(0f, 180f, 0f));
+                    var app = go.GetComponent<CharacterAppearance>();
+                    characters.Add(app);
 
-                    var label = new GameObject($"Label_{i + 1:00}");
+                    var label = new GameObject($"Label_CV{app.preset.id:00}");
                     label.transform.SetParent(go.transform.parent, false);
-                    label.transform.position = GalleryPosition(i) + new Vector3(0f, -0.16f, -0.62f);
+                    label.transform.position = GalleryPosition(i, n) + new Vector3(0f, -0.16f, -0.62f);
                     var tm = label.AddComponent<TextMesh>();
-                    tm.text = (i + 1).ToString("00");
+                    tm.text = $"CV{app.preset.id:00}";
                     tm.font = font;
                     tm.fontSize = 64;
                     tm.characterSize = 0.035f;
@@ -415,13 +417,14 @@ namespace DeathDebt.Experimental.Editor
                 }
             }
 
-            var centre = new Vector3(0f, RowHeight * 1.5f + 1f, 0f);
+            var centre = new Vector3(0f, (rows - 1) * RowHeight * 0.5f + 1f, 0f);
+            float width = perRow * ColumnSpacing;
             var front = NewCamera("Camera_FrontOverview", centre + Vector3.back * 30f, Quaternion.identity, 0);
             front.orthographic = true;
-            front.orthographicSize = RowHeight * 2f + 0.3f;
+            front.orthographicSize = Mathf.Max(rows * RowHeight * 0.5f, width * 0.5f / 1.7f) + 0.3f; // fits a 16:9 view
             var tq = NewCamera("Camera_ThreeQuarterOverview", Vector3.zero, Quaternion.identity, -1);
             var dir = Quaternion.Euler(8f, -35f, 0f) * Vector3.back;
-            tq.transform.position = centre + dir * 22f;
+            tq.transform.position = centre + dir * Mathf.Max(10f, rows * 5.5f, width * 1.3f);
             tq.transform.LookAt(centre);
             tq.fieldOfView = 34f;
             tq.enabled = false;

@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1708184413584591320}
   - component: {fileID: 5245949146942537264}
+  - component: {fileID: 5450245073716132226}
   m_Layer: 0
   m_Name: CV_Base
   m_TagString: Untagged
@@ -53,6 +54,28 @@ MonoBehaviour:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
   hasSourceBounds: 0
+--- !u!114 &5450245073716132226
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8203577513108254917}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3cb62143574c354790ab83fcf7727e2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Experimental.CharacterVariations::DeathDebt.Experimental.CharacterLocomotionAnimator
+  source: {fileID: 0}
+  animator: {fileID: 7815393026587255070}
+  maxPlaybackRate: 2
+  fallDelay: 0.12
+  legTurnSpeed: 720
+  torsoCounterTwist: 0.6
+  landImpactRange: {x: 3, y: 12}
+  standSpeed: 0.2
+  teleportDistance: 2
+  stepTurnRate: 30
 --- !u!1001 &4404325981763722383
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -120,7 +143,7 @@ PrefabInstance:
     - target: {fileID: 5866666021909216657, guid: 5ddbbd25cdb17d048be46c574da50dd5, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: 0477c40b7bcfb1842acc38200bca588d, type: 2}
+      objectReference: {fileID: 9100000, guid: a3efce504f7fdde40b8c21792fed9a59, type: 2}
     - target: {fileID: 5866666021909216657, guid: 5ddbbd25cdb17d048be46c574da50dd5, type: 3}
       propertyPath: m_ApplyRootMotion
       value: 0
@@ -138,5 +161,10 @@ Transform:
 --- !u!137 &7667854722669273195 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: 6302504123489860836, guid: 5ddbbd25cdb17d048be46c574da50dd5, type: 3}
+  m_PrefabInstance: {fileID: 4404325981763722383}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &7815393026587255070 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 5ddbbd25cdb17d048be46c574da50dd5, type: 3}
   m_PrefabInstance: {fileID: 4404325981763722383}
   m_PrefabAsset: {fileID: 0}

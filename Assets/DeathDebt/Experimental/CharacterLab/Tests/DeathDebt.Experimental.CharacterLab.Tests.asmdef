@@ -1,0 +1,29 @@
+{
+    "name": "DeathDebt.Experimental.CharacterLab.Tests",
+    "rootNamespace": "DeathDebt.Experimental.Tests",
+    "references": [
+        "DeathDebt.Core",
+        "DeathDebt.Runtime",
+        "DeathDebt.Experimental.MovementLab",
+        "DeathDebt.Experimental.MovementLab.Tests",
+        "DeathDebt.Experimental.CharacterLab",
+        "DeathDebt.Experimental.CharacterVariations",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -15,7 +15,7 @@ namespace DeathDebt.Experimental.Tests.QA
     /// </summary>
     public class QA_MOV_TuningTests : InputTestFixture
     {
-        const string LabPath = "Assets/DeathDebt/Experimental/MovementLab/MovementLab.unity";
+        const string LabPath = "Assets/DeathDebt/Scenes/MovementLab.unity";
         const float Dt = 1f / 60f;
 
         Keyboard kb;

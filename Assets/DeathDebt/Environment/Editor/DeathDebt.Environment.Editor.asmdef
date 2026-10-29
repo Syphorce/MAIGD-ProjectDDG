@@ -1,0 +1,24 @@
+{
+    "name": "DeathDebt.Environment.Editor",
+    "rootNamespace": "DeathDebt.Environment.Editor",
+    "references": [
+        "DeathDebt.Runtime",
+        "DeathDebt.Environment",
+        "DeathDebt.Environment.Staging",
+        "DeathDebt.Experimental.CharacterLab",
+        "DeathDebt.Experimental.CharacterVariations",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

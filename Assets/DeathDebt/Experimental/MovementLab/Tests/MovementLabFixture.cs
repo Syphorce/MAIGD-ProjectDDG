@@ -40,7 +40,7 @@ namespace DeathDebt.Experimental.Tests
     /// </summary>
     public abstract class MovementLabFixture : InputTestFixture
     {
-        public const string LabScenePath = "Assets/DeathDebt/Experimental/MovementLab/MovementLab.unity";
+        public const string LabScenePath = "Assets/DeathDebt/Scenes/MovementLab.unity";
         public const string ArenaSceneName = "Exp1B_Arena";
         public const float Dt = 1f / 60f;
         public const int LaneStation = 0, LedgeStation = 1;

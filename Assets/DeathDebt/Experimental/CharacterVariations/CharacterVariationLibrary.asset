@@ -13,44 +13,19 @@ MonoBehaviour:
   m_Name: CharacterVariationLibrary
   m_EditorClassIdentifier: DeathDebt.Experimental.CharacterVariations::DeathDebt.Experimental.CharacterVariationLibrary
   presets:
-  - {fileID: 11400000, guid: e04ac7679a21a6042866fd01541caed7, type: 2}
-  - {fileID: 11400000, guid: defc14bda6c26f24fb8b5b97d0797403, type: 2}
-  - {fileID: 11400000, guid: d4e3ca706e76fde4c9796696645ef866, type: 2}
   - {fileID: 11400000, guid: faa8eb1f4861829438fac13d0bb55277, type: 2}
   - {fileID: 11400000, guid: 7b41df2c7e5f5b149912af428f74d086, type: 2}
-  - {fileID: 11400000, guid: a68c4cfcdc847654eb2bbe42290a3adc, type: 2}
   - {fileID: 11400000, guid: eb71d9b0191cebe499445c2c1a21cb6d, type: 2}
-  - {fileID: 11400000, guid: 5769cc6e0a507924c93af30a638b17f6, type: 2}
   - {fileID: 11400000, guid: b482ba6e46867dc46bfbcba5a4ba61ac, type: 2}
-  - {fileID: 11400000, guid: 9bef9c46f36b30e45b77382acc6bfbd8, type: 2}
-  - {fileID: 11400000, guid: cb5db965b32e064449ad02a0ee519b8b, type: 2}
-  - {fileID: 11400000, guid: 5eb334622db583a45948c55d221eae91, type: 2}
-  - {fileID: 11400000, guid: 75d9d736b4cc0bd42beb7e2e40e70abb, type: 2}
   - {fileID: 11400000, guid: c4fb2b5b4e8aa9d4ead4dc470a4e6062, type: 2}
-  - {fileID: 11400000, guid: c8db721dcfa89e747a45fe91a032a005, type: 2}
-  - {fileID: 11400000, guid: d517d676232decc41aedfb6342085c59, type: 2}
-  - {fileID: 11400000, guid: a8c2c5fa6666ee148889cf482565547d, type: 2}
   - {fileID: 11400000, guid: bba716789374f544bb5161047c2dc06b, type: 2}
   - {fileID: 11400000, guid: 1a6d9f0b3672d6944a29a81d1e6ae8c4, type: 2}
-  - {fileID: 11400000, guid: 38055d4cdc75744418835e5dc614e261, type: 2}
   prefabs:
-  - {fileID: 4161207750274556985, guid: bfad05d1c678c2146b7d52afd8b991c2, type: 3}
-  - {fileID: 8288147334558571568, guid: 97965437fae078e438898f193411221a, type: 3}
-  - {fileID: 6121629762871439944, guid: 42a35941d1d46c4419d1284161a87c02, type: 3}
   - {fileID: 7775750209565697023, guid: 881d0fe2e4821274d8bb8f656ae50459, type: 3}
   - {fileID: 1633586852433418747, guid: d01b369d49745a44184c3bd5f917e282, type: 3}
-  - {fileID: 3286928830266518969, guid: 01f9e16693141434aaba72c0a93036d8, type: 3}
   - {fileID: 8676186080834849444, guid: d3b856cd9f4ace441959c7883a2f00e1, type: 3}
-  - {fileID: 1949580555147267986, guid: d4fd624855a3a884ea3afe50e7dba699, type: 3}
   - {fileID: 7222118958041602072, guid: 54a462f36267db24189f5889fb8352ed, type: 3}
-  - {fileID: 6576042349283606633, guid: aa1f8d0384e819c40b8cda2821065931, type: 3}
-  - {fileID: 5151064739685280663, guid: f8021f64361973247962918979bd79f1, type: 3}
-  - {fileID: 864589689786555319, guid: 8f0a950e723af5447b6a86bd7a8dd8d2, type: 3}
-  - {fileID: 4007041714187987063, guid: 98603f6d08249ba4d9b1bc9fd93c716f, type: 3}
   - {fileID: 5206248961034714360, guid: 4164a04c66c848d48b104cdab63949ed, type: 3}
-  - {fileID: 2226563744917864987, guid: 956d9fd8dee43284aa5759c4804cc0ab, type: 3}
-  - {fileID: 7404757975331653398, guid: e801c979079388d49aa5335e8e0c9b48, type: 3}
-  - {fileID: 1653811790763774746, guid: b6ef00a3f251f2a48a3c5f5466058399, type: 3}
   - {fileID: 1899515717913440409, guid: 61d468b7a8c03374fb63b9aacb497610, type: 3}
   - {fileID: 343694101880586470, guid: a9fa97c20170ff0428ac6b8afc03ba5e, type: 3}
-  - {fileID: 5011921935282323145, guid: 17b59b7560a4ecd4091ed03c46cd686a, type: 3}
+  approvedIds: 040000000500000007000000090000000e0000001200000013000000

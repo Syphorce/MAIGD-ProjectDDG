@@ -7,6 +7,12 @@ namespace DeathDebt.Experimental
     {
         public CharacterAppearancePreset[] presets;
         public GameObject[] prefabs;
+        [Tooltip("HCD-approved outfit shortlist, in display order. Variations not listed are archived: kept and rebuildable, but not shown. Add an id back to restore it.")]
+        public int[] approvedIds = { 4, 5, 7, 9, 14, 18, 19 };
+
+        /// <summary>Prefabs of the approved shortlist, in <see cref="approvedIds"/> order (unknown ids are skipped).</summary>
+        public GameObject[] ApprovedPrefabs() =>
+            System.Array.FindAll(System.Array.ConvertAll(approvedIds ?? new int[0], Prefab), p => p != null);
 
         public int IndexOf(int id) => System.Array.FindIndex(presets, p => p != null && p.id == id);
 

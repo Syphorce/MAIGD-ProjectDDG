@@ -20,7 +20,7 @@ namespace DeathDebt.Experimental.Editor
     public static class CharacterLabBuilder
     {
         public const string Dir = "Assets/DeathDebt/Experimental/CharacterLab";
-        public const string ScenePath = Dir + "/CharacterLab.unity";
+        public const string ScenePath = "Assets/DeathDebt/Scenes/CharacterLab.unity";
         const string CandidateDir = Dir + "/Candidates";
         const string MaterialDir = Dir + "/Materials";
         const string ControllerPath = Dir + "/Animation/CharacterLab_Preview.controller";

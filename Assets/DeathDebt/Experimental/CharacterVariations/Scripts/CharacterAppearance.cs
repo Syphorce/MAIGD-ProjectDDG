@@ -48,6 +48,32 @@ namespace DeathDebt.Experimental
 
         public OutfitAssembler.Result Apply() => Apply(preset);
 
+        /// <summary>Skin, hairstyle and hair colour the character is currently dressed with (the preset's until an Apply).</summary>
+        public (SkinTone skin, HairStyle hair, HairColor hairColor) Head =>
+            appliedHead ?? (preset != null ? (preset.skin, preset.hair, preset.hairColor) : default);
+
+        (SkinTone, HairStyle, HairColor)? appliedHead;
+
+        /// <summary>
+        /// Keeps this character's outfit and swaps only skin tone, hairstyle and hair colour (a temporary copy of <see cref="preset"/>;
+        /// the asset is never changed). Does nothing when the head already matches the preset, so baked prefabs stay as loaded.
+        /// </summary>
+        public void ApplyHead(SkinTone skin, HairStyle hair, HairColor hairColor)
+        {
+            if (preset == null) return;
+            if (skin == preset.skin && hair == preset.hair && hairColor == preset.hairColor && !headOverridden) return;
+            var p = Instantiate(preset);
+            p.skin = skin;
+            p.hair = hair;
+            p.hairColor = hairColor;
+            Apply(p);
+            if (Application.isPlaying) Destroy(p);
+            else DestroyImmediate(p);
+            headOverridden = true;
+        }
+
+        bool headOverridden;
+
         /// <summary>Rebuilds the body and every garment from <paramref name="p"/>. Slots the preset does not wear are deactivated.</summary>
         public OutfitAssembler.Result Apply(CharacterAppearancePreset p)
         {
@@ -57,6 +83,7 @@ namespace DeathDebt.Experimental
                 return null;
             }
             ReleaseGenerated();
+            appliedHead = (p.skin, p.hair, p.hairColor);
             var res = OutfitAssembler.Build(source, p);
             var mat = new Material(materialTemplate) { name = $"CV{p.id:00}_Outfit" };
             mat.SetTexture("_BaseMap", res.palette);
