@@ -18,6 +18,7 @@ Operational rules for agents working in this repository. These rules are self-co
 - Each Gate ends with Engineering evidence, an independent QA record, the Producer's forecast-vs-actual comparison, a TKT-001 status table (see below), and an explicit HCD GO / CONDITIONAL GO / NO-GO.
 - **A GO authorizes only the next named Gate.** Never start a later Gate's work, even partially, without the HCD's explicit authorization. Stop and report at each Gate's end.
 - Scope protection: no unrequested features, polish or "juice" beyond what the authorized Gate needs. Backlog it instead.
+- **Validation levels (QA-002, HCD 2026-10-28):** a routine Gate closeout runs L1 targeted Engineering tests plus the L2 ≤120 s functional smoke test (`DeathDebt.Editor.SmokeTestRunner.Run(...)`), **not** the full suites. Full regression (L3) runs at milestones, release candidates and on escalation triggers (shared architecture, serialization, input, core player physics, unexplained smoke regression). See [Docs/Governance/QA-002_Gate_Validation_Levels.md](Docs/Governance/QA-002_Gate_Validation_Levels.md).
 
 ## Roles and ownership
 - **One authoritative Unity integration owner** (the Engineering Lead) owns scenes, shared code and the Unity Editor session, and commits the accepted state. Other agents never edit scenes or shared runtime code without the integrator handing that task off.

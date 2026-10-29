@@ -52,6 +52,15 @@ namespace DeathDebt.Editor
             EditorApplication.QueuePlayerLoopUpdate();
         }
 
+        /// <summary>Runs only the tests in one NUnit category of an assembly (e.g. a smoke profile); same reporting as <see cref="Run"/>.</summary>
+        public static void RunCategory(TestMode mode, string assemblyName, string reportName, string category)
+        {
+            EditorPrefs.SetString(NamePrefKey, reportName);
+            var api = ScriptableObject.CreateInstance<TestRunnerApi>();
+            api.Execute(new ExecutionSettings(new Filter { testMode = mode, assemblyNames = new[] { assemblyName }, categoryNames = new[] { category } }));
+            EditorApplication.QueuePlayerLoopUpdate();
+        }
+
         [MenuItem("Death Debt/Tests/Run EditMode Tests")]
         static void RunEditMode() => Run(TestMode.EditMode, "DeathDebt.Tests.EditMode", "EditMode");
 
@@ -88,10 +97,10 @@ namespace DeathDebt.Editor
                     string status = r.TestStatus == TestStatus.Passed ? "PASS" : r.TestStatus.ToString().ToUpperInvariant();
                     sb.AppendLine($"{status} {r.FullName} ({r.Duration:F2}s)");
                     if (!string.IsNullOrEmpty(r.Message)) sb.AppendLine("    " + r.Message.Trim().Replace("\n", "\n    "));
-                    // Only measurements tests report on purpose (TestContext.WriteLine("METRIC ...")), not general log noise.
+                    // Only what tests report on purpose (TestContext.WriteLine("METRIC ..." / "SMOKE ...")), not general log noise.
                     if (!string.IsNullOrEmpty(r.Output))
                         foreach (var line in r.Output.Split('\n'))
-                            if (line.StartsWith("METRIC ")) sb.AppendLine("    > " + line.Trim());
+                            if (line.StartsWith("METRIC ") || line.StartsWith("SMOKE")) sb.AppendLine("    > " + line.Trim());
                     return;
                 }
                 foreach (var child in r.Children) Append(child, sb);
