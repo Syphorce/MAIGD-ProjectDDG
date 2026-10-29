@@ -24,7 +24,7 @@ MonoBehaviour:
     authoredReleaseGapSeconds: 0.25
   objective:
     type: 3
-    timeLimitSeconds: 180
+    timeLimitSeconds: 90
     requiredCount: 1
     requiredSeconds: 10
     areaMode: 0
@@ -32,21 +32,21 @@ MonoBehaviour:
     order: 1
     components:
     - type: 0
-      timeLimitSeconds: 55
+      timeLimitSeconds: 20
       requiredCount: 1
       requiredSeconds: 5
       areaMode: 0
       markerLabels: []
     - type: 1
-      timeLimitSeconds: 0
+      timeLimitSeconds: 30
       requiredCount: 5
-      requiredSeconds: 5
+      requiredSeconds: 3
       areaMode: 0
       markerLabels: []
     - type: 2
-      timeLimitSeconds: 0
+      timeLimitSeconds: 20
       requiredCount: 1
-      requiredSeconds: 40
+      requiredSeconds: 7
       areaMode: 0
       markerLabels: []
   markers:

@@ -24,7 +24,7 @@ MonoBehaviour:
     authoredReleaseGapSeconds: 0.25
   objective:
     type: 0
-    timeLimitSeconds: 120
+    timeLimitSeconds: 20
     requiredCount: 1
     requiredSeconds: 10
     areaMode: 0

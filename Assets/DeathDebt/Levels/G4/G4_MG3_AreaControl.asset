@@ -24,9 +24,9 @@ MonoBehaviour:
     authoredReleaseGapSeconds: 0.25
   objective:
     type: 2
-    timeLimitSeconds: 140
+    timeLimitSeconds: 45
     requiredCount: 1
-    requiredSeconds: 80
+    requiredSeconds: 20
     areaMode: 0
     markerLabels: []
     order: 0
