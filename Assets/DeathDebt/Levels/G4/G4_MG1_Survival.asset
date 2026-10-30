@@ -12,6 +12,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
   m_Name: G4_MG1_Survival
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: f87756451da64bdd96ea75171e73ecf4
+    enabled: 1
+    label: "ART03 Cube 45\xB0"
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 9.263099, y: 1.5, z: 9.263099}
+    mountEuler: {x: -90, y: 45, z: 0}
+  - cannonId: 84c21c0ebf904fdb8a8b05338a5fac90
+    enabled: 1
+    label: "ART03 Cube 225\xB0"
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: -9.263098, y: 1.5, z: -9.2631}
+    mountEuler: {x: -90, y: 225, z: 0}
+  - cannonId: c05c7342f2ea4fbab8e158211c7985e9
+    enabled: 1
+    label: "ART03 HalfMoon 135\xB0"
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 9.263099, y: 1.5, z: -9.263099}
+    mountEuler: {x: -90, y: 135, z: 0}
+  - cannonId: 9811f1f1234f47509f5eeea64f18af27
+    enabled: 1
+    label: "ART03 HalfMoon 315\xB0"
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: -9.263101, y: 1.5, z: 9.263098}
+    mountEuler: {x: -90, y: 315, z: 0}
   levelId: a353dc27bacb4751967010fa34b21cba
   displayName: The Sweep
   formatVersion: 2

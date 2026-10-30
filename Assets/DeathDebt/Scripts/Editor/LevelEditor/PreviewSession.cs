@@ -15,6 +15,31 @@ namespace DeathDebt.Editor
     {
         public const string ArenaScenePath = "Assets/DeathDebt/Scenes/Exp1B_Arena.unity";
         const string K = "DeathDebt.Preview.";
+        public const string Art03ScenePath = "Assets/DeathDebt/Scenes/ART03_Synty_Arena.unity";
+        const string StartScenePref = "DeathDebt.Preview.StartScenePath";
+
+        /// <summary>
+        /// Scene Preview Game starts in (ART-03). Per-machine EditorPrefs setting; default and fallback is
+        /// <see cref="ArenaScenePath"/> when unset or the chosen scene is missing. Never touches level data.
+        /// </summary>
+        public static string StartScenePath
+        {
+            get
+            {
+                string p = EditorPrefs.GetString(StartScenePref, ArenaScenePath);
+                return AssetDatabase.LoadAssetAtPath<SceneAsset>(p) != null ? p : ArenaScenePath;
+            }
+            set { EditorPrefs.SetString(StartScenePref, string.IsNullOrEmpty(value) ? ArenaScenePath : value); }
+        }
+
+        [MenuItem("Death Debt/Levels/Preview Game Scene/Exp1B_Arena (default)")]
+        static void UseArena() => StartScenePath = ArenaScenePath;
+        [MenuItem("Death Debt/Levels/Preview Game Scene/ART03_Synty_Arena")]
+        static void UseArt03() => StartScenePath = Art03ScenePath;
+        [MenuItem("Death Debt/Levels/Preview Game Scene/Exp1B_Arena (default)", true)]
+        static bool ArenaChecked() { Menu.SetChecked("Death Debt/Levels/Preview Game Scene/Exp1B_Arena (default)", StartScenePath == ArenaScenePath); return true; }
+        [MenuItem("Death Debt/Levels/Preview Game Scene/ART03_Synty_Arena", true)]
+        static bool Art03Checked() { Menu.SetChecked("Death Debt/Levels/Preview Game Scene/ART03_Synty_Arena", StartScenePath == Art03ScenePath); return true; }
 
         public static bool IsActive => SessionState.GetBool(LevelLaunch.ActiveKey, false);
         /// <summary>Where the last return got the draft from ("memory", "json" or "asset"), for tests and logs.</summary>
@@ -35,7 +60,7 @@ namespace DeathDebt.Editor
             else if (EditorApplication.isCompiling || EditorApplication.isUpdating) reason = "Wait for compiling/importing to finish.";
             else if (EditorUtility.scriptCompilationFailed) reason = "Fix the compile errors first.";
             else if (!LevelValidator.CanLaunch(s.draft)) reason = "Fix the validation errors first (see the list below).";
-            else if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ArenaScenePath) == null) reason = $"Missing {ArenaScenePath}.";
+            else if (AssetDatabase.LoadAssetAtPath<SceneAsset>(StartScenePath) == null) reason = $"Missing {StartScenePath}.";
             return reason == null;
         }
 
@@ -72,7 +97,7 @@ namespace DeathDebt.Editor
                 SessionState.SetBool(K + "Ortho", sv.orthographic);
             }
 
-            EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(ArenaScenePath);
+            EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(StartScenePath);
             SessionState.SetBool(LevelLaunch.ActiveKey, true);
             return true;
         }

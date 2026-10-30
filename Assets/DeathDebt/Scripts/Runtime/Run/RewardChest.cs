@@ -15,6 +15,13 @@ namespace DeathDebt
         public Transform player;
         [Tooltip("Greybox chest material (set by Death Debt ▸ G3 ▸ Wire Meta Loop Into Active Scene).")]
         public Material chestMaterial;
+        [Header("Optional visual model (ART-03). Visual only: the claim logic, collider and interaction are unchanged.")]
+        [Tooltip("Replaces the greybox cubes. Needs a child whose name contains 'Lid' (pivot at its hinge). Empty = greybox cubes.")]
+        public GameObject modelPrefab;
+        [Tooltip("Material applied to every renderer of the model instance.")]
+        public Material modelMaterial;
+        [Min(0.1f)] public float modelScale = 1.45f;
+        Transform modelRoot, modelLid;
         [Tooltip("Ignore Interact for this long after the chest first becomes usable, so a held key never claims (GDD §4.2.1).")]
         [Min(0f)] public float armSeconds = 0.35f;
 
@@ -38,6 +45,26 @@ namespace DeathDebt
             var col = gameObject.AddComponent<BoxCollider>(); // blocks the player like a prop; hazards ignore it
             col.center = new Vector3(0f, 0.5f, 0f);
             col.size = new Vector3(1.4f, 1f, 1f);
+            if (modelPrefab != null)
+            {
+                foreach (var r in new[] { body, lid }) r.GetComponent<Renderer>().enabled = false;
+                var inst = Instantiate(modelPrefab, transform);
+                inst.name = "ChestModel";
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localScale = Vector3.one * modelScale;
+                foreach (var c in inst.GetComponentsInChildren<Collider>(true)) Destroy(c);
+                foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (modelMaterial == null) break;
+                    var m = new Material[r.sharedMaterials.Length];
+                    for (int i = 0; i < m.Length; i++) m[i] = modelMaterial;
+                    r.sharedMaterials = m;
+                }
+                modelRoot = inst.transform;
+                foreach (var t in inst.GetComponentsInChildren<Transform>(true))
+                    if (t != inst.transform && t.name.Contains("Lid")) { modelLid = t; break; }
+            }
             SetVisible(false);
         }
 
@@ -57,6 +84,7 @@ namespace DeathDebt
         {
             if (body.gameObject.activeSelf != on) body.gameObject.SetActive(on);
             if (lid.gameObject.activeSelf != on) lid.gameObject.SetActive(on);
+            if (modelRoot != null && modelRoot.gameObject.activeSelf != on) modelRoot.gameObject.SetActive(on);
             var col = GetComponent<BoxCollider>();
             if (col != null) col.enabled = on;
         }
@@ -76,6 +104,7 @@ namespace DeathDebt
             // Open state: the lid stands up behind the box (instant swap, no animation).
             lid.localPosition = IsOpen ? new Vector3(0f, 1.25f, -0.55f) : new Vector3(0f, 0.92f, 0f);
             lid.localRotation = IsOpen ? Quaternion.Euler(-70f, 0f, 0f) : Quaternion.identity;
+            if (modelLid != null) modelLid.localRotation = IsOpen ? Quaternion.Euler(-70f, 0f, 0f) : Quaternion.identity;
 
             Vector3 d = player.position - transform.position;
             d.y = 0f;

@@ -49,7 +49,22 @@ namespace DeathDebt.Editor
         public static string DefaultBuildId(bool development) =>
             $"DeathDebt-G5-RC-{Git("rev-parse --short=8 HEAD")}{(development ? "-dev" : "")}";
 
-        public static BuildReport Build(string outDir, string buildId, bool development)
+        /// <summary>ART-03 review candidate scenes (first = entry scene), passed as a scenes override so Build Settings are never changed.</summary>
+        public static readonly string[] Art03Scenes =
+        {
+            "Assets/DeathDebt/Scenes/ART03_Synty_Arena.unity",
+            "Assets/DeathDebt/Scenes/Exp1B_Arena.unity",
+        };
+
+        [MenuItem("Death Debt/Build/ART-03 Candidate Windows Build (uncommitted source)...")]
+        static void BuildArt03Menu()
+        {
+            string dir = EditorUtility.SaveFolderPanel("ART-03 build output folder (outside the repo)", "", "");
+            if (string.IsNullOrEmpty(dir)) return;
+            Build(dir, "DeathDebt-ART03-" + Git("rev-parse --short=8 HEAD"), false, Art03Scenes, true);
+        }
+
+        public static BuildReport Build(string outDir, string buildId, bool development, string[] scenesOverride = null, bool allowDirty = false)
         {
             string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..")).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
             string fullOut = Path.GetFullPath(outDir).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
@@ -64,13 +79,13 @@ namespace DeathDebt.Editor
             string unsaved = UnsavedChanges();
             if (unsaved.Length > 0)
             {
-                if (!development) throw new InvalidOperationException("Release Candidate refused: " + unsaved);
+                if (!development && !allowDirty) throw new InvalidOperationException("Release Candidate refused: " + unsaved);
                 Debug.LogWarning("[ReleaseBuilder] Development build from a non-snapshot state: " + unsaved);
             }
             if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
             Directory.CreateDirectory(outDir);
 
-            var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+            var scenes = scenesOverride ?? EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             var preloaded = PlayerSettings.GetPreloadedAssets();
             BuildReport report;
             try

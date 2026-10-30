@@ -12,6 +12,49 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
   m_Name: G2_MG3_AreaControl
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: 8ee62aa200974e3a9f1eefe38b1f5714
+    enabled: 1
+    label: "ART03 Cube 45\xB0"
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 9.263099, y: 1.5, z: 9.263099}
+    mountEuler: {x: -90, y: 45, z: 0}
+  - cannonId: 213f4e4662334d1798b3ce0afdb17a13
+    enabled: 1
+    label: "ART03 Cube 225\xB0"
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: -9.263098, y: 1.5, z: -9.2631}
+    mountEuler: {x: -90, y: 225, z: 0}
+  - cannonId: d413cd0aa1034729b0c7fde433d0054e
+    enabled: 1
+    label: "ART03 HalfMoon 135\xB0"
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 9.263099, y: 1.5, z: -9.263099}
+    mountEuler: {x: -90, y: 135, z: 0}
+  - cannonId: b619cf613dba40feb8fad36087472371
+    enabled: 1
+    label: "ART03 HalfMoon 315\xB0"
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: -9.263101, y: 1.5, z: 9.263098}
+    mountEuler: {x: -90, y: 315, z: 0}
+  - cannonId: c06a86ae31a448feb4244ffd14590e56
+    enabled: 1
+    label: "ART03 Cone 67.5\xB0"
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 2
+    position: {x: 12.102822, y: 1.5, z: 5.013153}
+    mountEuler: {x: -90, y: 67.5, z: 0}
+  - cannonId: f0546c03dc41420d9dd419a6515e6345
+    enabled: 1
+    label: "ART03 Cone 247.5\xB0"
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 2
+    position: {x: -12.102822, y: 1.5, z: -5.013155}
+    mountEuler: {x: -90, y: 247.5, z: 0}
   levelId: ef5623a5a37b4aa68cdba9c358cee469
   displayName: Hold the Floor
   formatVersion: 2

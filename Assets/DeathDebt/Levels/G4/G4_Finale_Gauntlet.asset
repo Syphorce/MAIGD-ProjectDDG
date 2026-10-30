@@ -12,6 +12,49 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
   m_Name: G4_Finale_Gauntlet
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: ff2d862b3c0c4966ad1d03fe19022732
+    enabled: 1
+    label: "ART03 Cube 45\xB0"
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 9.263099, y: 1.5, z: 9.263099}
+    mountEuler: {x: -90, y: 45, z: 0}
+  - cannonId: 5195b51f1e184fb096d3253766e1a96c
+    enabled: 1
+    label: "ART03 Cube 225\xB0"
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: -9.263098, y: 1.5, z: -9.2631}
+    mountEuler: {x: -90, y: 225, z: 0}
+  - cannonId: 309658a0167f4e5e8cb381f06cf43927
+    enabled: 1
+    label: "ART03 HalfMoon 135\xB0"
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 9.263099, y: 1.5, z: -9.263099}
+    mountEuler: {x: -90, y: 135, z: 0}
+  - cannonId: 08998e1429fe4a3482c04664b0eceb39
+    enabled: 1
+    label: "ART03 HalfMoon 315\xB0"
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: -9.263101, y: 1.5, z: 9.263098}
+    mountEuler: {x: -90, y: 315, z: 0}
+  - cannonId: 1884927acc824c4a8c3846c7ccfc6567
+    enabled: 1
+    label: "ART03 Cone 67.5\xB0"
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 2
+    position: {x: 12.102822, y: 1.5, z: 5.013153}
+    mountEuler: {x: -90, y: 67.5, z: 0}
+  - cannonId: 76d09cdd0402458e8ae3bae1aac4d87e
+    enabled: 1
+    label: "ART03 Cone 247.5\xB0"
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 2
+    position: {x: -12.102822, y: 1.5, z: -5.013155}
+    mountEuler: {x: -90, y: 247.5, z: 0}
   levelId: f9d26593d1e34b5fa5690d66b0bd462f
   displayName: The Final Gauntlet
   formatVersion: 2
