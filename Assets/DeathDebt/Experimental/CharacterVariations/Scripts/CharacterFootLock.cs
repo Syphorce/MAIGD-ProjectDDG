@@ -23,7 +23,7 @@ namespace DeathDebt.Experimental
         [Tooltip("Stretch multiplier while the gait plays in reverse (backpedal): a reversed footfall lands with the toe-off's speed.")]
         public float reversedStretchScale = 1.4f;
         [Tooltip("While reversed the foot is low for a shorter part of the step, so the plant/release heights are multiplied by this.")]
-        public float reversedHeightScale = 1.5f;
+        public float reversedHeightScale = 1f; // was 1.5: holding the lock that much longer lifted both feet walking backward (D-P1-1)
         [Tooltip("Seconds to blend a foot into and out of its lock.")]
         public float blendIn = 0.03f, blendOut = 0.1f;
         [Tooltip("Lowest the toe joint may go above the surface under the foot (m, 1.85 m prefab). The joint sits inside the foot, about " +
@@ -32,7 +32,7 @@ namespace DeathDebt.Experimental
         [Tooltip("Lowest the ankle may go above the surface under the foot (m, 1.85 m prefab; about 0.066 m when standing).")]
         public float ankleClearance = 0.05f;
         [Tooltip("Most a foot is raised to stay on top of the surface (m, 1.85 m prefab), e.g. stepping onto a ledge or landing in a crouch. " +
-                 "The foot is lifted, never tilted, so it keeps the clip's angle.")]
+                 "The foot is lifted, never tilted, so it keeps the clip's angle. Only the amount the clip's foot would sink is applied, up to this cap.")]
         public float maxLift = 0.3f;
         [Tooltip("Layers that count as floor for the foot and toe checks.")]
         public LayerMask groundLayers = ~0;
@@ -51,6 +51,12 @@ namespace DeathDebt.Experimental
 
         /// <summary>Feet currently pinned (QA hook).</summary>
         public int LockedFeet { get; private set; }
+
+        /// <summary>Current lift of foot 0 (left) or 1 (right), in metres (QA hook).</summary>
+        public float Lift(int i) => feet != null && i >= 0 && i < feet.Length ? feet[i].lift : 0f;
+
+        /// <summary>Current lock blend of foot 0 (left) or 1 (right), 0–1 (QA hook).</summary>
+        public float LockWeight(int i) => feet != null && i >= 0 && i < feet.Length ? feet[i].weight : 0f;
 
         void Awake()
         {
@@ -100,8 +106,13 @@ namespace DeathDebt.Experimental
             foreach (var f in feet)
             {
                 if (f.foot == null) continue;
+                // In the IK pass the bones hold this frame's clip pose, and the solver puts the ankle bone on the goal. The
+                // reported goal sits about 5 cm off the ankle (in the foot's frame), so writing it back would raise every
+                // foot the lock holds (D-R3-1): goals are built from the ankle bone. Plant and release still read the
+                // reported goal's height, which the thresholds were tuned on.
                 var p = anim.GetIKPosition(f.goal);
                 var r = anim.GetIKRotation(f.goal);
+                var ankle = f.foot.position;
                 float ground = Ground(p), h = p.y - ground;
 
                 if (h > releaseHeight * hs) f.armed = true;
@@ -110,11 +121,11 @@ namespace DeathDebt.Experimental
                 {
                     f.locked = true;
                     f.armed = false; // one lock per footfall
-                    f.lockPos = p;
+                    f.lockPos = ankle;
                 }
                 if (f.locked)
                 {
-                    var d = p - f.lockPos;
+                    var d = ankle - f.lockPos;
                     d.y = 0f;
                     float stretch = maxStretch * s * (driver.Reversed ? reversedStretchScale : 1f);
                     if (h > releaseHeight * hs || d.magnitude > stretch) f.locked = false;
@@ -122,19 +133,27 @@ namespace DeathDebt.Experimental
                 f.weight = Mathf.MoveTowards(f.weight, f.locked ? 1f : 0f, dt / Mathf.Max(0.001f, f.locked ? blendIn : blendOut));
                 if (f.locked) locked++;
 
-                // Foot lift: feedback from last frame's toe and ankle heights (the pose this pass produced). A foot that would sink
-                // into the surface (stepping onto something, landing in a crouch) is raised and the knee bends; it is never tilted.
+                // Foot lift: a foot that would sink into the surface (stepping onto something, landing in a crouch) is raised and
+                // the knee bends; it is never tilted. It is worked out fresh each frame from the reported goal's height (as the
+                // clearances were tuned), never accumulated, so it can't run away to maxLift (D-R3-1). The ankle-to-toe offset
+                // comes from the bones; the lift only translates the foot, so that offset never includes it.
+                float target = 0f;
                 if (driver.VisualGrounded && h < releaseHeight * hs * 2f)
                 {
-                    float deficit = ground + ankleClearance * s - f.foot.position.y;
-                    if (f.toe != null) deficit = Mathf.Max(deficit, ground + toeClearance * s - f.toe.position.y);
-                    f.lift = Mathf.Clamp(f.lift + 0.8f * deficit, 0f, maxLift * s);
+                    target = ankleClearance * s - h;
+                    if (f.toe != null)
+                    {
+                        var toe = p + (f.toe.position - ankle);
+                        target = Mathf.Max(target, toeClearance * s - (toe.y - Ground(toe)));
+                    }
+                    target = Mathf.Clamp(target, 0f, maxLift * s);
                 }
-                else f.lift = Mathf.MoveTowards(f.lift, 0f, 2f * dt);
+                // Rise at once so the foot never shows inside the floor; settle back down smoothly.
+                f.lift = target >= f.lift ? target : Mathf.MoveTowards(f.lift, target, 2f * dt);
 
                 // One goal for both: horizontal pin (by lock weight) and the lift; the rotation goal keeps the clip's foot angle.
                 bool active = f.weight > 0f || f.lift > 0.0005f;
-                var goal = new Vector3(Mathf.Lerp(p.x, f.lockPos.x, f.weight), p.y + f.lift, Mathf.Lerp(p.z, f.lockPos.z, f.weight));
+                var goal = new Vector3(Mathf.Lerp(ankle.x, f.lockPos.x, f.weight), ankle.y + f.lift, Mathf.Lerp(ankle.z, f.lockPos.z, f.weight));
                 anim.SetIKPositionWeight(f.goal, active ? 1f : 0f);
                 anim.SetIKPosition(f.goal, goal);
                 anim.SetIKRotationWeight(f.goal, active ? 1f : 0f);

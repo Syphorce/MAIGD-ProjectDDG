@@ -79,6 +79,7 @@ namespace DeathDebt.Editor
             using (new Handles.DrawingScope(Ring))
                 Handles.DrawWireDisc(Vector3.up * y, Vector3.up, entryR);
 
+            DrawCompass(res.arenaRadius, y);
             DrawPaths(res, sel, t);
             DrawPlatesAndGhosts(res, t);
             if (wave.mode != WaveMode.Random) DrawSpawners(src, res, entryR, y);
@@ -87,7 +88,18 @@ namespace DeathDebt.Editor
             DrawLegend(src, res, t);
         }
 
-        static readonly Color ItemColor = new Color(0.95f, 0.85f, 0.3f, 1f);
+        static GUIStyle compassStyle;
+
+        /// <summary>N/E/S/W just outside the arena wall, so the map reads the same as the in-game map and the arena signs (N = +Z, E = +X).</summary>
+        static void DrawCompass(float arenaRadius, float y)
+        {
+            compassStyle ??= new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 18, normal = { textColor = Color.white } };
+            string[] letters = { "N", "E", "S", "W" };
+            for (int i = 0; i < 4; i++)
+                Handles.Label(HazardEntryPicker.DirectionFromBearing(90f * i) * (arenaRadius + 1.2f) + Vector3.up * y, letters[i], compassStyle);
+        }
+
+        static readonly Color ItemColor =new Color(0.95f, 0.85f, 0.3f, 1f);
         static readonly Color ZoneColor = new Color(0.4f, 0.75f, 1f, 1f);
 
         // Objective markers (G1): item = small diamond + ring, zone = filled disc. Drag on the floor; Undo via the SerializedObject.

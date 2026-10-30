@@ -22,6 +22,6 @@ MonoBehaviour:
   homingSeconds: 0
   damage: 20
   size: 0.55
-  color: {r: 0.78, g: 0.58, b: 0.28, a: 1}
+  color: {r: 1, g: 0.85, b: 0.15, a: 1}
   hazardPrefab: {fileID: 4642753473405057032, guid: 0d642a26fd8ba3e4ebd4c8473018ede9, type: 3}
   warningPrefab: {fileID: 145318887052687159, guid: 691879a2c21021048a1a8ec22bb50e99, type: 3}

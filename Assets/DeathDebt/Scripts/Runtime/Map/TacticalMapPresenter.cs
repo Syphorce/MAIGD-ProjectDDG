@@ -15,7 +15,7 @@ namespace DeathDebt
     }
 
     /// <summary>
-    /// The north-up circular tactical map (GDD v1.1 §7): perimeter, landmarks (wall-marker ticks, pillars), pending
+    /// The north-up circular tactical map (GDD v1.1 §7): perimeter, landmarks (wall-marker ticks with N/E/S/W letters, pillars), pending
     /// warnings (outlined) and live hazards (filled), and the player icon on top — a position-only dot (§7.2) or, with
     /// C05, the Heading Triangle whose tip follows the camera's yaw (§7.3). Reads authoritative transforms once per
     /// frame after all movement; adds no simulation and never affects gameplay. M shows/hides it.
@@ -107,6 +107,7 @@ namespace DeathDebt
             static readonly Color Disc = new Color(0.07f, 0.07f, 0.09f, 0.72f);
             static readonly Color Ring = new Color(0.73f, 0.73f, 0.77f, 0.9f);
             static readonly Color Landmark = new Color(0.78f, 0.78f, 0.82f, 0.45f);
+            static readonly Color CompassLetter = new Color(0.92f, 0.92f, 0.96f, 0.85f);
             static readonly Color PlayerFill = new Color(0.95f, 0.95f, 0.95f, 1f);
             static readonly Color PlayerEdge = new Color(0f, 0f, 0f, 0.85f);
 
@@ -148,6 +149,13 @@ namespace DeathDebt
                     p.LineTo(c + d * (r - len));
                     p.Stroke();
                 }
+                // Compass letters just inside the ticks, so the player can tell which way the map is oriented (HCD, Gate H review).
+                p.strokeColor = CompassLetter;
+                p.lineWidth = 1.6f;
+                p.lineJoin = LineJoin.Round;
+                float letterH = Mathf.Max(5f, r * 0.045f);
+                for (int i = 0; i < 4; i++)
+                    DrawLetter(p, "NESW"[i], c + WorldToMapProjector.HeadingToMapDirection(90f * i) * (r - 14f - letterH), letterH);
                 p.fillColor = Landmark;
                 float pillarPx = Mathf.Max(2.5f, t.pillarRadius / t.arenaRadius * r);
                 for (int i = 0; i < t.pillarCount; i++)
@@ -164,6 +172,24 @@ namespace DeathDebt
                     if (g.live) HazardGlyphs.Draw(p, g.kind, g.position, map.glyphHalfSize, 0f, g.color, filled: true);
 
                 DrawPlayer(p);
+            }
+
+            /// <summary>One vector-drawn capital letter (N, E, S or W) centred on <paramref name="at"/>; strokes only, so it needs no font.</summary>
+            static void DrawLetter(Painter2D p, char letter, Vector2 at, float halfHeight)
+            {
+                float w = halfHeight * 0.75f, h = halfHeight;
+                Vector2[] pts;
+                switch (letter)
+                {
+                    case 'N': pts = new[] { new Vector2(-w, h), new Vector2(-w, -h), new Vector2(w, h), new Vector2(w, -h) }; break;
+                    case 'E': pts = new[] { new Vector2(w, -h), new Vector2(-w, -h), new Vector2(-w, 0f), new Vector2(w * 0.6f, 0f), new Vector2(-w, 0f), new Vector2(-w, h), new Vector2(w, h) }; break;
+                    case 'S': pts = new[] { new Vector2(w, -h), new Vector2(-w, -h), new Vector2(-w, 0f), new Vector2(w, 0f), new Vector2(w, h), new Vector2(-w, h) }; break;
+                    default: pts = new[] { new Vector2(-w, -h), new Vector2(-w * 0.5f, h), new Vector2(0f, -h * 0.2f), new Vector2(w * 0.5f, h), new Vector2(w, -h) }; break; // W
+                }
+                p.BeginPath();
+                p.MoveTo(at + pts[0]);
+                for (int i = 1; i < pts.Length; i++) p.LineTo(at + pts[i]);
+                p.Stroke();
             }
 
             void DrawPlayer(Painter2D p)

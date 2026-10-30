@@ -41,13 +41,13 @@ namespace DeathDebt.Environment.Editor
 
         const float CatwalkY = 3.2f, CatwalkInner = 11.9f, RailRadius = 11.95f, TrussY = 9.6f, TrussRadius = 8.5f;
 
-        static Mesh cube, quad, cylinder;
+        static Mesh cube, quad, cylinder, sphere;
         static float wall;
 
         class Palette
         {
             public Material wall, floor, ceiling, steel, plaque, grating, truss, danger, dangerPost, line, amberPaint, bollard, door,
-                emblem, booth, galleryA, galleryB, lampDanger, lampConfirm, lens, glassDark, tally;
+                emblem, booth, galleryA, galleryB, lampDanger, lampConfirm, lampAmber, lens, glassDark, tally;
             public EnvironmentTuning t;
         }
 
@@ -106,6 +106,7 @@ namespace DeathDebt.Environment.Editor
             cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
             cylinder = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
+            sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
             Directory.CreateDirectory(MaterialDir);
             Directory.CreateDirectory(MeshDir);
 
@@ -132,6 +133,7 @@ namespace DeathDebt.Environment.Editor
             BuildDoor(Group(root, "IntakeDoor"), 180f, t.intakeLabel, t.amber, p.lampDanger, p);
             BuildDoor(Group(root, "ReleaseDoor"), 270f, t.releaseLabel, t.confirm, p.lampConfirm, p);
             BuildSettlement(Group(root, "SettlementCounter"), settlementBearing, p);
+            BuildCompass(Group(root, "Compass"), p);
             var speakers = BuildSurveillance(Group(root, "Surveillance"), p);
             BuildLighting(Group(root, "Lighting"), p, chest);
             BuildAtmosphere(root, p, speakers);
@@ -332,6 +334,25 @@ namespace DeathDebt.Environment.Editor
             ArcStrip(parent, "Counter", bearing, 3.9f, 1.0f, 0.08f, 0.07f, LowClearRadius, p.steel);
             ArcStrip(parent, "Lintel", bearing, 3.9f, 2.55f, 0.1f, 0.07f, LowClearRadius, p.amberPaint);
             Sign(parent, "Label", bearing, RailRadius - 0.07f, CatwalkY + 0.55f, new[] { p.t.settlementLabel }, 3.8f, 0.45f, p.t.amber, p, framed: true);
+
+            // Open for business: a lit OPEN sign between the windows (above the wall marker), and a lit counter edge.
+            FlatSign(parent, "OpenSign", bearing, 0f, 2.3f, new[] { p.t.settlementOpenLabel }, 1.3f, 0.4f, p.t.confirm, p, framed: false);
+            ArcStrip(parent, "CounterLight", bearing, 3.9f, 1.1f, 0.04f, 0.02f, LowClearRadius, p.lampAmber);
+        }
+
+        // ---------------------------------------------------------------- compass (N/E/S/W markers on the walls)
+
+        /// <summary>
+        /// A lit letter high on each cardinal wall, centred on the cardinal bearing, so the player can tell which wall they face
+        /// by looking up (HCD placement, 2026-10-30: keeps the eye-level wall clear for hazards). Bearings: 0 = N (+Z), 90 = E (+X), 180 = S, 270 = W.
+        /// </summary>
+        const float CompassY = 11f, CompassRadius = 12.9f;
+
+        static void BuildCompass(Transform parent, Palette p)
+        {
+            string[] letters = { "N", "E", "S", "W" };
+            for (int i = 0; i < 4; i++)
+                FlatSign(parent, letters[i], 90f * i, 0f, CompassY, new[] { letters[i] }, 1.8f, 1.5f, p.t.amber, p, framed: true, radius: CompassRadius);
         }
 
         // ---------------------------------------------------------------- surveillance
@@ -352,8 +373,11 @@ namespace DeathDebt.Environment.Editor
                 lens.transform.localPosition = new Vector3(0f, 0f, 0.41f);
                 lens.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 lens.transform.localScale = new Vector3(0.16f, 0.02f, 0.16f);
-                var tally = Box(Child(pivot, "Tally", new Vector3(0.08f, 0.09f, 0.41f)), new Vector3(0.04f, 0.04f, 0.02f), p.tally);
+                // Red recording light: a sphere on the front face beside the lens, so it turns with the head toward the player.
+                var tally = Part(pivot, "Tally", sphere, p.tally);
                 tally.isStatic = false;
+                tally.transform.localPosition = new Vector3(0.085f, 0.085f, 0.42f);
+                tally.transform.localScale = Vector3.one * 0.1f;
                 var cam = mount.gameObject.AddComponent<SurveillanceCamera>();
                 cam.head = pivot;
                 cam.tally = tally.GetComponent<Renderer>();
@@ -587,7 +611,8 @@ namespace DeathDebt.Environment.Editor
             p.galleryB = Emissive("Env_GalleryB", gallery, Color.white * t.windowEmission, new Vector2(0.5f, 1f), new Vector2(0.5f, 0f));
             p.lampDanger = Emissive("Env_LampDanger", null, t.danger * t.lampEmission, Vector2.one, Vector2.zero);
             p.lampConfirm = Emissive("Env_LampConfirm", null, t.confirm * t.lampEmission, Vector2.one, Vector2.zero);
-            p.tally = Emissive("Env_CameraTally", null, t.danger * t.lampEmission, Vector2.one, Vector2.zero);
+            p.lampAmber = Emissive("Env_LampAmber", null, t.amber * t.windowEmission, Vector2.one, Vector2.zero);
+            p.tally = Emissive("Env_CameraTally", null, t.tallyColor * t.tallyEmission, Vector2.one, Vector2.zero);
             p.lens = Emissive("Env_FixtureLens", null, t.keyLightColor * t.fixtureEmission, Vector2.one, Vector2.zero);
             p.glassDark = Mat("Env_GlassDark", new Color(0.02f, 0.02f, 0.025f), null, Vector2.one, 0.85f);
             return p;
@@ -691,6 +716,23 @@ namespace DeathDebt.Environment.Editor
             var anchor = AtWall(parent, name, bearing, 0f, radius, y);
             Sign(anchor, quad, material, new Vector2(w, h));
             if (framed) Box(Child(anchor, "Frame", new Vector3(0f, 0f, -0.08f)), new Vector3(w + 0.2f, h + 0.2f, 0.14f), p.steel);
+        }
+
+        /// <summary>
+        /// A dot-matrix sign: by default flush with the wall for the low zone (never in front of <see cref="LowClearRadius"/>), shifted
+        /// <paramref name="lateral"/> metres along the wall, optionally on a thin steel backing. Unlike <see cref="Sign"/> it never moves toward the centre.
+        /// Pass <paramref name="radius"/> only for signs above the low zone (3 m).
+        /// </summary>
+        static void FlatSign(Transform parent, string name, float bearing, float lateral, float y, IList<string> lines, float maxWidth, float maxHeight,
+            Color color, Palette p, bool framed, float radius = -1f)
+        {
+            var mask = EnvironmentArt.LedSign($"Env_Sign_{parent.name}_{name}", lines, out float aspect);
+            var material = Emissive($"Env_Sign_{parent.name}_{name}", mask, color * p.t.ledEmission, Vector2.one, Vector2.zero);
+            float h = maxHeight, w = h * aspect;
+            if (w > maxWidth) { w = maxWidth; h = w / aspect; }
+            var anchor = AtWall(parent, name, bearing, lateral, radius > 0f ? radius : LowClearRadius + 0.005f, y);
+            Sign(anchor, quad, material, new Vector2(w, h));
+            if (framed) Box(Child(anchor, "Frame", new Vector3(0f, 0f, -0.02f)), new Vector3(w + 0.16f, h + 0.16f, 0.03f), p.steel);
         }
 
         /// <summary>A quad facing the arena centre under a wall anchor.</summary>

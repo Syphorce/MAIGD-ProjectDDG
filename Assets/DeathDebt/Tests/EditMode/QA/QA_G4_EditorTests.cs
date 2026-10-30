@@ -128,6 +128,8 @@ namespace DeathDebt.Tests.QA
         }
 
         [Test]
+        [Category("ProductionReadiness")]
+        [Explicit("HCD 2026-10-29: production-readiness check; the 7-minute pacing is deferred while the game is being assembled")]
         public void G4E05_AuthoredPathPacing_PlausiblyAroundSevenMinutes()
         {
             // QA list 2 (static plausibility only; the real timing is Engineering's / a human run). Floor = the fixed time

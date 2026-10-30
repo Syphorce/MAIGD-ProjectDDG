@@ -50,7 +50,7 @@ MonoBehaviour:
   - THE HOUSE ALWAYS COLLECTS
   - YOUR SURVIVAL IS AN ASSET
   ambienceVolume: 0.25
-  paVolume: 0.35
+  paVolume: 0
   paIntervalSeconds: {x: 35, y: 70}
   startCueVolume: 0.4
   outfitId: 4

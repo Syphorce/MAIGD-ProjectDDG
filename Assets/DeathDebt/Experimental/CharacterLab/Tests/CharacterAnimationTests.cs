@@ -191,5 +191,60 @@ namespace DeathDebt.Experimental.Tests
                 yield return Frames(5);
             }
         }
+
+        static float SurfaceBelow(Vector3 p)
+        {
+            float best = float.MaxValue, y = float.NaN;
+            foreach (var h in Physics.RaycastAll(p + Vector3.up * 0.6f, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore))
+                if (!(h.collider is CharacterController) && h.distance < best) { best = h.distance; y = h.point.y; }
+            return y;
+        }
+
+        /// <summary>
+        /// D-R3-1: on flat ground the foot lift must stay (almost) zero, so walking does not raise the feet; the same walk with
+        /// the lift capped at 0 and with the lock released are recorded for comparison. Walking must not leave both feet off the floor.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FootLift_WalkingOnFlatGround_DoesNotRaiseFeet()
+        {
+            yield return LoadRig();
+            var fl = Driver.FootLock;
+            var ankles = new[] { Anim.GetBoneTransform(HumanBodyBones.LeftFoot), Anim.GetBoneTransform(HumanBodyBones.RightFoot) };
+            float[] idle = ankles.Select(a => a.position.y - SurfaceBelow(a.position)).ToArray();
+            var pad = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>();
+            float keepLift = fl.maxLift, keepStretch = fl.maxStretch;
+            string[] modes = { "normal", "lift_off", "lock_off", "back_normal" };
+            float liftShareNormal = 0f, bothShareNormal = 0f, backShare = 0f;
+            foreach (var mode in modes)
+            {
+                fl.maxLift = mode.EndsWith("lift_off") ? 0f : keepLift;
+                fl.maxStretch = mode.EndsWith("lock_off") ? 0f : keepStretch;
+                yield return SettleAt(LaneStation);
+                if (mode.StartsWith("back")) { motor.Teleport(lab.stations[LaneStation].position + new Vector3(0, 0, 14f), 0f); yield return Frames(10); }
+                Set(pad.leftStick, new Vector2(0f, mode.StartsWith("back") ? -0.3f : 0.3f));
+                yield return Frames(30);
+                int frames = 120, both = 0, lifted = 0; float maxLift = 0f;
+                for (int f = 0; f < frames; f++)
+                {
+                    yield return new WaitForEndOfFrame();
+                    float h0 = ankles[0].position.y - SurfaceBelow(ankles[0].position) - idle[0];
+                    float h1 = ankles[1].position.y - SurfaceBelow(ankles[1].position) - idle[1];
+                    if (h0 > 0.05f && h1 > 0.05f) both++;
+                    float l = Mathf.Max(fl.Lift(0), fl.Lift(1));
+                    if (l > 0.01f) lifted++;
+                    maxLift = Mathf.Max(maxLift, l);
+                }
+                Set(pad.leftStick, Vector2.zero);
+                yield return Frames(20);
+                TestContext.WriteLine($"METRIC ENG footlift walk_0.3 mode={mode} both_feet_off_share={100f * both / frames:F0}% lift_over_1cm_share={100f * lifted / frames:F0}% max_lift={maxLift:F3}");
+                if (mode == "back_normal") backShare = (float)both / frames;
+                if (mode == "normal") { liftShareNormal = (float)lifted / frames; bothShareNormal = (float)both / frames; }
+            }
+            fl.maxLift = keepLift;
+            fl.maxStretch = keepStretch;
+            Assert.LessOrEqual(liftShareNormal, 0.1f, "foot lift above 1 cm on more than 10% of flat-ground walking frames");
+            Assert.LessOrEqual(bothShareNormal, 0.1f, "both ankles more than 5 cm above standing on more than 10% of walking frames");
+            Assert.LessOrEqual(backShare, 0.1f, "walking backward: both ankles more than 5 cm above standing on more than 10% of frames");
+        }
     }
 }

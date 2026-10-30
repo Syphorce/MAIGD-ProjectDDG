@@ -127,12 +127,15 @@ namespace DeathDebt.Environment.Editor
             return false;
         }
 
-        /// <summary>Teller window: amber-lit booth behind a grille.</summary>
+        /// <summary>Teller window: an open, warmly lit booth with a teller silhouette behind the counter (reads as open for business).</summary>
         public static Texture2D Booth(Color amber) => Save("Env_BoothWindow", 64, 64, false, (x, y) =>
         {
-            var c = Scale(amber, Mathf.Lerp(0.25f, 1f, y / 64f));
-            if (y % 6 < 1) c = Scale(c, 0.25f);
-            if (y < 10) c = new Color(0.03f, 0.03f, 0.03f);
+            var c = Scale(amber, Mathf.Lerp(0.55f, 1f, y / 64f));
+            float dx = x - 32f;
+            bool head = new Vector2(dx, y - 36f).magnitude < 7f;
+            bool torso = y < 30f && Mathf.Abs(dx) < Mathf.Lerp(8f, 19f, Mathf.Clamp01((30f - y) / 12f));
+            if (head || torso) c = new Color(0.02f, 0.02f, 0.025f);
+            if (y < 8) c = new Color(0.03f, 0.03f, 0.03f);
             if (x < 2 || x > 61 || y > 61) c = new Color(0.02f, 0.02f, 0.02f);
             c.a = 1f;
             return c;

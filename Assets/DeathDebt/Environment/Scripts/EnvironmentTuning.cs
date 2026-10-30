@@ -36,8 +36,11 @@ namespace DeathDebt.Environment
         [Header("Emission")]
         [Tooltip("LED signs and the ledger board.")]
         [Min(0f)] public float ledEmission = 2.2f;
-        [Tooltip("Door lamps and the camera tally lights.")]
+        [Tooltip("Door lamps.")]
         [Min(0f)] public float lampEmission = 1.6f;
+        [Tooltip("Red recording light on each wall camera (HDR multiplier; above the bloom threshold it glows).")]
+        [Min(0f)] public float tallyEmission = 4f;
+        public Color tallyColor = new Color(1f, 0.04f, 0.02f);
         [Tooltip("Investor Gallery windows and the Settlement teller windows.")]
         [Min(0f)] public float windowEmission = 1.3f;
         [Tooltip("Lenses of the stage light fixtures on the truss.")]
@@ -59,6 +62,8 @@ namespace DeathDebt.Environment
         public string[] ledgerLines = { "THE HOUSE", "ACCOUNT 0001  BALANCE DUE", "$1,250,000" };
         public string galleryLabel = "INVESTOR GALLERY";
         public string settlementLabel = "SETTLEMENT COUNTER";
+        [Tooltip("Lit sign above the counter so it reads as open for business.")]
+        public string settlementOpenLabel = "OPEN";
         public string intakeLabel = "INTAKE";
         public string releaseLabel = "RELEASE";
         [Tooltip("Strips on the four diagonals, below the cameras.")]
@@ -66,7 +71,8 @@ namespace DeathDebt.Environment
 
         [Header("Audio (procedural, generated in code)")]
         [Range(0f, 1f)] public float ambienceVolume = 0.25f;
-        [Range(0f, 1f)] public float paVolume = 0.35f;
+        [Tooltip("PA chime volume. 0 = off. TEMP: switched off by the HCD on 2026-10-30; to be replaced by Host chatter that encourages the player to keep going.")]
+        [Range(0f, 1f)] public float paVolume = 0f;
         public Vector2 paIntervalSeconds = new Vector2(35f, 70f);
         [Range(0f, 1f)] public float startCueVolume = 0.4f;
 
