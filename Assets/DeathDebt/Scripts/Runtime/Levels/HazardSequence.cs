@@ -57,6 +57,8 @@ namespace DeathDebt
         public HazardDefinition hazard;
 
         [UnityEngine.Header("Placement")]
+        [UnityEngine.Tooltip("Placed cannon (by its ID) that fires this emitter. Empty = legacy wall emitter at the bearing below (compatibility only; the validator warns).")]
+        public string cannonId = "";
         [UnityEngine.Tooltip("Wall bearing, degrees clockwise from north (+Z).")]
         public float bearingDegrees;
         [UnityEngine.Tooltip("Degrees added to the bearing after every emission.")]

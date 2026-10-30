@@ -35,6 +35,15 @@ namespace DeathDebt
         [Tooltip("Health removed per accepted hit. A level can override it per hazard. TEMP balance (not HCD-approved).")]
         [Min(0)] public int damage = 20;
 
+        [Header("Reaction (default: none = plain damage, no knockback, no knockdown)")]
+        [Tooltip("Horizontal knockback (m/s) on an accepted hit. 0 = none. Leave 0 for ordinary projectiles.")]
+        [Min(0f)] public float reactionKnockbackSpeed;
+        [Min(0.1f)] public float reactionKnockbackDamping = 8f;
+        [Tooltip("A deliberately heavy projectile may request a knockdown on an accepted hit. Default off for every family.")]
+        public bool requestsKnockdown;
+        [Min(0f)] public float reactionKnockdownSeconds = 1.2f;
+        [Min(0f)] public float reactionKnockdownImmunitySeconds = 1.5f;
+
         [Header("Presentation (GDD §3.1)")]
         [Tooltip("Cube edge, crescent maximum diameter, or cone length, in meters.")]
         [Min(0.05f)] public float size = 0.55f;
@@ -49,6 +58,11 @@ namespace DeathDebt
             new HazardFlight(steering, start, launchDirection, playerPosition, speed, lifetime, maxTurnRateDegrees, homingSeconds);
 
         /// <summary>Authored launch: a non-zero override replaces this definition's speed or lifetime.</summary>
+        /// <summary>Cannon launch: Half-Moon and Cone aim at the 3D player-body point; Linear keeps its muzzle height.</summary>
+        public HazardFlight LaunchFromMuzzle(Vector3 muzzle, Vector3 launchDirection, Vector3 playerBodyPoint, SpawnOverrides ov) =>
+            new HazardFlight(steering, muzzle, launchDirection, playerBodyPoint,
+                             ov.speed > 0f ? ov.speed : speed, ov.lifetime > 0f ? ov.lifetime : lifetime, maxTurnRateDegrees, homingSeconds, full3D: true);
+
         public HazardFlight Launch(Vector3 start, Vector3 launchDirection, Vector3 playerPosition, SpawnOverrides ov) =>
             new HazardFlight(steering, start, launchDirection, playerPosition,
                              ov.speed > 0f ? ov.speed : speed, ov.lifetime > 0f ? ov.lifetime : lifetime, maxTurnRateDegrees, homingSeconds);

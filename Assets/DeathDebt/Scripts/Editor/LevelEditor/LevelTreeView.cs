@@ -29,8 +29,15 @@ namespace DeathDebt.Editor
                 var wr = new NodeRef(NodeKind.Wave, wi);
                 waves.Add(new TreeViewItemData<NodeRef>(wr.Key, wr, groups));
             }
+            var children = new List<TreeViewItemData<NodeRef>>();
+            for (int ci = 0; ci < l.cannons.Count; ci++)
+            {
+                var cr = new NodeRef(NodeKind.Cannon, -1, -1, ci);
+                children.Add(new TreeViewItemData<NodeRef>(cr.Key, cr));
+            }
+            children.AddRange(waves);
             var root = NodeRef.Level;
-            return new List<TreeViewItemData<NodeRef>> { new TreeViewItemData<NodeRef>(root.Key, root, waves) };
+            return new List<TreeViewItemData<NodeRef>> { new TreeViewItemData<NodeRef>(root.Key, root, children) };
         }
 
         public static string Label(DeathDebtLevelDefinition l, NodeRef n, out bool enabled)
@@ -39,6 +46,12 @@ namespace DeathDebt.Editor
             if (!LevelEditOps.Valid(l, n)) return "(missing)";
             switch (n.kind)
             {
+                case NodeKind.Cannon:
+                {
+                    var c = l.cannons[n.s];
+                    enabled = c.enabled;
+                    return $"Cannon · {c.label} ({c.family})";
+                }
                 case NodeKind.Level:
                     return string.IsNullOrEmpty(l.displayName) ? "Level" : l.displayName;
                 case NodeKind.Wave:

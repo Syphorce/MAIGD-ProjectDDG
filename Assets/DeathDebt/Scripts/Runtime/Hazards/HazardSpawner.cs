@@ -4,8 +4,9 @@ namespace DeathDebt
 {
     /// <summary>
     /// Turns a spawn request into a telegraphed entry and then a launched hazard (GDD v1.1 §4.3, §5).
-    /// Entry: inner perimeter, ≥ min distance from the player, away from wall markers. Activation is held
-    /// (never teleported through the player) while the player stands too close to the entry.
+    /// Placed cannons (WP2): the shot is warned at the cannon's mount cue, the cannon deploys, and the projectile
+    /// launches from its muzzle. Nothing about the player's position delays or suppresses it. Legacy wall emitters
+    /// (levels without placed cannons) keep the plate/entry path, also without a proximity hold (WP2 supersedes the old hold).
     /// </summary>
     public class HazardSpawner : MonoBehaviour
     {
@@ -21,9 +22,12 @@ namespace DeathDebt
         public HazardRegistry registry;
         public FirstPersonPlayerMotor player;
         public CameraComfortController eye;
+        [Tooltip("Placed cannons of the active level. Empty/unset = legacy wall emitters.")]
+        public CannonRegistry cannons;
 
         [Header("Rules")]
         public EyeLevelMode eyeLevelMode = EyeLevelMode.LiveEyeAtActivation;
+        [Tooltip("OBSOLETE (WP2): no longer used. Cannons and wall emitters fire regardless of where the player is. Kept so saved scenes still load.")]
         [Min(0f)] public float minPlayerDistance = 3.5f;
         [Tooltip("Entry points are skipped within this many degrees of a compass wall marker.")]
         [Min(0f)] public float markerAvoidDegrees = 5f;
@@ -55,9 +59,14 @@ namespace DeathDebt
         public bool RequestSpawn(HazardDefinition def)
         {
             if (!spawningEnabled || def == null) return false;
+            if (cannons != null && cannons.HasAny)
+            {
+                var cannon = cannons.PickRandom(def.kind, rng);
+                return cannon != null && StartCannonShot(cannon, def, default, null);
+            }
             pendingBearings.Clear();
             foreach (var w in registry.ActiveWarnings) pendingBearings.Add(w.EntryBearing);
-            if (!HazardEntryPicker.TryPick(rng, EntryRadius, player.transform.position, minPlayerDistance,
+            if (!HazardEntryPicker.TryPick(rng, EntryRadius, player.transform.position, 0f,
                                            markerAvoidDegrees, pickAttempts, pendingBearings, entrySeparationDegrees,
                                            out float bearing, out Vector3 entry))
                 return false;
@@ -88,6 +97,8 @@ namespace DeathDebt
             public SpawnOverrides overrides;
             /// <summary>Polled while the activation is held (player too close); true cancels the warning, nothing launches.</summary>
             public System.Func<bool> expired;
+            /// <summary>Bound placed cannon ID. Empty = legacy wall emitter at <see cref="bearing"/>.</summary>
+            public string cannonId;
             public System.Action<Hazard> onLaunched;
             public System.Action onAbandoned;
         }
@@ -101,6 +112,16 @@ namespace DeathDebt
         {
             if (!spawningEnabled || s == null || s.def == null) return false;
             var def = s.def;
+            if (!string.IsNullOrEmpty(s.cannonId))
+            {
+                var bound = cannons != null ? cannons.Find(s.cannonId) : null;
+                if (bound == null)
+                {
+                    Debug.LogError($"[HazardSpawner] Authored emission is bound to cannon '{s.cannonId}', which is not in the scene; nothing is launched.", this);
+                    return false;
+                }
+                return StartCannonShot(bound, def, s.overrides, s);
+            }
             var entry = SpawnGeometry.EntryPoint(s.bearing, tuning.arenaRadius, entryInset);
             Vector3 heading = HazardEntryPicker.DirectionFromBearing(s.headingBearing);
             Vector3? floorHeading = def.steering == HazardSteering.Linear ? heading : (Vector3?)null;
@@ -120,20 +141,46 @@ namespace DeathDebt
 
         bool TryActivate(HazardDefinition def, HazardWarning warning, Vector3 entry, Vector3? heading, SpawnOverrides ov, AuthoredSpawn authored)
         {
+            // WP2: no player-proximity hold. The warning always completes into a launch.
             var p = player.transform.position;
-            if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(entry.x, entry.z)) < minPlayerDistance)
-            {
-                if (authored != null && authored.expired != null && authored.expired())
-                {
-                    authored.onAbandoned?.Invoke();
-                    return true; // release the warning without launching
-                }
-                warning.Extend(activationRetrySeconds);
-                return false;
-            }
             float y = eyeLevelMode == EyeLevelMode.LiveEyeAtActivation ? eye.transform.position.y : tuning.eyeHeight;
             var start = new Vector3(entry.x, y, entry.z);
             var h = registry.Launch(def, def.Launch(start, heading ?? -entry, p, ov), player.transform, tuning.arenaRadius);
+            authored?.onLaunched?.Invoke(h);
+            return true;
+        }
+
+        // ---- placed cannons ----
+
+        bool StartCannonShot(CannonMount cannon, HazardDefinition def, SpawnOverrides ov, AuthoredSpawn authored)
+        {
+            float warn = (ov.warningDuration > 0f ? ov.warningDuration : def.warningTime) + warningBonusSeconds;
+            cannon.ScheduleDeploy(Mathf.Min(cannon.profile.cueLeadSeconds, warn)); // no-op when already out
+            var warning = registry.TakeWarning(def);
+            var pos = cannon.transform.position;
+            warning.EntryBearing = Mathf.Repeat(Mathf.Atan2(pos.x, pos.z) * Mathf.Rad2Deg, 360f);
+            warning.Begin(def, cannon.CuePosition, cannon.CueRotation, warn, null,
+                          () => TryFireCannon(def, warning, cannon, ov, authored), registry.ReleaseWarning);
+            return true;
+        }
+
+        bool TryFireCannon(HazardDefinition def, HazardWarning warning, CannonMount cannon, SpawnOverrides ov, AuthoredSpawn authored)
+        {
+            if (cannon == null) return true; // the level was rebuilt under this warning: drop it
+            if (!cannon.IsArmed)
+            {
+                // Waiting for the cannon's own deployment (bounded by its deploy time), never for the player.
+                if (cannon.State == CannonMount.MountState.Hidden && !cannon.IsDeployScheduled) cannon.ScheduleDeploy(0f);
+                warning.Extend(activationRetrySeconds);
+                return false;
+            }
+            var profile = cannon.profile;
+            Vector3 aimPoint = player.transform.position + Vector3.up * profile.aimHeight;
+            Vector3 rough = aimPoint - cannon.Body.position;
+            var muzzle = cannon.TakeMuzzle(rough);
+            Vector3 dir = aimPoint - muzzle.position;
+            var h = registry.Launch(def, def.LaunchFromMuzzle(muzzle.position, dir, aimPoint, ov), player.transform, tuning.arenaRadius,
+                                    Vector3.up * profile.aimHeight);
             authored?.onLaunched?.Invoke(h);
             return true;
         }

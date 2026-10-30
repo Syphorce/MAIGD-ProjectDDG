@@ -263,12 +263,14 @@ namespace DeathDebt
                 problems = lv.Validate();
                 context = lv;
                 health.DamageResolver = lv.DamageFor;
+                if (spawner.cannons != null) spawner.cannons.Build(lv);
                 if (!IsPathMode && lv.objective.type != ObjectiveType.Survival)
                     Debug.LogWarning($"[RunStateMachine] '{lv.displayName}' has a {lv.objective.type} objective; the legacy wave loop plays it as Survival.", lv);
             }
             else
             {
                 health.DamageResolver = null;
+                if (spawner.cannons != null) spawner.cannons.Clear();
                 spawner.entrySeparationDegrees = schedule.entrySeparationDegrees;
                 scheduler.rules = new LevelRules();
                 problems = schedule.Validate();

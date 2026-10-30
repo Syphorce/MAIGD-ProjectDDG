@@ -15,19 +15,22 @@ namespace DeathDebt
         readonly float maxTurnRadians;
         readonly float homingSeconds;
         readonly float flightY;
+        readonly bool full3D;
 
         public Vector3 Position { get; private set; }
-        /// <summary>Unit heading in XZ (y is always 0).</summary>
+        /// <summary>Unit heading. y is always 0 unless the flight is Full3D (cannon-launched Half-Moon and Cone).</summary>
         public Vector3 Direction { get; private set; }
         public float Age { get; private set; }
         public bool IsExpired => Age >= lifetime;
-        /// <summary>Half-Moon only: the player XZ captured at launch.</summary>
+        /// <summary>Half-Moon only: the player position captured at launch (XZ, or the full 3D body point when Full3D).</summary>
         public Vector3? SnapshotTarget { get; }
 
         /// <param name="homingSeconds">Bounded homing only: seconds of steering after launch, then straight flight. 0 = the whole lifetime.</param>
+        /// <param name="full3D">Half-Moon snapshots and Cone homes in 3D toward <paramref name="playerPosition"/> (the player-body point). Linear stays flat at its launch height regardless.</param>
         public HazardFlight(HazardSteering steering, Vector3 start, Vector3 launchDirection, Vector3 playerPosition,
-                            float speed, float lifetime, float maxTurnRateDegrees, float homingSeconds = 0f)
+                            float speed, float lifetime, float maxTurnRateDegrees, float homingSeconds = 0f, bool full3D = false)
         {
+            this.full3D = full3D && steering != HazardSteering.Linear;
             this.steering = steering;
             this.speed = speed;
             this.lifetime = lifetime;
@@ -36,15 +39,15 @@ namespace DeathDebt
             flightY = start.y;
             Position = start;
 
-            Vector3 toPlayer = Flat(playerPosition - start);
+            Vector3 toPlayer = this.full3D ? playerPosition - start : Flat(playerPosition - start);
             switch (steering)
             {
                 case HazardSteering.TargetSnapshot:
-                    SnapshotTarget = new Vector3(playerPosition.x, flightY, playerPosition.z);
-                    Direction = SafeNormalize(toPlayer, launchDirection);
+                    SnapshotTarget = this.full3D ? playerPosition : new Vector3(playerPosition.x, flightY, playerPosition.z);
+                    Direction = this.full3D ? Safe3D(toPlayer, launchDirection) : SafeNormalize(toPlayer, launchDirection);
                     break;
                 case HazardSteering.BoundedHoming:
-                    Direction = SafeNormalize(toPlayer, launchDirection);
+                    Direction = this.full3D ? Safe3D(toPlayer, launchDirection) : SafeNormalize(toPlayer, launchDirection);
                     break;
                 default:
                     Direction = SafeNormalize(Flat(launchDirection), Vector3.forward);
@@ -60,15 +63,24 @@ namespace DeathDebt
 
             if (steering == HazardSteering.BoundedHoming && (homingSeconds <= 0f || Age < homingSeconds))
             {
-                Vector3 desired = Flat(playerPosition - Position);
+                Vector3 desired = full3D ? playerPosition - Position : Flat(playerPosition - Position);
                 if (desired.sqrMagnitude > 1e-8f)
-                    Direction = Flat(Vector3.RotateTowards(Direction, desired.normalized, maxTurnRadians * dt, 0f)).normalized;
+                {
+                    var turned = Vector3.RotateTowards(Direction, desired.normalized, maxTurnRadians * dt, 0f);
+                    Direction = (full3D ? turned : Flat(turned)).normalized; // unit direction: total speed is preserved
+                }
             }
 
             var next = Position + Direction * (speed * dt);
-            next.y = flightY;
+            if (!full3D) next.y = flightY;
             Position = next;
             Age += dt;
+        }
+
+        static Vector3 Safe3D(Vector3 v, Vector3 fallback)
+        {
+            if (v.sqrMagnitude > 1e-8f) return v.normalized;
+            return fallback.sqrMagnitude > 1e-8f ? fallback.normalized : Vector3.forward;
         }
 
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);

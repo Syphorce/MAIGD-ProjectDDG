@@ -30,9 +30,13 @@ namespace DeathDebt
         /// <summary>True while hidden because the camera is inside it.</summary>
         public bool IsHiddenFromViewer => hidden;
 
+        /// <summary>Added to the player's position for homing (cannon launches target the body, not the feet).</summary>
+        Vector3 aimOffset;
+
         public void Launch(HazardFlight newFlight, Transform playerTarget, float radius, Func<Hazard, bool> onHit,
-                           Action<Hazard> onFinished, Transform cameraViewer = null)
+                           Action<Hazard> onFinished, Transform cameraViewer = null, Vector3 bodyAimOffset = default)
         {
+            aimOffset = bodyAimOffset;
             flight = newFlight;
             target = playerTarget;
             viewer = cameraViewer;
@@ -85,7 +89,7 @@ namespace DeathDebt
         void Update()
         {
             if (!IsActive) return;
-            flight.Step(Time.deltaTime, target.position);
+            flight.Step(Time.deltaTime, target.position + aimOffset);
             transform.SetPositionAndRotation(flight.Position, Quaternion.LookRotation(flight.Direction, Vector3.up));
             if (flight.IsExpired || ReachedWall()) Finish();
         }

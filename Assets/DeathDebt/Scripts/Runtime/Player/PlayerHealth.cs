@@ -132,6 +132,25 @@ namespace DeathDebt
             return r;
         }
 
+        /// <summary>
+        /// Damage from a deliberate heavy impact (cannon deployment). Honors the same gates as a hazard contact
+        /// (QA invulnerable, sealed, Live-only) and the normal guard / invulnerability / same-step / death rules.
+        /// A gated or ignored impact returns a non-accepted result and changes nothing.
+        /// </summary>
+        public HitResult ApplyImpactDamage(int amount, string cause, Vector3 from)
+        {
+            if (Invulnerable || Sealed || !AcceptHazardHits) return new HitResult { outcome = HitOutcome.IgnoredInvulnerable, healthAfter = Current };
+            var r = Model.ApplyHit(amount, Time.timeAsDouble, PhysicsStepKey());
+            if (r.outcome == HitOutcome.IgnoredSameStep) IgnoredSameStepContacts++;
+            if (!r.Accepted) return r;
+            LastHitBy = null;
+            LastHitFrom = from;
+            Publish(r, cause, null);
+            Hit?.Invoke(null);
+            if (r.outcome == HitOutcome.AbsorbedByGuard) GuardChanged?.Invoke(GuardCharges);
+            return r;
+        }
+
         /// <summary>Penalty damage (GDD §5.5). APPROVED rules by default (HCD G2 Decision 1); see <see cref="PenaltyApplication"/>.</summary>
         public HitResult ApplyPenaltyDamage(int amount, string cause) => ApplyPenaltyDamage(amount, cause, PenaltyApplication.TempDefault);
 

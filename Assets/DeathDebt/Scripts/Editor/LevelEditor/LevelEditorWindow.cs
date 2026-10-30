@@ -101,6 +101,8 @@ namespace DeathDebt.Editor
             var buttons = new VisualElement();
             buttons.AddToClassList("dd-tree-buttons");
             buttons.Add(new Button(() => Apply(() => LevelEditOps.Add(session.draft, selected, LevelAssetOps.DefaultHazard()))) { text = "Add" });
+            buttons.Add(new Button(() => Apply(() => LevelEditOps.AddCannon(session.draft, HazardKind.Cube, false))) { text = "+ Floor Cannon", tooltip = "Place a cannon on the floor (emerges up). Edit position and orientation numerically or with the Scene View handle." });
+            buttons.Add(new Button(() => Apply(() => LevelEditOps.AddCannon(session.draft, HazardKind.Cube, true))) { text = "+ Wall Cannon", tooltip = "Place a cannon on the wall (emerges into the arena). Adjust orientation numerically." });
             buttons.Add(new Button(() => Apply(() => LevelEditOps.Clone(session.draft, selected))) { text = "Clone" });
             buttons.Add(new Button(() => Apply(() => { LevelEditOps.ToggleEnabled(session.draft, selected); return selected; })) { text = "Enable/Disable" });
             buttons.Add(new Button(() => Apply(() => LevelEditOps.Move(session.draft, selected, -1))) { text = "▲" });
@@ -525,6 +527,12 @@ namespace DeathDebt.Editor
                     AddField(so.FindProperty("damageOverrides"));
                     AddField(so.FindProperty("powerUps"));
                     break;
+                case NodeKind.Cannon:
+                    prop = so.FindProperty($"cannons.Array.data[{selected.s}]");
+                    id = session.draft.cannons[selected.s].cannonId;
+                    skip = new HashSet<string> { "cannonId" };
+                    AddChildren(prop, skip);
+                    break;
                 case NodeKind.Wave:
                     prop = so.FindProperty($"hazards.waves.Array.data[{selected.w}]");
                     id = session.draft.hazards.waves[selected.w].waveId;
@@ -541,8 +549,9 @@ namespace DeathDebt.Editor
                 default:
                     prop = so.FindProperty($"hazards.waves.Array.data[{selected.w}].groups.Array.data[{selected.g}].spawners.Array.data[{selected.s}]");
                     id = session.draft.hazards.waves[selected.w].groups[selected.g].spawners[selected.s].spawnerId;
-                    skip = new HashSet<string> { "spawnerId" };
+                    skip = new HashSet<string> { "spawnerId", "cannonId" };
                     hintRule = n => LevelFieldHints.ForSpawner(SelectedSpawner(), n);
+                    AddCannonBinding(prop);
                     AddChildren(prop, skip);
                     break;
             }
@@ -572,7 +581,7 @@ namespace DeathDebt.Editor
         }
 
         LevelWave SelectedWave() =>
-            session != null && selected.kind != NodeKind.Level && LevelEditOps.Valid(session.draft, selected) ? session.draft.hazards.waves[selected.w] : null;
+            session != null && selected.kind != NodeKind.Level && selected.kind != NodeKind.Cannon && LevelEditOps.Valid(session.draft, selected) ? session.draft.hazards.waves[selected.w] : null;
 
         LevelSpawner SelectedSpawner() =>
             session != null && selected.kind == NodeKind.Spawner && LevelEditOps.Valid(session.draft, selected)
@@ -588,6 +597,39 @@ namespace DeathDebt.Editor
                 hint.text = why ?? "";
                 hint.style.display = why == null ? DisplayStyle.None : DisplayStyle.Flex;
             }
+        }
+
+        /// <summary>Dropdown that binds the selected spawner to one of the level's placed cannons (or none = legacy wall emitter).</summary>
+        void AddCannonBinding(SerializedProperty spawnerProp)
+        {
+            var idProp = spawnerProp.FindPropertyRelative("cannonId");
+            if (idProp == null) return;
+            var cannons = session.draft.cannons;
+            var choices = new List<string> { "(none: legacy wall emitter)" };
+            int index = 0;
+            for (int i = 0; i < cannons.Count; i++)
+            {
+                var c = cannons[i];
+                choices.Add($"{c.label} · {c.family} · {c.cannonId.Substring(0, System.Math.Min(6, c.cannonId.Length))}");
+                if (c.cannonId == idProp.stringValue) index = i + 1;
+            }
+            var dd = new DropdownField("Cannon", choices, index)
+            {
+                tooltip = "The placed cannon that fires this emitter. Its position replaces the wall bearing."
+            };
+            string path = idProp.propertyPath;
+            dd.RegisterValueChangedCallback(_ =>
+            {
+                var so = session.so;
+                so.Update();
+                var p = so.FindProperty(path);
+                if (p == null) return;
+                int k = dd.index - 1;
+                p.stringValue = k >= 0 && k < cannons.Count ? cannons[k].cannonId : "";
+                so.ApplyModifiedProperties();
+                RefreshIssues();
+            });
+            inspector.Add(dd);
         }
 
         void AddChildren(SerializedProperty prop, HashSet<string> skip)

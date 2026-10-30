@@ -85,6 +85,7 @@ namespace DeathDebt.Editor
             if (wave.mode != WaveMode.Random) DrawSpawners(src, res, entryR, y);
             DrawDummy(src, res, t);
             DrawMarkers(src);
+            DrawCannons(src);
             DrawLegend(src, res, t);
         }
 
@@ -134,6 +135,40 @@ namespace DeathDebt.Editor
                         src.PreviewInputsChanged();
                     }
                 }
+            }
+        }
+
+        static readonly Color CannonColor = new Color(1f, 0.5f, 0.2f, 1f);
+
+        // Placed cannons (WP2): a body marker, an arrow along the emergence direction (+Y of the mount frame) and, for the
+        // selected one, move and rotate handles that write through the SerializedObject (so Undo/Redo and the draft work).
+        static void DrawCannons(ILevelPreviewSource src)
+        {
+            var cannons = src.Session.draft.cannons;
+            for (int i = 0; i < cannons.Count; i++)
+            {
+                var c = cannons[i];
+                if (c == null) continue;
+                bool sel = src.Selected.kind == NodeKind.Cannon && src.Selected.s == i;
+                Handles.color = sel ? Color.white : (c.enabled ? CannonColor : Color.gray);
+                var rot = c.Rotation;
+                using (new Handles.DrawingScope(Handles.color, Matrix4x4.TRS(c.position, rot, Vector3.one)))
+                    Handles.DrawWireCube(Vector3.up * 0.25f, new Vector3(0.6f, 0.5f, 0.6f));
+                Handles.ArrowHandleCap(0, c.position, Quaternion.LookRotation(rot * Vector3.up, rot * Vector3.forward), 1.1f, EventType.Repaint);
+                Handles.Label(c.position + Vector3.up * 0.9f, $"CANNON {c.label} ({c.family})");
+                if (!sel) continue;
+                EditorGUI.BeginChangeCheck();
+                var moved = Handles.PositionHandle(c.position, rot);
+                var turned = Handles.RotationHandle(rot, c.position + rot * (Vector3.up * 1.4f));
+                if (!EditorGUI.EndChangeCheck()) continue;
+                var so = src.Session.so;
+                so.Update();
+                var pp = so.FindProperty($"cannons.Array.data[{i}].position");
+                var rp = so.FindProperty($"cannons.Array.data[{i}].mountEuler");
+                if (pp != null) pp.vector3Value = moved;
+                if (rp != null) rp.vector3Value = turned.eulerAngles;
+                so.ApplyModifiedProperties();
+                src.PreviewInputsChanged();
             }
         }
 

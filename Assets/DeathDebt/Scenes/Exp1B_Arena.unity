@@ -807,6 +807,7 @@ MonoBehaviour:
   registry: {fileID: 259080851}
   player: {fileID: 624815628}
   eye: {fileID: 257347975}
+  cannons: {fileID: 618129946}
   eyeLevelMode: 0
   minPlayerDistance: 3.5
   markerAvoidDegrees: 5
@@ -1997,6 +1998,54 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.341163, y: 13.6, z: 0.5}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &618129944
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 618129945}
+  - component: {fileID: 618129946}
+  m_Layer: 0
+  m_Name: Cannons
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &618129945
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 618129944}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 836156415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &618129946
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 618129944}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1bc2de973ac41c48859f31e8ca46434, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.CannonRegistry
+  profile: {fileID: 11400000, guid: 8de03ac6ae95b934cadabc45909255cf, type: 2}
+  player: {fileID: 624815628}
+  receiver: {fileID: 624815631}
+  restart: {fileID: 836156414}
 --- !u!1 &624815627
 GameObject:
   m_ObjectHideFlags: 0
@@ -2008,6 +2057,7 @@ GameObject:
   - component: {fileID: 624815630}
   - component: {fileID: 624815629}
   - component: {fileID: 624815628}
+  - component: {fileID: 624815631}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -2074,6 +2124,20 @@ Transform:
   - {fileID: 257347979}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &624815631
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 624815627}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 827f767530c79bf4d8fd245edda4a0ba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.PlayerImpactReceiver
+  health: {fileID: 836156411}
+  motor: {fileID: 624815628}
 --- !u!1 &628996759
 GameObject:
   m_ObjectHideFlags: 0
@@ -2829,6 +2893,7 @@ Transform:
   - {fileID: 2081786633}
   - {fileID: 505670208}
   - {fileID: 894693835}
+  - {fileID: 618129945}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &836156416

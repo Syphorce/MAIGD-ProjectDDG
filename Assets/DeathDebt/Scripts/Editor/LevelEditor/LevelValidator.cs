@@ -90,6 +90,8 @@ namespace DeathDebt.Editor
                         if (s.count < 0) Error(issues, $"{sn}: count cannot be negative.", sref);
                         if (s.duration < 0f) Error(issues, $"{sn}: duration cannot be negative.", sref);
                         if (s.speed < 0f || s.warningDuration < 0f || s.lifetime < 0f) Error(issues, $"{sn}: overrides cannot be negative.", sref);
+                        if (s.enabled && w.mode != WaveMode.Random && string.IsNullOrEmpty(s.cannonId))
+                            Warn(issues, $"{sn}: not bound to a placed cannon, so it fires from a wall bearing (legacy compatibility only). Bind it to a cannon for production levels.", sref);
                         if (s.enabled && w.mode != WaveMode.Random && s.interval > 0f && LevelTimeline.EmissionCount(s) > MaxEmissionsPerSpawner)
                         {
                             Error(issues, $"{sn}: emits more than {MaxEmissionsPerSpawner} times; lower the count or duration.", sref);

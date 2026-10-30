@@ -56,11 +56,11 @@ namespace DeathDebt
             Pool(warningPools, w.Definition).Push(w);
         }
 
-        public Hazard Launch(HazardDefinition def, HazardFlight flight, Transform playerTarget, float arenaRadius)
+        public Hazard Launch(HazardDefinition def, HazardFlight flight, Transform playerTarget, float arenaRadius, Vector3 aimOffset = default)
         {
             var h = Take(hazardPools, def, def.hazardPrefab);
             activeHazards.Add(h);
-            h.Launch(flight, playerTarget, arenaRadius, OnHit, OnFinished, viewer);
+            h.Launch(flight, playerTarget, arenaRadius, OnHit, OnFinished, viewer, aimOffset);
             HazardLaunched?.Invoke(h);
             return h;
         }

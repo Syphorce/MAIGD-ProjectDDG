@@ -49,6 +49,18 @@ namespace DeathDebt
         public float Yaw { get; private set; }
         public bool IsGrounded => controller.isGrounded;
         public bool InputEnabled { get; set; } = true;
+        /// <summary>Actual velocity of the last move (m/s), including knockback.</summary>
+        public Vector3 Velocity => controller != null ? controller.velocity : Vector3.zero;
+
+        // Knockback and knockdown (cannon impacts). The motor is the only writer of the player's position.
+        Vector3 externalVelocity;
+        float externalDamping;
+        double knockdownUntil = double.NegativeInfinity, knockdownImmuneUntil = double.NegativeInfinity;
+        public bool IsKnockedDown => Time.timeAsDouble < knockdownUntil;
+        /// <summary>Raised once when a knockdown starts (seconds), and once when it ends.</summary>
+        public event Action<float> KnockedDown;
+        public event Action KnockdownEnded;
+        bool knockdownReported;
 
         /// <summary>Raised on every takeoff, with what allowed it (Coyote/Buffered only with jump forgiveness on).</summary>
         public event Action<JumpKind> Jumped;
@@ -77,13 +89,20 @@ namespace DeathDebt
         {
             float dt = Time.deltaTime;
             if (InputEnabled) Look(dt);
+            if (knockdownReported && !IsKnockedDown) { knockdownReported = false; KnockdownEnded?.Invoke(); }
+            bool steer = InputEnabled && !IsKnockedDown; // knockdown locks steering and jumping, never the look
 
-            Vector2 move = InputEnabled ? Vector2.ClampMagnitude(input.Move.ReadValue<Vector2>(), 1f) : Vector2.zero;
-            Vector3 horizontal = (transform.right * move.x + transform.forward * move.y) * EffectiveMoveSpeed;
+            Vector2 move = steer ? Vector2.ClampMagnitude(input.Move.ReadValue<Vector2>(), 1f) : Vector2.zero;
+            Vector3 horizontal = (transform.right * move.x + transform.forward * move.y) * EffectiveMoveSpeed + externalVelocity;
+            if (externalVelocity.sqrMagnitude > 0f)
+            {
+                externalVelocity *= Mathf.Exp(-externalDamping * dt);
+                if (externalVelocity.sqrMagnitude < 0.0025f) externalVelocity = Vector3.zero;
+            }
 
             if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = GroundStickVelocity;
             if (feel != null && feel.jumpForgiveness) ForgivingJump(dt);
-            else if (InputEnabled && controller.isGrounded && input.Jump.WasPressedThisFrame())
+            else if (steer && controller.isGrounded && input.Jump.WasPressedThisFrame())
             {
                 verticalVelocity = JumpVelocity;
                 Jumped?.Invoke(JumpKind.Grounded);
@@ -101,6 +120,7 @@ namespace DeathDebt
         /// </summary>
         void ForgivingJump(float dt)
         {
+            if (IsKnockedDown) { jumpPressAge = float.PositiveInfinity; return; }
             bool grounded = controller.isGrounded;
             if (grounded) { airborneTime = 0f; coyoteAvailable = true; }
             else airborneTime += dt;
@@ -138,6 +158,33 @@ namespace DeathDebt
             cameraRig.AddPitch(look.y);
         }
 
+        /// <summary>
+        /// Launches the player: a decaying horizontal velocity plus a vertical velocity. It goes through
+        /// CharacterController.Move with everything else, so walls and ceilings still stop it.
+        /// </summary>
+        public void AddImpulse(Vector3 horizontalVelocity, float upVelocity, float damping)
+        {
+            horizontalVelocity.y = 0f;
+            externalVelocity = horizontalVelocity;
+            externalDamping = Mathf.Max(0.1f, damping);
+            if (upVelocity > 0f) verticalVelocity = Mathf.Max(verticalVelocity, upVelocity);
+        }
+
+        /// <summary>
+        /// Starts a knockdown. Refused (false) while one is active (never restarted or extended) or inside the
+        /// post-knockdown immunity, which is separate from the health invulnerability window.
+        /// </summary>
+        public bool RequestKnockdown(float seconds, float immunitySeconds)
+        {
+            double now = Time.timeAsDouble;
+            if (seconds <= 0f || now < knockdownUntil || now < knockdownImmuneUntil) return false;
+            knockdownUntil = now + seconds;
+            knockdownImmuneUntil = knockdownUntil + immunitySeconds;
+            knockdownReported = true;
+            KnockedDown?.Invoke(seconds);
+            return true;
+        }
+
         /// <summary>Instantly places the player (restart/spawn). Clears vertical motion and pitch.</summary>
         public void Teleport(Vector3 position, float yawDegrees)
         {
@@ -146,6 +193,9 @@ namespace DeathDebt
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, Yaw, 0f));
             controller.enabled = true;
             verticalVelocity = 0f;
+            externalVelocity = Vector3.zero;
+            knockdownUntil = knockdownImmuneUntil = double.NegativeInfinity;
+            if (knockdownReported) { knockdownReported = false; KnockdownEnded?.Invoke(); }
             smoothedLook = Vector2.zero;
             airborneTime = 0f;
             jumpPressAge = float.PositiveInfinity;

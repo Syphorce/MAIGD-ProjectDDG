@@ -1,0 +1,108 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: WP2_CannonSlice
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: 0633cc928bc7461f9d1e9667c40dcb96
+    enabled: 1
+    label: Floor Cannon
+    family: 0
+    position: {x: 0, y: 0, z: 5}
+    mountEuler: {x: 0, y: 0, z: 0}
+  - cannonId: 2e1b710ce75c435ab044b0a8b39b22e1
+    enabled: 1
+    label: Wall Cannon
+    family: 1
+    position: {x: 0, y: 1.5, z: 12.95}
+    mountEuler: {x: -90, y: 0, z: 0}
+  levelId: 3cca38f1fe36456683fbb59b104a07f1
+  displayName: WP2 Cannon Slice (TEMP demo)
+  formatVersion: 2
+  arena: {fileID: 11400000, guid: 44ac2fba80320704b9a17a0c67030745, type: 2}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 0
+    timeLimitSeconds: 0
+    requiredCount: 1
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers: []
+  damageOverrides: []
+  economy:
+    payout: 10000
+    penalty: 1
+    financialPenalty: 5000
+    healthPenalty: 10
+    briefing: 
+  hazards:
+    waves:
+    - label: Slice
+      activeSeconds: 40
+      maxActive: 4
+      spawnInterval: 2
+      firstSpawnDelay: 1
+      families: []
+      waveId: 345d82f75fa24bebad9a516b5a2427a7
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: c0ff774a371b4f87850753983df8ba30
+        name: Slice
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 620f2b5ba70a42d7a0cc14365ab24c8d
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+          cannonId: 0633cc928bc7461f9d1e9667c40dcb96
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1
+          interval: 4
+          count: 0
+          duration: 36
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+        - spawnerId: 4f8478cf1af34d69a33b2e3f86fd8b05
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+          cannonId: 2e1b710ce75c435ab044b0a8b39b22e1
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2.5
+          interval: 5
+          count: 0
+          duration: 34
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+  powerUps:
+    events: []

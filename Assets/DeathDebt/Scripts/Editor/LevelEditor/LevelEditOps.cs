@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace DeathDebt.Editor
 {
-    public enum NodeKind { Level, Wave, Group, Spawner }
+    public enum NodeKind { Level, Wave, Group, Spawner, Cannon }
 
     /// <summary>Address of a node in the Level ▸ Wave ▸ Group ▸ Spawner tree (indices into the raw lists).</summary>
     public readonly struct NodeRef
@@ -26,6 +26,7 @@ namespace DeathDebt.Editor
                     case NodeKind.Wave: return (w + 1) << 20;
                     case NodeKind.Group: return ((w + 1) << 20) | ((g + 1) << 10);
                     case NodeKind.Spawner: return ((w + 1) << 20) | ((g + 1) << 10) | (s + 1);
+                    case NodeKind.Cannon: return 0x40000000 | (s + 1);
                     default: return int.MaxValue;
                 }
             }
@@ -70,6 +71,8 @@ namespace DeathDebt.Editor
             NodeRef result;
             switch (at.kind)
             {
+                case NodeKind.Cannon:
+                    return AddCannon(l, HazardKind.Cube, false);
                 case NodeKind.Level:
                     Record(l, "Add Wave");
                     l.hazards.waves.Add(NewWave(l.hazards.waves.Count + 1, defaultHazard));
@@ -99,6 +102,26 @@ namespace DeathDebt.Editor
             return result;
         }
 
+        /// <summary>
+        /// Adds a placed cannon. Floor: on the floor at the arena center, emerging up. Wall: on the north wall at
+        /// eye height, emerging toward the arena center. Position and orientation are then edited numerically.
+        /// </summary>
+        public static NodeRef AddCannon(DeathDebtLevelDefinition l, HazardKind family, bool wall)
+        {
+            Record(l, wall ? "Add Wall Cannon" : "Add Floor Cannon");
+            float r = l.arena != null ? l.arena.arenaRadius : 12.3f;
+            var c = new PlacedCannon
+            {
+                family = family,
+                label = wall ? "Wall Cannon" : "Floor Cannon",
+                position = wall ? new Vector3(0f, 1.5f, r - 0.05f) : new Vector3(0f, 0f, 0f),
+                mountEuler = wall ? new Vector3(-90f, 0f, 0f) : Vector3.zero,
+            };
+            l.cannons.Add(c);
+            l.EnsureIds();
+            return new NodeRef(NodeKind.Cannon, -1, -1, l.cannons.Count - 1);
+        }
+
         /// <summary>Deep-copies the node next to itself with fresh IDs.</summary>
         public static NodeRef Clone(DeathDebtLevelDefinition l, NodeRef at)
         {
@@ -107,6 +130,16 @@ namespace DeathDebt.Editor
             NodeRef result;
             switch (at.kind)
             {
+                case NodeKind.Cannon:
+                {
+                    var c = Copy(l.cannons[at.s]);
+                    c.cannonId = "";
+                    c.label += " Copy";
+                    c.position += Vector3.right; // visibly offset so the clone is not hidden inside the original
+                    l.cannons.Insert(at.s + 1, c);
+                    result = new NodeRef(NodeKind.Cannon, -1, -1, at.s + 1);
+                    break;
+                }
                 case NodeKind.Wave:
                 {
                     var c = Copy(l.hazards.waves[at.w]);
@@ -149,6 +182,7 @@ namespace DeathDebt.Editor
             bool state;
             switch (at.kind)
             {
+                case NodeKind.Cannon: { var c = l.cannons[at.s]; c.enabled = !c.enabled; state = c.enabled; break; }
                 case NodeKind.Wave: { var w = l.hazards.waves[at.w]; w.enabled = !w.enabled; state = w.enabled; break; }
                 case NodeKind.Group: { var g = l.hazards.waves[at.w].groups[at.g]; g.enabled = !g.enabled; state = g.enabled; break; }
                 default: { var s = l.hazards.waves[at.w].groups[at.g].spawners[at.s]; s.enabled = !s.enabled; state = s.enabled; break; }
@@ -163,6 +197,14 @@ namespace DeathDebt.Editor
             if (!Valid(l, at) || at.kind == NodeKind.Level) return at;
             switch (at.kind)
             {
+                case NodeKind.Cannon:
+                {
+                    int to = at.s + delta;
+                    if (to < 0 || to >= l.cannons.Count) return at;
+                    Record(l, "Move Cannon");
+                    Swap(l.cannons, at.s, to);
+                    return new NodeRef(NodeKind.Cannon, -1, -1, to);
+                }
                 case NodeKind.Wave:
                 {
                     int to = at.w + delta;
@@ -198,6 +240,7 @@ namespace DeathDebt.Editor
             Record(l, "Remove");
             switch (at.kind)
             {
+                case NodeKind.Cannon: l.cannons.RemoveAt(at.s); break;
                 case NodeKind.Wave: l.hazards.waves.RemoveAt(at.w); break;
                 case NodeKind.Group: l.hazards.waves[at.w].groups.RemoveAt(at.g); break;
                 default: l.hazards.waves[at.w].groups[at.g].spawners.RemoveAt(at.s); break;
@@ -270,6 +313,7 @@ namespace DeathDebt.Editor
         {
             if (l == null) return false;
             if (at.kind == NodeKind.Level) return true;
+            if (at.kind == NodeKind.Cannon) return at.s >= 0 && at.s < l.cannons.Count;
             var waves = l.hazards.waves;
             if (at.w < 0 || at.w >= waves.Count) return false;
             if (at.kind == NodeKind.Wave) return true;

@@ -106,6 +106,8 @@ namespace DeathDebt
                 if (e != null && string.IsNullOrEmpty(e.eventId)) e.eventId = NewId();
             foreach (var m in markers)
                 if (m != null && string.IsNullOrEmpty(m.markerId)) m.markerId = NewId();
+            foreach (var c in cannons)
+                if (c != null && string.IsNullOrEmpty(c.cannonId)) c.cannonId = NewId();
         }
 
         /// <summary>Gives every level/wave/group/spawner/event a new ID (Duplicate / Save As).</summary>
@@ -125,6 +127,13 @@ namespace DeathDebt
             }
             foreach (var e in powerUps.events) if (e != null) e.eventId = "";
             foreach (var m in markers) if (m != null) m.markerId = "";
+            // Cannon IDs change with the copy; spawners bound to the old IDs are remapped so the copy stays self-consistent.
+            var remap = new Dictionary<string, string>();
+            foreach (var c in cannons) if (c != null) { string old = c.cannonId; c.cannonId = NewId(); if (!string.IsNullOrEmpty(old)) remap[old] = c.cannonId; }
+            foreach (var w in hazards.waves)
+                if (w != null) foreach (var g in w.groups)
+                    if (g != null) foreach (var s in g.spawners)
+                        if (s != null && s.cannonId != null && remap.TryGetValue(s.cannonId, out var nid)) s.cannonId = nid;
             EnsureIds();
         }
 
@@ -171,6 +180,7 @@ namespace DeathDebt
                             if (!s.enabled) continue;
                             spawners++;
                             if (s.hazard == null) sb.AppendLine($"{wn}: spawner '{s.spawnerId}' has no hazard.");
+                            if (!string.IsNullOrEmpty(s.cannonId) && FindCannon(s.cannonId) == null) sb.AppendLine($"{wn}: spawner '{s.spawnerId}' is bound to cannon '{s.cannonId}', which does not exist.");
                             if (s.interval < 0.05f && LevelTimeline.EmissionCount(s) > 1) sb.AppendLine($"{wn}: spawner '{s.spawnerId}' interval below 0.05 s.");
                             if (float.IsNaN(s.bearingDegrees) || float.IsInfinity(s.bearingDegrees)) sb.AppendLine($"{wn}: spawner '{s.spawnerId}' has an invalid bearing.");
                         }
@@ -179,6 +189,13 @@ namespace DeathDebt
                 }
             }
 
+            foreach (var c in cannons)
+            {
+                if (c == null) continue;
+                CheckId(c.cannonId, "cannon");
+                if (!Finite(c.position.x) || !Finite(c.position.y) || !Finite(c.position.z) || !Finite(c.mountEuler.x) || !Finite(c.mountEuler.y) || !Finite(c.mountEuler.z))
+                    sb.AppendLine($"Cannon '{c.label}': position and orientation must be numbers.");
+            }
             if (powerUps.events.Count > Mathf.Max(0, waves.Count - 1))
                 sb.AppendLine("More card events than gaps between waves.");
             foreach (var e in powerUps.events)

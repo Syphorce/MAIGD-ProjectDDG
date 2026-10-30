@@ -79,6 +79,7 @@ namespace DeathDebt
             bool started = spawner.RequestSpawnAt(new HazardSpawner.AuthoredSpawn
             {
                 def = r.spawner.hazard,
+                cannonId = r.spawner.cannonId,
                 bearing = r.bearing,
                 headingBearing = r.headingBearing,
                 overrides = r.overrides,

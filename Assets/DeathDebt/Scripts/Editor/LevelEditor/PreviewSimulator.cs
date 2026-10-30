@@ -35,7 +35,7 @@ namespace DeathDebt.Editor
         public EmissionRecord record;
         /// <summary>Linear (Cube) path: independent of the player. Others assume the dummy.</summary>
         public bool exactPath;
-        /// <summary>The activation was held because the dummy stood within the min distance of the entry.</summary>
+        /// <summary>OBSOLETE (WP2): activations are never held for player proximity; always false. Kept for compatibility.</summary>
         public bool held;
         public float? endTime;
         /// <summary>When the warning plate goes away (launch, abandonment or wave end).</summary>
@@ -106,7 +106,7 @@ namespace DeathDebt.Editor
     public static class PreviewSimulator
     {
         /// <summary>HazardSpawner defaults (kept in sync by a test).</summary>
-        public const float EntryInset = 0.7f, PlateInset = 0.12f, MinPlayerDistance = 3.5f, ActivationRetrySeconds = 0.2f;
+        public const float EntryInset = 0.7f, PlateInset = 0.12f, MinPlayerDistance = 3.5f /* OBSOLETE (WP2): no longer applied */, ActivationRetrySeconds = 0.2f;
         public const float DefaultStep = 1f / 50f;
 
         public static ExperimentTuning ResolveArena(DeathDebtLevelDefinition level)
@@ -206,19 +206,7 @@ namespace DeathDebt.Editor
                 {
                     var a = warnings[i];
                     if (t + 1e-5f < a.warnEnd) continue;
-                    if (Flat(p - a.entry).magnitude < MinPlayerDistance)
-                    {
-                        a.e.held = true;
-                        if (AuthoredWaveRunner.IsExpired(a.e.record, t))
-                        {
-                            runner.MarkAbandoned(a.e.record);
-                            a.e.warningEnd = t;
-                            host.live--;
-                            warnings.RemoveAt(i);
-                        }
-                        else a.warnEnd = t + ActivationRetrySeconds;
-                        continue;
-                    }
+                    // WP2: no player-proximity hold; the warning always completes into a launch.
                     warnings.RemoveAt(i);
                     runner.MarkLaunched(a.e.record, t);
                     a.e.warningEnd = t;

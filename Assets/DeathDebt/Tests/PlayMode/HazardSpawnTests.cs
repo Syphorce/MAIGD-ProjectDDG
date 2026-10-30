@@ -68,14 +68,16 @@ namespace DeathDebt.Tests
                 Assert.IsNotNull(launched, $"{def.name} never launched");
                 Assert.AreEqual(eyeYAtLaunch, launched.transform.position.y, 0.01f, $"{def.name} not at eye level");
                 Assert.AreEqual(1.65f, launched.transform.position.y, 0.03f, "Standing eye height");
-                Assert.GreaterOrEqual(Vector2.Distance(Flat(launched.Flight.Position), Flat(playerAtLaunch)), 3.4f, "Spawned too close");
+                // WP2: no minimum player distance any more (HCD 2026-10-29); the launch only has to happen.
                 Assert.AreEqual(0, registry.ActiveWarnings.Count, "Warning released at launch");
                 registry.ClearAll();
             }
         }
 
+        // WP2 supersedes Activation_IsHeld_WhilePlayerStandsAtEntry (HCD 2026-10-29): the shot fires on schedule
+        // even with the player standing on the entry. Disclosed in DEVIATIONS.md.
         [UnityTest]
-        public IEnumerator Activation_IsHeld_WhilePlayerStandsAtEntry()
+        public IEnumerator Activation_IsNotHeld_WhilePlayerStandsAtEntry()
         {
             yield return LoadArena();
             Hazard launched = null;
@@ -85,14 +87,9 @@ namespace DeathDebt.Tests
             var plate = registry.ActiveWarnings[0].transform.position;
             var entryFlat = new Vector3(plate.x, 0f, plate.z).normalized * (spawner.tuning.arenaRadius - spawner.entryInset);
             player.Teleport(entryFlat * 0.98f, 0f);
-            float t = 0f;
-            while (t < qa.cube.warningTime + 0.6f) { t += Time.deltaTime; yield return null; }
-            Assert.IsNull(launched, "Hazard launched through the player");
-            Assert.AreEqual(1, registry.ActiveWarnings.Count, "Warning should be held");
-
-            player.Teleport(Vector3.zero, 0f);
-            yield return WaitUntil(() => launched != null, 1f);
-            Assert.IsNotNull(launched, "Hazard should launch once the player moves away");
+            yield return WaitUntil(() => launched != null, qa.cube.warningTime + 0.6f);
+            Assert.IsNotNull(launched, "Hazard must launch on schedule with the player at the entry");
+            Assert.AreEqual(0, registry.ActiveWarnings.Count, "Warning released at launch");
         }
 
         [UnityTest]

@@ -64,7 +64,6 @@ namespace DeathDebt.Tests
                 var s = go.AddComponent<HazardSpawner>();
                 Assert.AreEqual(s.entryInset, PreviewSimulator.EntryInset);
                 Assert.AreEqual(s.plateInset, PreviewSimulator.PlateInset);
-                Assert.AreEqual(s.minPlayerDistance, PreviewSimulator.MinPlayerDistance);
                 Assert.AreEqual(s.activationRetrySeconds, PreviewSimulator.ActivationRetrySeconds);
                 Assert.AreEqual(s.markerAvoidDegrees, LevelValidator.MarkerAvoidDegrees);
             }
@@ -141,19 +140,19 @@ namespace DeathDebt.Tests
             Assert.IsFalse(res.TimingExact);
         }
 
+        // WP2 supersedes the old "DummyAtTheEntryHoldsActivationUntilItExpires": cannons and wall emitters fire
+        // regardless of where the player is (HCD 2026-10-29). Disclosed in DEVIATIONS.md.
         [Test]
-        public void DummyAtTheEntryHoldsActivationUntilItExpires()
+        public void DummyAtTheEntryDoesNotHoldActivation()
         {
             var w = Wave(Spawner(Hazard(HazardSteering.Linear), 90f));
             var dummy = new DummyPlayer { position = new Vector2(EntryR, 0f) };
             var res = PreviewSimulator.Simulate(w, rules, arena, dummy);
             var e = res.emissions[0];
-            Assert.IsTrue(e.held);
-            Assert.AreEqual(EmissionStatus.ExpiredBlocked, e.record.status);
-            Assert.AreEqual(0, e.path.Count);
-            Assert.GreaterOrEqual(e.warningEnd.Value, e.record.deadline - 1e-4f);
-            Assert.IsTrue(e.InWarning(2f));
-            Assert.IsFalse(e.InWarning(e.warningEnd.Value + 0.1f));
+            Assert.IsFalse(e.held);
+            Assert.AreEqual(EmissionStatus.Launched, e.record.status);
+            Assert.Greater(e.path.Count, 0);
+            Assert.IsFalse(e.record.delayed, "a player standing at the entry must not delay the shot");
         }
 
         [Test]
