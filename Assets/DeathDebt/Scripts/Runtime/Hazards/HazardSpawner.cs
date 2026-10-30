@@ -59,9 +59,12 @@ namespace DeathDebt
         public bool RequestSpawn(HazardDefinition def)
         {
             if (!spawningEnabled || def == null) return false;
-            if (cannons != null && cannons.HasAny)
+            if (def.IsCannon || (cannons != null && cannons.HasAny))
             {
-                var cannon = cannons.PickRandom(def.kind, rng);
+                // A cannon hazard never falls back to a wall emitter: no cannon placed = a configuration failure, not a wall shot.
+                var cannon = cannons != null ? cannons.PickRandom(def, rng) : null;
+                if (cannons == null && def.IsCannon)
+                    Debug.LogError($"[HazardSpawner] '{def.name}' is a cannon hazard but the scene has no CannonRegistry.", this);
                 return cannon != null && StartCannonShot(cannon, def, default, null);
             }
             pendingBearings.Clear();
@@ -112,6 +115,17 @@ namespace DeathDebt
         {
             if (!spawningEnabled || s == null || s.def == null) return false;
             var def = s.def;
+            if (string.IsNullOrEmpty(s.cannonId) && def.IsCannon)
+            {
+                // The designer picked a cannon hazard and bound nothing: fire from a placed cannon of that hazard.
+                var picked = cannons != null ? cannons.PickRandom(def, rng) : null;
+                if (picked == null)
+                {
+                    if (cannons == null) Debug.LogError($"[HazardSpawner] '{def.name}' is a cannon hazard but the scene has no CannonRegistry.", this);
+                    return false;
+                }
+                return StartCannonShot(picked, def, s.overrides, s);
+            }
             if (!string.IsNullOrEmpty(s.cannonId))
             {
                 var bound = cannons != null ? cannons.Find(s.cannonId) : null;
@@ -161,8 +175,20 @@ namespace DeathDebt
             warning.EntryBearing = Mathf.Repeat(Mathf.Atan2(pos.x, pos.z) * Mathf.Rad2Deg, 360f);
             warning.Begin(def, cannon.CuePosition, cannon.CueRotation, warn, null,
                           () => TryFireCannon(def, warning, cannon, ov, authored), registry.ReleaseWarning);
+
+            // Truthful 3D warning: the line and the barrel follow exactly what TryFireCannon will launch at, until launch.
+            bool flat = def.steering == HazardSteering.Linear;
+            float aimHeight = cannon.profile.aimHeight;
+            System.Func<Vector3> target = () => player.transform.position + Vector3.up * aimHeight;
+            cannon.TrackAim(target, flat);
+            warning.SetLiveAim(() => cannon != null ? cannon.PredictedMuzzle : warning.transform.position,
+                               () => AimEnd(cannon != null ? cannon.PredictedMuzzle : warning.transform.position, target(), flat));
             return true;
         }
+
+        /// <summary>Where a shot from <paramref name="muzzle"/> is headed: Linear stays level at the muzzle height.</summary>
+        public static Vector3 AimEnd(Vector3 muzzle, Vector3 target, bool flat) =>
+            flat ? new Vector3(target.x, muzzle.y, target.z) : target;
 
         bool TryFireCannon(HazardDefinition def, HazardWarning warning, CannonMount cannon, SpawnOverrides ov, AuthoredSpawn authored)
         {

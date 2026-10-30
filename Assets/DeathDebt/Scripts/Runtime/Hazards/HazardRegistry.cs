@@ -59,6 +59,7 @@ namespace DeathDebt
         public Hazard Launch(HazardDefinition def, HazardFlight flight, Transform playerTarget, float arenaRadius, Vector3 aimOffset = default)
         {
             var h = Take(hazardPools, def, def.hazardPrefab);
+            h.definition = def; // prefabs can be shared between definitions (cannon hazards): damage must come from the one launched
             activeHazards.Add(h);
             h.Launch(flight, playerTarget, arenaRadius, OnHit, OnFinished, viewer, aimOffset);
             HazardLaunched?.Invoke(h);

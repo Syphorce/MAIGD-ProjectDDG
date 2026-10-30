@@ -15,8 +15,12 @@ namespace DeathDebt
         public string cannonId = "";
         public bool enabled = true;
         public string label = "Cannon";
-        [Tooltip("Family this cannon fires. Random waves pick uniformly among enabled cannons of the family.")]
+        [Tooltip("The cannon hazard this cannon is (e.g. CannonCubeHazard): its model, projectile family and tuning. Spawners using this hazard fire from it.")]
+        public HazardDefinition hazard;
+        [HideInInspector, Tooltip("Legacy (before cannon hazards): used only while Hazard is empty.")]
         public HazardKind family = HazardKind.Cube;
+        /// <summary>The projectile family: the hazard's, or the legacy family while no hazard is set.</summary>
+        public HazardKind Kind => hazard != null ? hazard.kind : family;
         [Tooltip("World position of the mount point on the surface (meters). Y is authored, never reset.")]
         public Vector3 position;
         [Tooltip("Mount orientation, degrees. Local +Y = out of the surface. Floor = (0,0,0). A wall facing +X into the arena = (0,0,-90).")]

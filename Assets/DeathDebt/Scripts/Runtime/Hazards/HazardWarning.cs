@@ -21,6 +21,15 @@ namespace DeathDebt
         float duration, elapsed;
         Func<bool> onComplete;
         Action<HazardWarning> released;
+        Func<Vector3> aimFrom, aimTo;
+
+        /// <summary>Gap left between the aim line's end and the target, so the line never runs into the player's view.</summary>
+        const float AimLineStopShort = 1.2f;
+
+        /// <summary>Cannon shots: the line follows the live aim (muzzle to target) every frame until launch.</summary>
+        public bool HasLiveAim => aimFrom != null;
+        public Vector3 AimFrom { get; private set; }
+        public Vector3 AimTo { get; private set; }
 
         public HazardDefinition Definition { get; private set; }
         /// <summary>Wall bearing of the entry (degrees clockwise from north), used to keep pending entries apart.</summary>
@@ -48,9 +57,11 @@ namespace DeathDebt
             onComplete = tryComplete;
             released = onReleased;
             transform.SetPositionAndRotation(position, rotation);
+            aimFrom = aimTo = null; // pooled: a previous cannon shot's live aim must not leak into a wall shot
 
             if (headingLine != null)
             {
+                headingLine.alignment = LineAlignment.TransformZ; // flat floor heading (the prefab default)
                 headingLine.enabled = floorHeading.HasValue;
                 if (floorHeading.HasValue)
                 {
@@ -65,12 +76,43 @@ namespace DeathDebt
             Apply(0f);
         }
 
-        /// <summary>Holds the warning for extra time (used when the player stands too close to the entry).</summary>
+        /// <summary>Holds the warning for extra time (cannon shots: while their own cannon finishes deploying).</summary>
         public void Extend(float seconds) => duration += seconds;
+
+        /// <summary>
+        /// Shows the attack's real aim in 3D: a camera-facing line from <paramref name="from"/> (the deployed muzzle)
+        /// toward <paramref name="to"/>, re-evaluated every frame until launch, so a Half Moon visibly tracks the
+        /// player until it snapshots. The line stops short of the target so it never fills the view.
+        /// </summary>
+        public void SetLiveAim(Func<Vector3> from, Func<Vector3> to)
+        {
+            aimFrom = from;
+            aimTo = to;
+            if (headingLine != null)
+            {
+                headingLine.alignment = LineAlignment.View;
+                headingLine.positionCount = 2;
+                headingLine.enabled = true;
+            }
+            UpdateAim();
+        }
+
+        void UpdateAim()
+        {
+            if (aimFrom == null) return;
+            AimFrom = aimFrom();
+            AimTo = aimTo();
+            if (headingLine == null) return;
+            var d = AimTo - AimFrom;
+            float len = Mathf.Max(0f, d.magnitude - AimLineStopShort);
+            headingLine.SetPosition(0, AimFrom);
+            headingLine.SetPosition(1, AimFrom + (d.sqrMagnitude > 1e-8f ? d.normalized * len : Vector3.zero));
+        }
 
         void Update()
         {
             if (!IsActive) return;
+            UpdateAim();
             elapsed += Time.deltaTime;
             Apply(maxAlpha * Mathf.Clamp01(elapsed / (duration * 0.5f)));
             if (elapsed >= duration && (onComplete == null || onComplete())) Release();
@@ -95,6 +137,7 @@ namespace DeathDebt
             var callback = released;
             released = null;
             onComplete = null;
+            aimFrom = aimTo = null;
             callback?.Invoke(this);
         }
     }

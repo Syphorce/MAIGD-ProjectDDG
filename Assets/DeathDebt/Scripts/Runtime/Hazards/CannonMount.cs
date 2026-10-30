@@ -9,7 +9,10 @@ namespace DeathDebt
     /// along the same path, and is the only thing that can hit the player, and only while it moves (deploying).
     /// A stationary cannon is a plain solid collider: no damage for touching or standing on it.
     /// Runs on scaled time (pause freezes it). Cleaned up by <see cref="ResetForRestart"/>.
+    /// Runs before the player motor each frame: the body moves and any overlap is resolved (or marked pinned and
+    /// ignored) before the CharacterController moves, so its built-in overlap recovery never shoves the player into walls.
     /// </summary>
+    [DefaultExecutionOrder(-50)]
     public class CannonMount : MonoBehaviour
     {
         public enum MountState { Hidden, Deploying, Armed, Retracting }
@@ -35,6 +38,9 @@ namespace DeathDebt
         bool haveLast;
         int hitsThisActivation;
         double lastHitTime = double.NegativeInfinity;
+        System.Func<Vector3> aimTarget;
+        bool aimFlat;
+        bool ignoringPlayer, pinned, crushReported;
 
         public PlacedCannon Record { get; private set; }
         public MountState State { get; private set; } = MountState.Hidden;
@@ -48,6 +54,21 @@ namespace DeathDebt
         public Vector3 CuePosition => transform.position + transform.up * 0.03f;
         public Quaternion CueRotation => Quaternion.LookRotation(transform.up, Mathf.Abs(Vector3.Dot(transform.up, Vector3.forward)) > 0.99f ? Vector3.right : Vector3.forward);
         public Transform Body => body;
+        /// <summary>Times the player could not be pushed clear of this cannon (pinned against walls/ceiling). Disclosed, not hidden.</summary>
+        public int UnresolvedCrushes { get; private set; }
+        /// <summary>Empty when the hidden body is fully concealed by the surface; otherwise what is exposed and by how much.</summary>
+        public string ConcealmentIssue { get; private set; } = "";
+
+        /// <summary>Where the next shot's muzzle will be once the cannon is fully out (valid while still hidden or deploying).</summary>
+        public Vector3 PredictedMuzzle
+        {
+            get
+            {
+                if (muzzles.Count == 0 || body == null) return transform.position;
+                var m = muzzles[nextMuzzle % muzzles.Count];
+                return m.position - transform.TransformVector(body.localPosition);
+            }
+        }
 
         public void Configure(PlacedCannon rec, CannonProfile prof, FirstPersonPlayerMotor playerMotor, PlayerImpactReceiver impactReceiver)
         {
@@ -60,8 +81,8 @@ namespace DeathDebt
 
             body = new GameObject("Body").transform;
             body.SetParent(transform, false);
-            var prefab = prof.PrefabFor(rec.family);
-            if (prefab == null) { Debug.LogError($"[CannonMount] '{rec.label}' ({rec.family}): CannonProfile has no prefab for this family.", this); return; }
+            var prefab = rec.hazard != null && rec.hazard.IsCannon ? rec.hazard.cannonPrefab : prof.PrefabFor(rec.Kind);
+            if (prefab == null) { Debug.LogError($"[CannonMount] '{rec.label}' ({rec.Kind}): no cannon prefab (set the hazard's Cannon Prefab, or the CannonProfile fallback for this family).", this); return; }
             var model = Instantiate(prefab, body);
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
@@ -80,6 +101,41 @@ namespace DeathDebt
             solid.size = localBounds.size;
             SetPose(0f, hidden: true);
             State = MountState.Hidden;
+            ConcealmentIssue = CheckConcealment();
+            if (ConcealmentIssue.Length > 0) Debug.LogWarning($"[CannonMount] '{rec.label}': {ConcealmentIssue}", this);
+        }
+
+        /// <summary>
+        /// Thin-surface check at the hidden pose. (1) The body's top must sit below the surface. (2) A ray from the
+        /// deepest buried point back toward the surface must not hit a back face: if it does, the surface is thinner than
+        /// the buried depth and the body pokes out behind it (harmless only if that side is never visible to the player).
+        /// </summary>
+        string CheckConcealment()
+        {
+            var issues = new System.Text.StringBuilder();
+            float topBelow = profile.deployDistance - localBounds.max.y;
+            if (topBelow < 0.01f)
+                issues.Append($"hidden body's top sticks out of the surface by {-topBelow:0.00} m (raise Deploy Distance above {localBounds.max.y:0.00} m). ");
+            float depth = profile.deployDistance - localBounds.min.y;
+            Physics.SyncTransforms();
+            var deepest = transform.position - transform.up * (depth + 0.01f);
+            if (Physics.Raycast(deepest, transform.up, out var hit, depth, ~0, QueryTriggerInteraction.Ignore) && !hit.collider.transform.IsChildOf(transform))
+                issues.Append($"surface '{hit.collider.name}' is thinner than the buried depth ({depth:0.00} m): the hidden body extends {depth + 0.01f - hit.distance:0.00} m past its back face.");
+            return issues.ToString().Trim();
+        }
+
+        /// <summary>Turns the barrel toward a live target while the cannon is out (Linear: level aim only).</summary>
+        public void TrackAim(System.Func<Vector3> target, bool flat)
+        {
+            aimTarget = target;
+            aimFlat = flat;
+        }
+
+        void AimPivotAt(Vector3 worldDirection, Quaternion muzzleLocal)
+        {
+            if (aimPivot == null || worldDirection.sqrMagnitude < 1e-8f) return;
+            var up = Mathf.Abs(Vector3.Dot(worldDirection.normalized, transform.up)) > 0.99f ? transform.forward : transform.up;
+            aimPivot.rotation = Quaternion.LookRotation(worldDirection.normalized, up) * Quaternion.Inverse(muzzleLocal);
         }
 
         Bounds ComputeLocalBounds()
@@ -125,7 +181,12 @@ namespace DeathDebt
             hitsThisActivation = 0;
             lastHitTime = double.NegativeInfinity;
             haveLast = false;
+            pinned = false;
+            crushReported = false;
             SetVisible(true);
+            // While the body moves, the CharacterController must not "see" it: its built-in overlap recovery would shove
+            // the player out with no regard for walls or ceilings. ResolveOverlap moves the player instead.
+            SetIgnorePlayer(true);
         }
 
         /// <summary>Restart / scene exit / run end: hide instantly and forget the impact history.</summary>
@@ -138,7 +199,19 @@ namespace DeathDebt
             lastHitTime = double.NegativeInfinity;
             haveLast = false;
             nextMuzzle = 0;
+            aimTarget = null;
+            SetIgnorePlayer(false);
+            pinned = false;
+            crushReported = false;
             if (body != null) SetPose(0f, hidden: true);
+        }
+
+        /// <summary>Suspends (or restores) solid collision between this cannon's body and the player only.</summary>
+        void SetIgnorePlayer(bool ignore)
+        {
+            if (ignore == ignoringPlayer || playerCollider == null || solid == null) return;
+            Physics.IgnoreCollision(playerCollider, solid, ignore);
+            ignoringPlayer = ignore;
         }
 
         /// <summary>Next barrel (alternating on twin-barrel models); the barrel is turned toward the aim before launch.</summary>
@@ -147,8 +220,7 @@ namespace DeathDebt
             if (muzzles.Count == 0) return transform;
             var m = muzzles[nextMuzzle % muzzles.Count];
             nextMuzzle++;
-            if (aimPivot != null && worldAimDirection.sqrMagnitude > 1e-8f)
-                aimPivot.rotation = Quaternion.LookRotation(worldAimDirection.normalized, transform.up) * Quaternion.Inverse(m.localRotation);
+            AimPivotAt(worldAimDirection, m.localRotation);
             return m;
         }
 
@@ -173,6 +245,57 @@ namespace DeathDebt
                 SetPose(1f - Smooth(t), hidden: false);
                 if (t >= 1f) { State = MountState.Hidden; SetPose(0f, hidden: true); }
             }
+
+            if (State != MountState.Hidden)
+            {
+                if (aimTarget != null && muzzles.Count > 0)
+                {
+                    var dir = aimTarget() - aimPivot.position;
+                    if (aimFlat) dir.y = 0f;
+                    AimPivotAt(dir, muzzles[nextMuzzle % muzzles.Count].localRotation);
+                }
+                ResolveOverlap();
+            }
+            else SetIgnorePlayer(false);
+        }
+
+        // ---- controlled collision resolution (not damage) ----
+
+        /// <summary>
+        /// A body moved by its transform is not resolved against the player by the physics solver, and the
+        /// CharacterController's own overlap recovery ignores walls and ceilings. So while the body moves (and while the
+        /// player still overlaps it), body-vs-player collision is suspended and this method moves the player out along
+        /// the shortest separation through the movement owner, where walls and ceilings still block. If the player is
+        /// pinned and cannot get clear, collision stays suspended for this cannon only until they walk out: no ejection
+        /// through walls, no teleport, no repeated damage. Each pinned episode is counted and logged.
+        /// </summary>
+        void ResolveOverlap()
+        {
+            if (solid == null || !solid.enabled || playerCollider == null || player == null) return;
+            var pt = playerCollider.transform;
+            var st = solid.transform;
+            if (!Physics.ComputePenetration(playerCollider, pt.position, pt.rotation, solid, st.position, st.rotation, out var dir, out float dist))
+            {
+                pinned = false;
+                crushReported = false;
+                if (State != MountState.Deploying) SetIgnorePlayer(false); // clear and still: solid and climbable again
+                return;
+            }
+            if (pinned) return; // let them walk out
+            SetIgnorePlayer(true);
+            player.Depenetrate(dir * (dist + 0.02f));
+            Physics.SyncTransforms();
+            if (Physics.ComputePenetration(playerCollider, pt.position, pt.rotation, solid, st.position, st.rotation, out _, out float left) && left > 0.03f)
+            {
+                pinned = true;
+                if (!crushReported)
+                {
+                    crushReported = true;
+                    UnresolvedCrushes++;
+                    Debug.LogWarning($"[CannonMount] '{Record?.label}': player pinned against geometry ({left:0.00} m inside the cannon); collision with this cannon is suspended until they move clear.", this);
+                }
+            }
+            else if (State != MountState.Deploying) SetIgnorePlayer(false);
         }
 
         static float Smooth(float t) => t * t * (3f - 2f * t);

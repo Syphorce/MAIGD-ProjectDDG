@@ -338,7 +338,8 @@ namespace DeathDebt.Tests
         public void ConvertToAuthored_MakesVisibleSpawnersAtTheRandomRate_AndUndoes()
         {
             var hazards = AssetDatabase.FindAssets("t:HazardDefinition")
-                .Select(g => AssetDatabase.LoadAssetAtPath<HazardDefinition>(AssetDatabase.GUIDToAssetPath(g))).Where(h => h != null).Take(2).ToList();
+                .Select(g => AssetDatabase.LoadAssetAtPath<HazardDefinition>(AssetDatabase.GUIDToAssetPath(g)))
+                .Where(h => h != null && !h.IsCannon).Take(2).ToList(); // WP2: ordinary hazards only; a cannon hazard needs placed cannons to be valid
             Assume.That(hazards.Count, Is.EqualTo(2));
             var l = ScriptableObject.CreateInstance<DeathDebtLevelDefinition>();
             try

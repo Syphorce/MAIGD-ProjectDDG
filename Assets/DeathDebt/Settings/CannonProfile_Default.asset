@@ -17,7 +17,7 @@ MonoBehaviour:
   conePrefab: {fileID: 1000013566905100, guid: b5ceca2fab4f06f49aa235f4f428275a, type: 3}
   cueLeadSeconds: 0.6
   deploySeconds: 0.35
-  deployDistance: 1
+  deployDistance: 1.1
   retractSeconds: 0.5
   impactDamage: 25
   minClosingSpeed: 0.5

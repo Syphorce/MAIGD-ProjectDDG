@@ -72,7 +72,7 @@ namespace DeathDebt.Editor
             switch (at.kind)
             {
                 case NodeKind.Cannon:
-                    return AddCannon(l, HazardKind.Cube, false);
+                    return AddCannon(l, l.cannons[at.s].hazard, false);
                 case NodeKind.Level:
                     Record(l, "Add Wave");
                     l.hazards.waves.Add(NewWave(l.hazards.waves.Count + 1, defaultHazard));
@@ -106,13 +106,14 @@ namespace DeathDebt.Editor
         /// Adds a placed cannon. Floor: on the floor at the arena center, emerging up. Wall: on the north wall at
         /// eye height, emerging toward the arena center. Position and orientation are then edited numerically.
         /// </summary>
-        public static NodeRef AddCannon(DeathDebtLevelDefinition l, HazardKind family, bool wall)
+        public static NodeRef AddCannon(DeathDebtLevelDefinition l, HazardDefinition hazard, bool wall)
         {
             Record(l, wall ? "Add Wall Cannon" : "Add Floor Cannon");
             float r = l.arena != null ? l.arena.arenaRadius : 12.3f;
             var c = new PlacedCannon
             {
-                family = family,
+                hazard = hazard,
+                family = hazard != null ? hazard.kind : HazardKind.Cube,
                 label = wall ? "Wall Cannon" : "Floor Cannon",
                 position = wall ? new Vector3(0f, 1.5f, r - 0.05f) : new Vector3(0f, 0f, 0f),
                 mountEuler = wall ? new Vector3(-90f, 0f, 0f) : Vector3.zero,
@@ -240,7 +241,18 @@ namespace DeathDebt.Editor
             Record(l, "Remove");
             switch (at.kind)
             {
-                case NodeKind.Cannon: l.cannons.RemoveAt(at.s); break;
+                case NodeKind.Cannon:
+                {
+                    // Unbind spawners that pointed at it (recorded in the same Undo step): a dangling binding would
+                    // block the level, and an unbound cannon-hazard spawner simply finds another cannon of its hazard.
+                    string id = l.cannons[at.s].cannonId;
+                    l.cannons.RemoveAt(at.s);
+                    foreach (var w in l.hazards.waves)
+                        if (w != null) foreach (var g in w.groups)
+                            if (g != null) foreach (var sp in g.spawners)
+                                if (sp != null && sp.cannonId == id) sp.cannonId = "";
+                    break;
+                }
                 case NodeKind.Wave: l.hazards.waves.RemoveAt(at.w); break;
                 case NodeKind.Group: l.hazards.waves[at.w].groups.RemoveAt(at.g); break;
                 default: l.hazards.waves[at.w].groups[at.g].spawners.RemoveAt(at.s); break;

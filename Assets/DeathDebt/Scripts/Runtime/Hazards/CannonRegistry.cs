@@ -16,7 +16,7 @@ namespace DeathDebt
         public RestartController restart;
 
         readonly List<CannonMount> mounts = new List<CannonMount>();
-        readonly HashSet<HazardKind> reportedMissing = new HashSet<HazardKind>();
+        readonly HashSet<HazardDefinition> reportedMissing = new HashSet<HazardDefinition>();
 
         public IReadOnlyList<CannonMount> Mounts => mounts;
         public bool HasAny => mounts.Count > 0;
@@ -65,22 +65,41 @@ namespace DeathDebt
             return null;
         }
 
-        /// <summary>Uniform pick among enabled cannons of the family. No player-distance exclusion of any kind.</summary>
-        public CannonMount PickRandom(HazardKind family, System.Random rng)
+        /// <summary>
+        /// Uniform pick among the enabled cannons that fire <paramref name="def"/>: cannons of that very hazard; an
+        /// ordinary hazard also uses cannons of its family, and a legacy cannon (no hazard) of its family.
+        /// No player-distance exclusion of any kind.
+        /// </summary>
+        public CannonMount PickRandom(HazardDefinition def, System.Random rng)
         {
             int n = 0;
-            foreach (var m in mounts) if (Eligible(m, family)) n++;
+            foreach (var m in mounts) if (Eligible(m, def)) n++;
             if (n == 0)
             {
-                if (reportedMissing.Add(family))
-                    Debug.LogError($"[CannonRegistry] Level has placed cannons but none enabled for family {family}; shots of that family are not fired.", this);
+                if (reportedMissing.Add(def))
+                    Debug.LogError($"[CannonRegistry] No enabled placed cannon fires '{def.name}' ({def.kind}); shots of it are not fired. Place a cannon whose Hazard is '{def.name}'.", this);
                 return null;
             }
             int k = rng.Next(n);
-            foreach (var m in mounts) if (Eligible(m, family) && k-- == 0) return m;
+            foreach (var m in mounts) if (Eligible(m, def) && k-- == 0) return m;
             return null;
         }
 
-        static bool Eligible(CannonMount m, HazardKind family) => m != null && m.gameObject.activeSelf && m.Record.family == family;
+        /// <summary>Does this level have an enabled cannon that fires <paramref name="def"/>?</summary>
+        public bool HasCannonFor(HazardDefinition def)
+        {
+            foreach (var m in mounts) if (Eligible(m, def)) return true;
+            return false;
+        }
+
+        static bool Eligible(CannonMount m, HazardDefinition def)
+        {
+            if (m == null || !m.gameObject.activeSelf) return false;
+            var rec = m.Record;
+            if (rec.hazard == def) return true;
+            // Compatibility: a plain Cube/HalfMoon/Cone hazard also fires from a placed cannon of its family
+            // (a cannon hazard only from cannons of that hazard, or legacy cannons that name no hazard).
+            return rec.Kind == def.kind && (!def.IsCannon || rec.hazard == null);
+        }
     }
 }

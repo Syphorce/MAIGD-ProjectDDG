@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
   m_Name: MyFirstLevel
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons: []
   levelId: 8024a0783ada449d8289f74c17f82efd
   displayName: New Level
   formatVersion: 2
@@ -33,6 +34,12 @@ MonoBehaviour:
     components: []
   markers: []
   damageOverrides: []
+  economy:
+    payout: 10000
+    penalty: 1
+    financialPenalty: 5000
+    healthPenalty: 10
+    briefing: 
   hazards:
     waves:
     - label: Wave 1
@@ -54,6 +61,7 @@ MonoBehaviour:
         - spawnerId: b1ba294f364544d8b23e728429c232b8
           enabled: 1
           hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+          cannonId: 
           bearingDegrees: 0
           angularSweepPerShot: 0
           aim: 0
@@ -70,6 +78,7 @@ MonoBehaviour:
         - spawnerId: 015af745baa5447d9c11c03dcebdb8f8
           enabled: 1
           hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+          cannonId: 
           bearingDegrees: 90
           angularSweepPerShot: 0
           aim: 0
@@ -86,6 +95,7 @@ MonoBehaviour:
         - spawnerId: 8fc806cf4ddc479baca9396fa52cdc6c
           enabled: 1
           hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+          cannonId: 
           bearingDegrees: 180
           angularSweepPerShot: 0
           aim: 0
@@ -102,6 +112,7 @@ MonoBehaviour:
         - spawnerId: 7eb6c275229e472d83ac545a001151f4
           enabled: 1
           hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+          cannonId: 
           bearingDegrees: 270
           angularSweepPerShot: 0
           aim: 0
@@ -110,6 +121,23 @@ MonoBehaviour:
           interval: 2
           count: 0
           duration: 18
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+        - spawnerId: f29fe2426e3846059f6cf96c740c1570
+          enabled: 1
+          hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+          cannonId: 
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1
+          interval: 1
+          count: 1
+          duration: 0
           speed: 0
           warningDuration: 0
           lifetime: 0

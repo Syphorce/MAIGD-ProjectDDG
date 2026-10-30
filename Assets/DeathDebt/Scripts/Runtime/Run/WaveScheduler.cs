@@ -51,6 +51,8 @@ namespace DeathDebt
             authored?.End();
             launched.Clear();
             wave = null;
+            // Wave end, defeat, intermission: cannons retract along their deploy path (no impact while retracting).
+            if (spawner != null && spawner.cannons != null) spawner.cannons.RetractAll();
         }
 
         void Update()

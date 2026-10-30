@@ -162,6 +162,8 @@ namespace DeathDebt
                     foreach (var f in w.families)
                     {
                         if (f.hazard == null) sb.AppendLine($"{wn}: family without a hazard definition.");
+                        else if (f.hazard.IsCannon && !HasCannonFor(f.hazard))
+                            sb.AppendLine($"{wn}: family '{f.hazard.name}' is a cannon hazard but no enabled placed cannon has that Hazard, so it can never fire.");
                         total += f.weight;
                     }
                     if (w.families.Count > 0 && total <= 0f) sb.AppendLine($"{wn}: family weights sum to zero.");
@@ -181,6 +183,8 @@ namespace DeathDebt
                             spawners++;
                             if (s.hazard == null) sb.AppendLine($"{wn}: spawner '{s.spawnerId}' has no hazard.");
                             if (!string.IsNullOrEmpty(s.cannonId) && FindCannon(s.cannonId) == null) sb.AppendLine($"{wn}: spawner '{s.spawnerId}' is bound to cannon '{s.cannonId}', which does not exist.");
+                            else if (string.IsNullOrEmpty(s.cannonId) && s.hazard != null && s.hazard.IsCannon && !HasCannonFor(s.hazard))
+                                sb.AppendLine($"{wn}: spawner '{s.spawnerId}' uses cannon hazard '{s.hazard.name}' but no enabled placed cannon has that Hazard, so it can never fire.");
                             if (s.interval < 0.05f && LevelTimeline.EmissionCount(s) > 1) sb.AppendLine($"{wn}: spawner '{s.spawnerId}' interval below 0.05 s.");
                             if (float.IsNaN(s.bearingDegrees) || float.IsInfinity(s.bearingDegrees)) sb.AppendLine($"{wn}: spawner '{s.spawnerId}' has an invalid bearing.");
                         }

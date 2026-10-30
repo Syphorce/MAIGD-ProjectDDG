@@ -70,7 +70,18 @@ namespace DeathDebt.Editor
             foreach (var guid in AssetDatabase.FindAssets("t:HazardDefinition"))
             {
                 var h = AssetDatabase.LoadAssetAtPath<HazardDefinition>(AssetDatabase.GUIDToAssetPath(guid));
-                if (h != null) return h;
+                if (h != null && !h.IsCannon) return h; // new waves/spawners start from an ordinary hazard
+            }
+            return null;
+        }
+
+        /// <summary>The first cannon hazard asset (new placed cannons start as this), or null when none exist yet.</summary>
+        public static HazardDefinition DefaultCannonHazard()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:HazardDefinition"))
+            {
+                var h = AssetDatabase.LoadAssetAtPath<HazardDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                if (h != null && h.IsCannon) return h;
             }
             return null;
         }

@@ -129,8 +129,8 @@ namespace DeathDebt.Tests
             var l = NewLevel();
             try
             {
-                var floor = l.cannons[LevelEditOps.AddCannon(l, HazardKind.Cube, false).s];
-                var wall = l.cannons[LevelEditOps.AddCannon(l, HazardKind.Cube, true).s];
+                var floor = l.cannons[LevelEditOps.AddCannon(l, null, false).s];
+                var wall = l.cannons[LevelEditOps.AddCannon(l, null, true).s];
                 Assert.AreEqual(0f, Vector3.Distance(Vector3.up, floor.Normal), 1e-4f);
                 Assert.AreEqual(0f, Vector3.Distance(Vector3.back, wall.Normal), 1e-4f, "north wall (+Z) cannon emerges toward -Z");
                 Assert.Greater(wall.position.y, 0f, "authored Y is kept");
@@ -144,7 +144,7 @@ namespace DeathDebt.Tests
             var l = NewLevel();
             try
             {
-                var a = LevelEditOps.AddCannon(l, HazardKind.Cube, false);
+                var a = LevelEditOps.AddCannon(l, null, false);
                 Assert.IsFalse(string.IsNullOrEmpty(l.cannons[a.s].cannonId));
                 var b = LevelEditOps.Clone(l, a);
                 Assert.AreEqual(2, l.cannons.Count);
@@ -166,7 +166,7 @@ namespace DeathDebt.Tests
             var l = NewLevel();
             try
             {
-                var a = LevelEditOps.AddCannon(l, HazardKind.Cube, false);
+                var a = LevelEditOps.AddCannon(l, null, false);
                 var oldId = l.cannons[a.s].cannonId;
                 l.hazards.waves[0].groups[0].spawners[0].cannonId = oldId;
                 l.RegenerateIds();
@@ -210,6 +210,142 @@ namespace DeathDebt.Tests
                 Assert.IsTrue(f.IsPublic, $"{n} is Inspector-visible");
                 Assert.IsNotEmpty(f.GetCustomAttributes(typeof(TooltipAttribute), false), $"{n} has a tooltip");
             }
+        }
+
+        // ---- cannon hazards (a hazard definition with a Cannon Prefab, created like ConeHazard) ----
+
+        static HazardDefinition CannonHazard(HazardKind kind, string name)
+        {
+            var d = ScriptableObject.CreateInstance<HazardDefinition>();
+            d.name = name;
+            d.kind = kind;
+            d.cannonPrefab = new GameObject(name + "_model");
+            return d;
+        }
+
+        static void Dispose(HazardDefinition d) { if (d == null) return; if (d.cannonPrefab != null) Object.DestroyImmediate(d.cannonPrefab); Object.DestroyImmediate(d); }
+
+        [Test]
+        public void CannonHazard_IsRecognisedByItsPrefab_AndOrdinaryHazardsAreNot()
+        {
+            var plain = ScriptableObject.CreateInstance<HazardDefinition>();
+            var cannon = CannonHazard(HazardKind.Cone, "CannonCone");
+            try
+            {
+                Assert.IsFalse(plain.IsCannon);
+                Assert.IsTrue(cannon.IsCannon);
+            }
+            finally { Object.DestroyImmediate(plain); Dispose(cannon); }
+        }
+
+        [Test]
+        public void PlacedCannon_KindFollowsItsHazard_AndFallsBackToTheLegacyFamily()
+        {
+            var h = CannonHazard(HazardKind.HalfMoon, "CannonHM");
+            try
+            {
+                var legacy = new PlacedCannon { family = HazardKind.Cone };
+                Assert.AreEqual(HazardKind.Cone, legacy.Kind, "no hazard = legacy family");
+                var c = new PlacedCannon { hazard = h, family = HazardKind.Cone };
+                Assert.AreEqual(HazardKind.HalfMoon, c.Kind, "the hazard wins");
+            }
+            finally { Dispose(h); }
+        }
+
+        [Test]
+        public void Validate_CannonHazardWithNoPlacedCannon_IsAnError_AndPlacingOneFixesIt()
+        {
+            var h = CannonHazard(HazardKind.Cube, "CannonCube");
+            var l = ScriptableObject.CreateInstance<DeathDebtLevelDefinition>();
+            try
+            {
+                l.hazards.waves.Add(LevelEditOps.NewWave(1, h));
+                l.EnsureIds();
+                StringAssert.Contains("can never fire", l.Validate(), "a cannon hazard with no cannon would never fire");
+                LevelEditOps.AddCannon(l, h, false);
+                StringAssert.DoesNotContain("can never fire", l.Validate());
+                l.cannons[0].enabled = false;
+                StringAssert.Contains("can never fire", l.Validate(), "disabled cannons do not count");
+            }
+            finally { Object.DestroyImmediate(l); Dispose(h); }
+        }
+
+        [Test]
+        public void Validator_CannonHazardNeedsNoBinding_ButAPlainHazardStillWarnsAsLegacy()
+        {
+            var cannonHz = CannonHazard(HazardKind.Cube, "CannonCube");
+            var plain = ScriptableObject.CreateInstance<HazardDefinition>();
+            var l = ScriptableObject.CreateInstance<DeathDebtLevelDefinition>();
+            try
+            {
+                LevelEditOps.AddCannon(l, cannonHz, false);
+                l.hazards.waves.Add(LevelEditOps.NewWave(1, cannonHz));
+                l.EnsureIds();
+                var issues = LevelValidator.Validate(l);
+                Assert.IsFalse(issues.Exists(i => i.message.Contains("wall bearing")), "a cannon hazard is not a legacy wall emitter");
+                Assert.IsFalse(HasErrors(issues));
+                l.hazards.waves[0].groups[0].spawners[0].hazard = plain;
+                Assert.IsTrue(LevelValidator.Validate(l).Exists(i => i.severity == Severity.Warning && i.message.Contains("wall bearing")));
+            }
+            finally { Object.DestroyImmediate(l); Object.DestroyImmediate(plain); Dispose(cannonHz); }
+        }
+
+        static bool HasErrors(System.Collections.Generic.List<Issue> issues) => issues.Exists(i => i.severity == Severity.Error);
+
+        [Test]
+        public void Validator_WarnsWhenTheBoundCannonIsADifferentFamilyFromTheSpawnerHazard()
+        {
+            var cube = CannonHazard(HazardKind.Cube, "CannonCube");
+            var half = CannonHazard(HazardKind.HalfMoon, "CannonHM");
+            var l = ScriptableObject.CreateInstance<DeathDebtLevelDefinition>();
+            try
+            {
+                var node = LevelEditOps.AddCannon(l, half, false);
+                l.hazards.waves.Add(LevelEditOps.NewWave(1, cube));
+                l.EnsureIds();
+                l.hazards.waves[0].groups[0].spawners[0].cannonId = l.cannons[node.s].cannonId;
+                Assert.IsTrue(LevelValidator.Validate(l).Exists(i => i.severity == Severity.Warning && i.message.Contains("bound cannon")));
+            }
+            finally { Object.DestroyImmediate(l); Dispose(cube); Dispose(half); }
+        }
+
+        [Test]
+        public void RemovingACannon_UnbindsItsSpawners_SoNothingDangles()
+        {
+            var h = CannonHazard(HazardKind.Cube, "CannonCube");
+            var l = ScriptableObject.CreateInstance<DeathDebtLevelDefinition>();
+            try
+            {
+                var a = LevelEditOps.AddCannon(l, h, false);
+                var b = LevelEditOps.AddCannon(l, h, true);
+                l.hazards.waves.Add(LevelEditOps.NewWave(1, h));
+                l.EnsureIds();
+                var spawners = l.hazards.waves[0].groups[0].spawners;
+                spawners[0].cannonId = l.cannons[a.s].cannonId;
+                spawners.Add(new LevelSpawner { hazard = h, cannonId = l.cannons[b.s].cannonId });
+                l.EnsureIds();
+                LevelEditOps.Remove(l, a);
+                Assert.AreEqual("", spawners[0].cannonId, "binding to the removed cannon cleared");
+                Assert.AreEqual(l.cannons[0].cannonId, spawners[1].cannonId, "other bindings untouched");
+                StringAssert.DoesNotContain("does not exist", l.Validate());
+            }
+            finally { Object.DestroyImmediate(l); Dispose(h); }
+        }
+
+        [Test]
+        public void AddCannon_StartsAsTheGivenHazard_AndCloneKeepsIt()
+        {
+            var h = CannonHazard(HazardKind.Cone, "CannonCone");
+            var l = ScriptableObject.CreateInstance<DeathDebtLevelDefinition>();
+            try
+            {
+                var a = LevelEditOps.AddCannon(l, h, false);
+                Assert.AreSame(h, l.cannons[a.s].hazard);
+                Assert.AreEqual(HazardKind.Cone, l.cannons[a.s].family, "legacy family kept in step for old readers");
+                var b = LevelEditOps.Clone(l, a);
+                Assert.AreSame(h, l.cannons[b.s].hazard);
+            }
+            finally { Object.DestroyImmediate(l); Dispose(h); }
         }
 
         [Test]

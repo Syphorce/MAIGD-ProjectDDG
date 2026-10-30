@@ -16,12 +16,14 @@ MonoBehaviour:
   - cannonId: 0633cc928bc7461f9d1e9667c40dcb96
     enabled: 1
     label: Floor Cannon
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
     family: 0
     position: {x: 0, y: 0, z: 5}
     mountEuler: {x: 0, y: 0, z: 0}
   - cannonId: 2e1b710ce75c435ab044b0a8b39b22e1
     enabled: 1
     label: Wall Cannon
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
     family: 1
     position: {x: 0, y: 1.5, z: 12.95}
     mountEuler: {x: -90, y: 0, z: 0}
@@ -72,8 +74,8 @@ MonoBehaviour:
         spawners:
         - spawnerId: 620f2b5ba70a42d7a0cc14365ab24c8d
           enabled: 1
-          hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
-          cannonId: 0633cc928bc7461f9d1e9667c40dcb96
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: 
           bearingDegrees: 0
           angularSweepPerShot: 0
           aim: 0
@@ -89,8 +91,8 @@ MonoBehaviour:
           seed: 0
         - spawnerId: 4f8478cf1af34d69a33b2e3f86fd8b05
           enabled: 1
-          hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
-          cannonId: 2e1b710ce75c435ab044b0a8b39b22e1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: 
           bearingDegrees: 0
           angularSweepPerShot: 0
           aim: 0

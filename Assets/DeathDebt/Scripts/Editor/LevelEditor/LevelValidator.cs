@@ -90,8 +90,14 @@ namespace DeathDebt.Editor
                         if (s.count < 0) Error(issues, $"{sn}: count cannot be negative.", sref);
                         if (s.duration < 0f) Error(issues, $"{sn}: duration cannot be negative.", sref);
                         if (s.speed < 0f || s.warningDuration < 0f || s.lifetime < 0f) Error(issues, $"{sn}: overrides cannot be negative.", sref);
-                        if (s.enabled && w.mode != WaveMode.Random && string.IsNullOrEmpty(s.cannonId))
-                            Warn(issues, $"{sn}: not bound to a placed cannon, so it fires from a wall bearing (legacy compatibility only). Bind it to a cannon for production levels.", sref);
+                        if (s.enabled && w.mode != WaveMode.Random && string.IsNullOrEmpty(s.cannonId) && s.hazard != null && !s.hazard.IsCannon)
+                            Warn(issues, $"{sn}: fires from a wall bearing (legacy compatibility only). Use a cannon hazard (e.g. CannonCubeHazard) for production levels.", sref);
+                        if (s.enabled && !string.IsNullOrEmpty(s.cannonId) && s.hazard != null)
+                        {
+                            var bound = l.FindCannon(s.cannonId);
+                            if (bound != null && bound.Kind != s.hazard.kind)
+                                Warn(issues, $"{sn}: its hazard is a {s.hazard.kind} but the bound cannon is a {bound.Kind}; the cannon will fire the spawner's hazard.", sref);
+                        }
                         if (s.enabled && w.mode != WaveMode.Random && s.interval > 0f && LevelTimeline.EmissionCount(s) > MaxEmissionsPerSpawner)
                         {
                             Error(issues, $"{sn}: emits more than {MaxEmissionsPerSpawner} times; lower the count or duration.", sref);

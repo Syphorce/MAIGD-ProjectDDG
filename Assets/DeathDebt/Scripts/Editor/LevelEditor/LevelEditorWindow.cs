@@ -101,8 +101,8 @@ namespace DeathDebt.Editor
             var buttons = new VisualElement();
             buttons.AddToClassList("dd-tree-buttons");
             buttons.Add(new Button(() => Apply(() => LevelEditOps.Add(session.draft, selected, LevelAssetOps.DefaultHazard()))) { text = "Add" });
-            buttons.Add(new Button(() => Apply(() => LevelEditOps.AddCannon(session.draft, HazardKind.Cube, false))) { text = "+ Floor Cannon", tooltip = "Place a cannon on the floor (emerges up). Edit position and orientation numerically or with the Scene View handle." });
-            buttons.Add(new Button(() => Apply(() => LevelEditOps.AddCannon(session.draft, HazardKind.Cube, true))) { text = "+ Wall Cannon", tooltip = "Place a cannon on the wall (emerges into the arena). Adjust orientation numerically." });
+            buttons.Add(new Button(() => Apply(() => LevelEditOps.AddCannon(session.draft, LevelAssetOps.DefaultCannonHazard(), false))) { text = "+ Floor Cannon", tooltip = "Place a cannon on the floor (emerges up). Edit position and orientation numerically or with the Scene View handle." });
+            buttons.Add(new Button(() => Apply(() => LevelEditOps.AddCannon(session.draft, LevelAssetOps.DefaultCannonHazard(), true))) { text = "+ Wall Cannon", tooltip = "Place a cannon on the wall (emerges into the arena). Adjust orientation numerically." });
             buttons.Add(new Button(() => Apply(() => LevelEditOps.Clone(session.draft, selected))) { text = "Clone" });
             buttons.Add(new Button(() => Apply(() => { LevelEditOps.ToggleEnabled(session.draft, selected); return selected; })) { text = "Enable/Disable" });
             buttons.Add(new Button(() => Apply(() => LevelEditOps.Move(session.draft, selected, -1))) { text = "▲" });
@@ -605,17 +605,20 @@ namespace DeathDebt.Editor
             var idProp = spawnerProp.FindPropertyRelative("cannonId");
             if (idProp == null) return;
             var cannons = session.draft.cannons;
-            var choices = new List<string> { "(none: legacy wall emitter)" };
+            var spawnerHazard = spawnerProp.FindPropertyRelative("hazard")?.objectReferenceValue as HazardDefinition;
+            var choices = new List<string> { spawnerHazard != null && spawnerHazard.IsCannon ? "(automatic: a placed cannon of this hazard)" : "(none: legacy wall emitter)" };
             int index = 0;
             for (int i = 0; i < cannons.Count; i++)
             {
                 var c = cannons[i];
-                choices.Add($"{c.label} · {c.family} · {c.cannonId.Substring(0, System.Math.Min(6, c.cannonId.Length))}");
+                string type = c.hazard != null ? c.hazard.name : $"{c.Kind}, legacy";
+                string warn = spawnerHazard != null && spawnerHazard.kind != c.Kind ? "⚠ different family · " : "";
+                choices.Add($"{warn}{c.label} · {type} · {c.cannonId.Substring(0, System.Math.Min(6, c.cannonId.Length))}");
                 if (c.cannonId == idProp.stringValue) index = i + 1;
             }
             var dd = new DropdownField("Cannon", choices, index)
             {
-                tooltip = "The placed cannon that fires this emitter. Its position replaces the wall bearing."
+                tooltip = "Optional. A spawner whose Hazard is a cannon hazard fires from a placed cannon of that hazard automatically; pick one here to fix which cannon fires it."
             };
             string path = idProp.propertyPath;
             dd.RegisterValueChangedCallback(_ =>

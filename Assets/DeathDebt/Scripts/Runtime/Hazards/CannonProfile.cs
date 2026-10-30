@@ -10,7 +10,7 @@ namespace DeathDebt
     [CreateAssetMenu(fileName = "CannonProfile", menuName = "Death Debt/Cannon Profile")]
     public class CannonProfile : ScriptableObject
     {
-        [Header("Models (TEMP family mapping, not HCD-approved)")]
+        [Header("Fallback models (TEMP). Cannon hazards carry their own Cannon Prefab; these serve legacy cannons with no hazard.")]
         [Tooltip("Cube / Linear family. Twin-barrel model: both barrels fire (alternating).")]
         public GameObject cubePrefab;
         public GameObject halfMoonPrefab;
@@ -21,8 +21,8 @@ namespace DeathDebt
         [Min(0f)] public float cueLeadSeconds = 0.6f;
         [Tooltip("Seconds to emerge. Faster = harder impact (closing speed).")]
         [Min(0.05f)] public float deploySeconds = 0.35f;
-        [Tooltip("Meters the body travels while emerging; it starts this far below the surface (hidden).")]
-        [Min(0.1f)] public float deployDistance = 1f;
+        [Tooltip("Meters the body travels while emerging; it starts this far below the surface (hidden). Must exceed the model's height or the hidden top shows (the concealment check warns).")]
+        [Min(0.1f)] public float deployDistance = 1.1f; // > tallest shipped model (1.04 m) so the hidden body is fully below the surface
         [Tooltip("Seconds to retract along the same path.")]
         [Min(0.05f)] public float retractSeconds = 0.5f;
 

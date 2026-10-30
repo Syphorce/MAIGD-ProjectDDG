@@ -15,6 +15,7 @@ namespace DeathDebt.Editor
         public const string ProfilePath = "Assets/DeathDebt/Settings/CannonProfile_Default.asset";
         public const string LevelDir = "Assets/DeathDebt/Levels/WP2";
         public const string SliceLevelPath = LevelDir + "/WP2_CannonSlice.asset";
+        public const string CannonHazardDir = "Assets/DeathDebt/Settings/CannonHazards";
         const string PrefabDir = "Assets/Sci-fi turrets/Sci-fi Turret Prefabs/";
         const string HazardDir = "Assets/DeathDebt/Settings/Hazards/";
 
@@ -48,16 +49,49 @@ namespace DeathDebt.Editor
             return p;
         }
 
+        /// <summary>
+        /// Creates CannonCubeHazard / CannonHalfMoonHazard / CannonConeHazard if missing (never overwrites). Each starts as a
+        /// copy of its family's hazard (same speed, damage, warning, shared projectile and warning prefabs) plus the
+        /// Cannon Prefab. They live outside Settings/Hazards on purpose: the prefab builder names projectile prefabs by
+        /// kind, so a second Cube-kind definition there would overwrite the first one's prefab.
+        /// </summary>
+        public static HazardDefinition[] EnsureCannonHazards()
+        {
+            if (!AssetDatabase.IsValidFolder(CannonHazardDir)) AssetDatabase.CreateFolder("Assets/DeathDebt/Settings", "CannonHazards");
+            return new[]
+            {
+                EnsureCannonHazard("CannonCubeHazard", "Cannon Cube", HazardDir + "CubeHazard.asset", "Canon_lvl_3.prefab"),     // twin barrel
+                EnsureCannonHazard("CannonHalfMoonHazard", "Cannon Half-Moon", HazardDir + "HalfMoonHazard.asset", "Canon_lvl_2.prefab"),
+                EnsureCannonHazard("CannonConeHazard", "Cannon Cone", HazardDir + "ConeHazard.asset", "Canon_lvl_1.prefab"),
+            };
+        }
+
+        static HazardDefinition EnsureCannonHazard(string assetName, string display, string basePath, string prefabFile)
+        {
+            string path = $"{CannonHazardDir}/{assetName}.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<HazardDefinition>(path);
+            if (existing != null) return existing;
+            var baseDef = AssetDatabase.LoadAssetAtPath<HazardDefinition>(basePath);
+            var def = ScriptableObject.CreateInstance<HazardDefinition>();
+            if (baseDef != null) EditorUtility.CopySerialized(baseDef, def);
+            def.displayName = display;
+            def.cannonPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + prefabFile); // TEMP model mapping
+            AssetDatabase.CreateAsset(def, path);
+            AssetDatabase.SaveAssets();
+            return def;
+        }
+
         /// <summary>Creates the profile and the demo level if missing; returns the level.</summary>
         public static DeathDebtLevelDefinition EnsureContent()
         {
             EnsureProfile();
+            var cannonHazards = EnsureCannonHazards();
             var existing = AssetDatabase.LoadAssetAtPath<DeathDebtLevelDefinition>(SliceLevelPath);
             if (existing != null) return existing;
             if (!AssetDatabase.IsValidFolder(LevelDir)) AssetDatabase.CreateFolder("Assets/DeathDebt/Levels", "WP2");
 
-            var cube = AssetDatabase.LoadAssetAtPath<HazardDefinition>(HazardDir + "CubeHazard.asset");
-            var half = AssetDatabase.LoadAssetAtPath<HazardDefinition>(HazardDir + "HalfMoonHazard.asset");
+            var cube = cannonHazards[0];
+            var half = cannonHazards[1];
             var reference = AssetDatabase.LoadAssetAtPath<DeathDebtLevelDefinition>("Assets/DeathDebt/Levels/G2/G2_MG1_Survival.asset");
 
             var l = ScriptableObject.CreateInstance<DeathDebtLevelDefinition>();
@@ -66,15 +100,16 @@ namespace DeathDebt.Editor
             float r = l.arena != null ? l.arena.arenaRadius : 12.3f;
             l.cannons = new List<PlacedCannon>
             {
-                new PlacedCannon { label = "Floor Cannon", family = HazardKind.Cube, position = new Vector3(0f, 0f, 5f), mountEuler = Vector3.zero },
-                new PlacedCannon { label = "Wall Cannon", family = HazardKind.HalfMoon, position = new Vector3(0f, 1.5f, r - 0.05f), mountEuler = new Vector3(-90f, 0f, 0f) },
+                new PlacedCannon { label = "Floor Cannon", hazard = cube, family = cube.kind, position = new Vector3(0f, 0f, 5f), mountEuler = Vector3.zero },
+                new PlacedCannon { label = "Wall Cannon", hazard = half, family = half.kind, position = new Vector3(0f, 1.5f, r - 0.05f), mountEuler = new Vector3(-90f, 0f, 0f) },
             };
             l.EnsureIds();
 
             var wave = new LevelWave { label = "Slice", mode = WaveMode.Authored, activeSeconds = 40f, maxActive = 4 };
             var g = new SpawnGroup { name = "Slice" };
-            g.spawners.Add(new LevelSpawner { hazard = cube, cannonId = l.cannons[0].cannonId, delay = 1f, interval = 4f, count = 0, duration = 36f });
-            g.spawners.Add(new LevelSpawner { hazard = half, cannonId = l.cannons[1].cannonId, delay = 2.5f, interval = 5f, count = 0, duration = 34f });
+            // No cannon binding: a spawner whose Hazard is a cannon hazard fires from the placed cannon of that hazard.
+            g.spawners.Add(new LevelSpawner { hazard = cube, delay = 1f, interval = 4f, count = 0, duration = 36f });
+            g.spawners.Add(new LevelSpawner { hazard = half, delay = 2.5f, interval = 5f, count = 0, duration = 34f });
             wave.groups.Add(g);
             l.hazards.waves.Add(wave);
             l.EnsureIds();

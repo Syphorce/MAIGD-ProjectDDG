@@ -171,6 +171,16 @@ namespace DeathDebt
         }
 
         /// <summary>
+        /// Moves the player by <paramref name="offset"/> now, through CharacterController.Move, so other geometry still
+        /// blocks it. Used to separate the player from a body that moved into them (collision resolution, not damage).
+        /// </summary>
+        public void Depenetrate(Vector3 offset)
+        {
+            if (controller == null || !controller.enabled || offset.sqrMagnitude < 1e-10f) return;
+            controller.Move(offset);
+        }
+
+        /// <summary>
         /// Starts a knockdown. Refused (false) while one is active (never restarted or extended) or inside the
         /// post-knockdown immunity, which is separate from the health invulnerability window.
         /// </summary>

@@ -50,6 +50,12 @@ namespace DeathDebt
         [Tooltip("Secondary cue only; hazards must read by silhouette and motion first.")]
         public Color color = new Color(0.78f, 0.58f, 0.28f);
 
+        [Header("Cannon (optional)")]
+        [Tooltip("Set this to make the hazard a CANNON hazard: placed cannons of this hazard emerge from a surface and fire this projectile from their muzzle. Empty = an ordinary wall-fired hazard.")]
+        public GameObject cannonPrefab;
+        /// <summary>True for a cannon hazard (it fires from placed cannons, never from a wall bearing).</summary>
+        public bool IsCannon => cannonPrefab != null;
+
         [Header("Prefabs (set by Death Debt ▸ Build Hazard Prefabs)")]
         public Hazard hazardPrefab;
         public HazardWarning warningPrefab;
