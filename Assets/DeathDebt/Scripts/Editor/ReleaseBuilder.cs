@@ -82,10 +82,16 @@ namespace DeathDebt.Editor
                 if (!development && !allowDirty) throw new InvalidOperationException("Release Candidate refused: " + unsaved);
                 Debug.LogWarning("[ReleaseBuilder] Development build from a non-snapshot state: " + unsaved);
             }
+            var scenes = scenesOverride ?? EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+            // ART-03 D1: a scene component whose assembly is excluded from the player ships as a missing script. Refuse before building.
+            var auditText = new StringWriter();
+            var inclusion = BuildInclusionAudit.Audit(scenes, development, auditText);
+            foreach (var f in inclusion) auditText.WriteLine("FINDING: " + f);
+            if (inclusion.Count > 0 && !development)
+                throw new InvalidOperationException("Build refused: scene scripts are not compiled into a release player:\n" + string.Join("\n", inclusion));
+
             if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
             Directory.CreateDirectory(outDir);
-
-            var scenes = scenesOverride ?? EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             var preloaded = PlayerSettings.GetPreloadedAssets();
             BuildReport report;
             try
@@ -114,6 +120,11 @@ namespace DeathDebt.Editor
                     "@echo off\r\nrem Death Debt: separate, labeled test profile (debt $0, Final Gauntlet unlocked). Never touches the normal save.\r\nstart \"\" \"%~dp0" + ExeName + "\" -ddPlaytest\r\n");
                 File.WriteAllText(Path.Combine(outDir, "Play - Reset QA Classmate Playtest Profile.bat"),
                     "@echo off\r\nrem Death Debt: resets ONLY the labeled test profile to debt $0 / Final Gauntlet unlocked, then starts the game.\r\nstart \"\" \"%~dp0" + ExeName + "\" -ddPlaytest -ddPlaytestReset\r\n");
+                File.WriteAllText(Path.Combine(outDir, "Play - QA FRESH NORMAL RULES (isolated slot qa_normal).bat"),
+                    "@echo off\r\nrem Death Debt QA: NORMAL rules (debt $1,000,000, finale locked until earned, no invulnerability, normal timing) in the isolated slot qa_normal. Never touches the normal save or the seeded playtest slot. Delete profiles\\qa_normal.json to start over.\r\nstart \"\" \"%~dp0" + ExeName + "\" -ddProfile qa_normal\r\n");
+                File.WriteAllText(Path.Combine(outDir, "Play - QA SEEDED ENDING (slot playtest, debt 0).bat"),
+                    "@echo off\r\nrem Death Debt QA: SEEDED profile (debt $0, finale unlocked) in slot playtest, reset at launch. Tests the finale/ending quickly; it does NOT prove normal economy/unlock progression.\r\nstart \"\" \"%~dp0" + ExeName + "\" -ddPlaytest -ddPlaytestReset\r\n");
+                File.WriteAllText(Path.Combine(outDir, "ASSEMBLY_INCLUSION_AUDIT.txt"), auditText.ToString(), new UTF8Encoding(false));
                 File.WriteAllText(Path.Combine(outDir, "BUILD_INFO.txt"), Info(outDir, buildId, development, scenes, s), new UTF8Encoding(false));
             }
             Debug.Log($"[ReleaseBuilder] {buildId}: {s.result} errors={s.totalErrors} warnings={s.totalWarnings} {s.totalSize / 1048576} MB in {s.totalTime} -> {outDir}");
@@ -126,7 +137,8 @@ namespace DeathDebt.Editor
             sb.AppendLine("DEATH DEBT - Windows build");
             sb.AppendLine($"Build id:        {buildId}");
             sb.AppendLine($"Build type:      {(development ? "DEVELOPMENT (QA harness; not for distribution)" : "Release Candidate (non-development player)")}");
-            sb.AppendLine($"Built (UTC):     {s.buildEndedAt.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}");
+            // buildEndedAt is already UTC (Kind unspecified); ToUniversalTime() shifted it by the local offset (+4 h in EDT).
+            sb.AppendLine($"Built (UTC):     {DateTime.SpecifyKind(s.buildEndedAt, DateTimeKind.Utc):yyyy-MM-ddTHH:mm:ssZ} (local {DateTime.SpecifyKind(s.buildEndedAt, DateTimeKind.Utc).ToLocalTime():yyyy-MM-ddTHH:mm:sszzz})");
             sb.AppendLine($"Source commit:   {Git("rev-parse HEAD")}");
             string dirty = Git("status --porcelain --untracked-files=no");
             sb.AppendLine($"Working tree:    {(dirty.Length == 0 ? "clean" : "MODIFIED (not a reproducible snapshot)")}");

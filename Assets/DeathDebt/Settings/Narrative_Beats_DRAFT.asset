@@ -1,0 +1,130 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c88ddda8c554d94cacdb6202f86f7d9, type: 3}
+  m_Name: Narrative_Beats_DRAFT
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.NarrativeBeatSet
+  cardArmSeconds: 0.35
+  beats:
+  - id: TNC.INTRO.001
+    trigger: 0
+    face: 1
+    oncePerProfile: 1
+    reviewStatus: "DRAFT [PLACEHOLDER] - HCD approval required (GDD \xA73.2.2: no
+      line is approved)"
+    cards:
+    - speaker: 
+      text: You bet everything you had. Then everything you could borrow. You lost
+        it all.
+    - speaker: 
+      text: 'Your debt: {debt}. The lender sold your contract to the show.'
+    - speaker: HOST
+      text: Welcome, contestant! Survive the games. Earn your way out. The whole
+        world is watching!
+  - id: TNC.EPISODE.001
+    trigger: 1
+    face: 1
+    oncePerProfile: 0
+    reviewStatus: "DRAFT [PLACEHOLDER] - HCD approval required (GDD \xA73.2.2: no
+      line is approved)"
+    cards:
+    - speaker: HOST
+      text: 'Lights up! Our contestant takes the floor. Tonight''s debt: {debt}.'
+  - id: TNC.PAYOUT.RECEIPT.001
+    trigger: 2
+    face: 1
+    oncePerProfile: 1
+    reviewStatus: "DRAFT [PLACEHOLDER] - HCD approval required (GDD \xA73.2.2: no
+      line is approved)"
+    cards:
+    - speaker: HOST
+      text: A fine opening! Give our contestant a hand!
+    - speaker: 
+      text: Payout {payout}. The House takes {deduction} automatically toward your
+        debt. You carry {kept}.
+  - id: TNC.INTERMISSION.RULES.001
+    trigger: 3
+    face: 2
+    oncePerProfile: 1
+    reviewStatus: "DRAFT [PLACEHOLDER] - HCD approval required (GDD \xA73.2.2: no
+      line is approved)"
+    cards:
+    - speaker: 
+      text: 'Between games the cameras cut away. Choose one: BUY a card, REPAY debt,
+        or SAVE your cash.'
+    - speaker: 
+      text: 'HEAL is separate: it costs carried cash and restores health.'
+    - speaker: HOST
+      text: Take your time. The next game will not.
+  - id: TNC.OBJECTIVE.FAIL.001
+    trigger: 4
+    face: 1
+    oncePerProfile: 0
+    reviewStatus: "DRAFT [PLACEHOLDER] - HCD approval required (GDD \xA73.2.2: no
+      line is approved)"
+    cards:
+    - speaker: HOST
+      text: Ooh, so close! The objective was not met.
+    - speaker: 
+      text: 'Penalty: {penaltyCash} taken from carried cash, {penaltyHp} health.'
+  - id: TNC.FAILURE.001
+    trigger: 5
+    face: 0
+    oncePerProfile: 0
+    reviewStatus: "DRAFT [PLACEHOLDER] - HCD approval required (GDD \xA73.2.2: no
+      line is approved)"
+    cards:
+    - speaker: 
+      text: 'Run over. Carried cash lost: {forfeited}. Payments already made to the
+        debt stay paid. Debt: {debt}.'
+  - id: TNC.NORMAL.VICTORY.001
+    trigger: 6
+    face: 2
+    oncePerProfile: 0
+    reviewStatus: "DRAFT [PLACEHOLDER] - HCD approval required (GDD \xA73.2.2: no
+      line is approved)"
+    cards:
+    - speaker: 
+      text: 'Path complete. Banked {banked} to your wallet. Debt: {debt}.'
+    - speaker: HOST
+      text: Your winnings are safe. For tonight.
+  - id: TNC.FINALE.UNLOCK.001
+    trigger: 7
+    face: 2
+    oncePerProfile: 1
+    reviewStatus: "DRAFT [PLACEHOLDER] - HCD approval required (GDD \xA73.2.2: no
+      line is approved)"
+    cards:
+    - speaker: 
+      text: 'Debt: {debt}. The ledger says you owe nothing.'
+    - speaker: HOST
+      text: The debt is settled. One final challenge remains.
+  - id: TNC.FINALE.OFFER.001
+    trigger: 8
+    face: 1
+    oncePerProfile: 0
+    reviewStatus: "DRAFT [PLACEHOLDER] - HCD approval required (GDD \xA73.2.2: no
+      line is approved)"
+    cards:
+    - speaker: HOST
+      text: The Final Gauntlet is ready! Enter now, or not yet. Win it, and you walk
+        free.
+  - id: TNC.FINALE.LOST.001
+    trigger: 9
+    face: 1
+    oncePerProfile: 0
+    reviewStatus: "DRAFT [PLACEHOLDER] - HCD approval required (GDD \xA73.2.2: no
+      line is approved)"
+    cards:
+    - speaker: HOST
+      text: Not tonight! The Final Gauntlet stays unlocked.
+    - speaker: 
+      text: Complete another normal path and the offer returns.

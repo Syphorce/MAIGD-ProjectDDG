@@ -71,9 +71,14 @@ namespace DeathDebt.Experimental
             HairColour = preset.hairColor;
             CreateInspectionCamera();
             Wear(startOutfitId);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             SetView(startView);
+#else
+            SetView(InspectionView.Off); // review-only camera never shows in a release player
+#endif
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD // review hotkeys are compiled out of release players
         void Update()
         {
             var kb = Keyboard.current;
@@ -85,6 +90,8 @@ namespace DeathDebt.Experimental
             if (kb.f5Key.wasPressedThisFrame) SetHead(Skin, Hair, Next(HairColour));
             if (kb.f6Key.wasPressedThisFrame) SetView(Next(View));
         }
+
+#endif
 
         static T Next<T>(T v) where T : System.Enum
         {
@@ -179,6 +186,7 @@ namespace DeathDebt.Experimental
             if (cam == InspectionCamera && Presenter != null) Presenter.SetFullBodyVisible(false);
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         void OnGUI()
         {
             if (!showOverlay || Appearance == null) return;
@@ -186,5 +194,6 @@ namespace DeathDebt.Experimental
                 $"CHARACTER CV{OutfitId:00} {Appearance.preset.displayName} (F1/F2)  skin {Skin} (F3)  hair {Hair} (F4)  colour {HairColour} (F5)  " +
                 $"inspection [{View}] (F6)  |  anim {Driver?.StateName}  legs {Driver?.LegYaw:0}°{(Driver != null && Driver.Reversed ? " reversed" : "")}");
         }
+#endif
     }
 }

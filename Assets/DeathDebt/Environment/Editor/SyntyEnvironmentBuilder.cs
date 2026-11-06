@@ -73,6 +73,7 @@ namespace DeathDebt.Environment.Editor
             BuildStage(Group(root, "StageAlcove"));
             BuildIntake(Group(root, "Intake"));
             BuildMoneyPanel(Group(root, "MoneyPanel"));
+            BuildCannonHousings(Group(root, "CannonHousings"));
             ReskinKeptGateH();
             WireChest();
 
@@ -83,6 +84,41 @@ namespace DeathDebt.Environment.Editor
             EditorSceneManager.SaveScene(scene);
             Debug.Log($"[ART03] Built {RootName}: {root.GetComponentsInChildren<Renderer>(true).Length} renderers, {problems.Count} problems.");
             return root;
+        }
+
+        /// <summary>
+        /// ART-03 closure: the wall cannons' hidden bodies are buried 1.11 m below the mount plane but the Gate H boundary collider is
+        /// thinner, so the body extends past its back face. One non-colliding housing (art only, behind the Synty module, outside the
+        /// player-reachable space) per production-cannon mount covers that volume; <see cref="CannonBacking"/> lets the mount's
+        /// concealment check verify it. Gameplay colliders and the boundary are unchanged.
+        /// </summary>
+        // Must match Scripts/Editor/LevelEditor/ProductionCannonPlacement (HZ-09): bearings per family, mount radius/height.
+        const float CannonMountRadius = 13.1f, CannonMountHeight = 1.5f;
+        static readonly (string, float)[] CannonMounts =
+        {
+            ("Cube", 45f), ("Cube", 225f), ("HalfMoon", 135f), ("HalfMoon", 315f), ("Cone", 67.5f), ("Cone", 247.5f),
+        };
+
+        static void BuildCannonHousings(Transform parent)
+        {
+            var steel = Flat("A3_CannonHousing", new Color(0.07f, 0.07f, 0.08f));
+            foreach (var (kind, bearing) in CannonMounts)
+                {
+                    float rad = bearing * Mathf.Deg2Rad;
+                    var frame = new GameObject($"Housing_{kind}_{bearing:0.#}").transform;
+                    frame.SetParent(parent, false);
+                    frame.SetPositionAndRotation(new Vector3(Mathf.Sin(rad) * CannonMountRadius, CannonMountHeight, Mathf.Cos(rad) * CannonMountRadius),
+                        Quaternion.Euler(-90f, bearing, 0f)); // local +Y = out of the wall toward the arena centre
+                    // Behind the module's back face (0.30 m below the mount plane) down to 1.60 m (body is buried 1.11 m).
+                    var center = new Vector3(0f, -0.95f, 0f); var size = new Vector3(2.4f, 1.3f, 2.4f);
+                    var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    box.name = "Housing"; box.transform.SetParent(frame, false);
+                    box.transform.localPosition = center; box.transform.localScale = size;
+                    box.GetComponent<Renderer>().sharedMaterial = steel;
+                    box.isStatic = true; RemoveColliders(box);
+                    var backing = frame.gameObject.AddComponent<CannonBacking>();
+                    backing.localCenter = center; backing.localSize = size;
+                }
         }
 
         // ------------------------------------------------------------ Gate H interplay (ART-03 scene only)

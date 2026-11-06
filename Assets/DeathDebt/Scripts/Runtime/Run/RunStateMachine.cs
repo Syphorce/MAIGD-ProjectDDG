@@ -137,8 +137,8 @@ namespace DeathDebt
         /// <summary>Health actually restored by the last Heal.</summary>
         public int LastHealed { get; private set; }
         /// <summary>A modal screen ignores input for a moment after it opens, so a held or buffered key can't confirm (GDD §9.2).</summary>
-        public bool ModalInputArmed => Time.unscaledTime - stateEnteredUnscaled >= (balanceSettings != null ? balanceSettings.modalInputArmSeconds : 0.35f);
-        public bool ResultDismissable => !IsPathMode || Time.unscaledTime - stateEnteredUnscaled >= (balanceSettings != null ? balanceSettings.resultHoldSeconds : 0.75f);
+        public bool ModalInputArmed => !PresentationHeld && Time.unscaledTime - stateEnteredUnscaled >= (balanceSettings != null ? balanceSettings.modalInputArmSeconds : 0.35f);
+        public bool ResultDismissable => !PresentationHeld && (!IsPathMode || Time.unscaledTime - stateEnteredUnscaled >= (balanceSettings != null ? balanceSettings.resultHoldSeconds : 0.75f));
 
         /// <summary>Normal path: a run started (Session is new).</summary>
         public event Action RunStarted;
@@ -287,6 +287,7 @@ namespace DeathDebt
                     if (input.CurrentMode == InputRouter.Mode.Gameplay && input.Begin.WasPressedThisFrame()) BeginTrial();
                     break;
                 case RunState.Intro:
+                    if (PresentationHeld) break; // a narrative beat (episode open) holds the countdown; nothing spawns in Intro
                     IntroRemaining -= Time.deltaTime; // scaled: pause stops the countdown
                     if (IntroRemaining <= 0f) BeginLive();
                     break;
@@ -300,7 +301,7 @@ namespace DeathDebt
                     }
                     break;
                 case RunState.Resolve:
-                    if (pause.IsPaused) break;
+                    if (pause.IsPaused || PresentationHeld) break;
                     if (Session != null && Session.HasPendingCommit)
                     {
                         commitRetryTimer -= Time.unscaledDeltaTime;
@@ -311,7 +312,7 @@ namespace DeathDebt
                     if (resolveRemaining <= 0f) FinishResolve();
                     break;
                 case RunState.Intermission:
-                    if (!pause.IsPaused && ModalInputArmed) ReadIntermissionKeys();
+                    if (!pause.IsPaused && ModalInputArmed) ReadIntermissionKeys(); // ModalInputArmed is false during a narrative hold
                     break;
                 case RunState.Defeat:
                 case RunState.Victory:
@@ -320,6 +321,43 @@ namespace DeathDebt
                     if (!pause.IsPaused && ResultDismissable && !FinaleOffered && input.MenuRestart.WasPressedThisFrame()) Retry();
                     break;
             }
+        }
+
+        // ---- narrative presentation hold (GDD §3.4) ----
+
+        /// <summary>
+        /// A narrative beat is on screen. The current state's clocks (Intro countdown, Resolve banner) and menu inputs wait
+        /// (<see cref="ModalInputArmed"/> and <see cref="ResultDismissable"/> read false), and gameplay input is off. Only safe
+        /// states can hold: never Wave (hazards live) or Ending (it is its own presentation).
+        /// </summary>
+        public bool PresentationHeld { get; private set; }
+        RunState heldState;
+        InputRouter.Mode heldMode;
+        bool heldPlayerInput;
+
+        public bool HoldForPresentation()
+        {
+            if (PresentationHeld) return true;
+            if (State == RunState.Wave || State == RunState.Ending || State == RunState.Cards) return false;
+            PresentationHeld = true;
+            heldState = State;
+            heldMode = input.CurrentMode;
+            heldPlayerInput = player.InputEnabled;
+            input.SetMode(InputRouter.Mode.Menu);
+            player.InputEnabled = false;
+            return true;
+        }
+
+        /// <summary>Ends the hold. If the state is unchanged its input comes back and its menu re-arms, so the confirm that
+        /// closed the beat can't also act on the screen underneath; if the state moved on, that state's own input stands.</summary>
+        public void ReleasePresentation()
+        {
+            if (!PresentationHeld) return;
+            PresentationHeld = false;
+            if (State != heldState) return;
+            input.SetMode(heldMode);
+            player.InputEnabled = heldPlayerInput;
+            stateEnteredUnscaled = Time.unscaledTime;
         }
 
         /// <summary>READY → Wave 1 (legacy) or Run Start → first minigame intro (normal path). Ignored in any other state.</summary>
@@ -809,9 +847,28 @@ namespace DeathDebt
         public bool CompleteEnding()
         {
             if (State != RunState.Ending) return false;
+            CompleteEndingCount++;
             Retry();
             return true;
         }
+
+        /// <summary>How many times <see cref="CompleteEnding"/> handed back (QA: one confirm must complete it exactly once).</summary>
+        public int CompleteEndingCount { get; private set; }
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        /// <summary>
+        /// QA fixture only (<c>-ddEndingFixture</c>; development builds and the Editor, never a release build): opens the ending
+        /// from READY without playing the finale, so its page input can be driven through the real UI in seconds. Touches no
+        /// profile, economy or transaction state; completing it returns to READY like the real ending.
+        /// </summary>
+        public bool QAOpenEndingFixture()
+        {
+            if (State != RunState.Ready || path == null || path.ending == null) return false;
+            FreezeForMenu();
+            SetState(RunState.Ending);
+            return true;
+        }
+#endif
 
         // ---- intermission requests (UI buttons and keys) ----
 

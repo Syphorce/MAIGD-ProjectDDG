@@ -33,6 +33,13 @@ namespace DeathDebt
         int Cards => Ending != null ? Ending.cards.Count : 0;
         EndingSequence Ending => run != null && run.path != null ? run.path.ending : null;
         bool Armed => Time.unscaledTime - pageShownAt >= (Ending != null ? Ending.cardArmSeconds : 0.35f);
+        /// <summary>Diagnostics/QA: the current page accepts a confirm, and how long it has been shown (unscaled seconds).</summary>
+        public bool IsArmed => IsOpen && Armed;
+        public float PageAge => Time.unscaledTime - pageShownAt;
+        /// <summary>The profile's narrative-seen flag for the finale-won beat (GDD §3.4 "Finale won").</summary>
+        public const string SeenFlag = "TNC.VICTORY.001";
+        /// <summary>§3.4: not skippable on first view; once this profile has seen it to the end, Escape / East-B skips to the last page.</summary>
+        public bool CanSkip { get; private set; }
 
         void Start()
         {
@@ -77,12 +84,15 @@ namespace DeathDebt
             textBox.Add(footer);
             overlay.Add(textBox);
             overlay.style.display = DisplayStyle.None;
+            overlay.RegisterCallback<NavigationCancelEvent>(e => { Skip(); e.StopPropagation(); });
             root.Add(overlay);
 
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
             audioSource.ignoreListenerPause = true;
             audioSource.spatialBlend = 0f;
+            // Synthesizing the 30 s score takes ~0.2 s: do it at scene load, not as a frame hitch when the ending opens (C-15).
+            if (Ending == null || Ending.music == null) ProceduralScore();
 
             if (run != null)
             {
@@ -106,6 +116,9 @@ namespace DeathDebt
         {
             IsOpen = true;
             Page = 0;
+            var profile = run != null ? run.Profile : null;
+            CanSkip = profile != null && profile.HasSeen(SeenFlag);
+            overlay.BringToFront();
             overlay.style.display = DisplayStyle.Flex;
             if (input != null) input.SetMode(InputRouter.Mode.Menu);
             var e = Ending;
@@ -134,7 +147,18 @@ namespace DeathDebt
                 ShowPage();
                 return true;
             }
+            try { run.Profile?.MarkNarrativeSeen(SeenFlag); }
+            catch (System.Exception e) { Debug.LogWarning($"[EndingView] seen flag not saved: {e.Message}"); }
             return run.CompleteEnding();
+        }
+
+        /// <summary>Escape / East-B: jumps to the completion page, only when this profile has seen the ending before.</summary>
+        public bool Skip()
+        {
+            if (!IsOpen || !Armed || !CanSkip || Page >= Cards) return false;
+            Page = Cards;
+            ShowPage();
+            return true;
         }
 
         void OnNext() => Advance();
@@ -161,7 +185,7 @@ namespace DeathDebt
                 still.Cold = false;
                 next.text = "TO TITLE";
             }
-            hint.text = "[Enter / Space / Click] or [A] Continue";
+            hint.text = CanSkip && Page < Cards ? "[Enter / Space / Click] or [A] Continue   [Esc] or [B] Skip" : "[Enter / Space / Click] or [A] Continue";
             next.schedule.Execute(() => { if (IsOpen) next.Focus(); });
         }
 

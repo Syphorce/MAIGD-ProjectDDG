@@ -18,6 +18,8 @@ Integration owner: <Engineering Lead> · Independent QA owner: <…>
 Task: <one-paragraph goal>
 Acceptance criteria: <requirement IDs or concrete pass conditions>
 Evidence required: <tests to run, counts to report, artifacts and where to store them>
+Test budget (QA-003): <exact test names / standalone flags> · per-invocation timeout ≤ 300 s · launches allowed: <n>
+(no full PlayMode suite, no test over 5 min without prior HCD approval; reruns only for a named reason)
 
 TKT-001: REQUIRED (<Light | Standard | Full>)
 Read Docs/Governance/TKT-001_Technical_Knowledge_Transfer.md (policy + Appendix B template) and include the
@@ -54,6 +56,8 @@ C4 behaviour matches tests: PASS/FAIL · C5 verified vs assumed separated: PASS/
 C6 human-facing summary faithful: PASS/FAIL/PENDING (summary not yet drafted)
 Handoff verification status: VERIFIED / INACCURATE / MISSING / DEFERRED
 Defects for Engineering: <list, or none>
+Test ledger (QA-003): <one row per launch: purpose · selection · build/snapshot · profile · timeout · duration · result · evidence>
+Total test runtime: <s> · Launches: <n> · Token usage: <measured or "Not available">
 ```
 
 ## 4. Definition of Done: status record (one row per substantive feature, in the Gate report)

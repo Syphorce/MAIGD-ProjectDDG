@@ -16,6 +16,8 @@ Full regression costs about 8 minutes of wall time per Gate: PlayMode is 137 tes
 
 **A routine Gate closeout runs L1 + L2, not L3.**
 
+> **Amendment (HCD, 2026-10-30): [QA-003](QA-003_Test_Duration_and_Frequency.md) caps every test invocation at 300 s.** A full PlayMode suite (≈530 s) or any other test over five minutes now needs prior explicit HCD approval, including at L3; do not split a suite solely to run all of it. QA-003 overrides this document where they conflict. The seven-minute pacing check G4E05 is retired from the active gate.
+
 ### Escalation triggers (L2 → L3)
 Run L3, or the relevant subset of it, when a change touches:
 - shared architecture or assembly layout;

@@ -1,3 +1,4 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD // lab review tool: compiled out of release players
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -60,3 +61,4 @@ namespace DeathDebt.Experimental
         }
     }
 }
+#endif

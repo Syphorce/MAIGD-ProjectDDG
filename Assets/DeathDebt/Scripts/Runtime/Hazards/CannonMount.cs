@@ -120,8 +120,40 @@ namespace DeathDebt
             Physics.SyncTransforms();
             var deepest = transform.position - transform.up * (depth + 0.01f);
             if (Physics.Raycast(deepest, transform.up, out var hit, depth, ~0, QueryTriggerInteraction.Ignore) && !hit.collider.transform.IsChildOf(transform))
-                issues.Append($"surface '{hit.collider.name}' is thinner than the buried depth ({depth:0.00} m): the hidden body extends {depth + 0.01f - hit.distance:0.00} m past its back face.");
+            {
+                float backDepth = depth + 0.01f - hit.distance; // depth of the surface's back face below the mount plane
+                if (!OverrunCoveredByBacking(backDepth))
+                    issues.Append($"surface '{hit.collider.name}' is thinner than the buried depth ({depth:0.00} m): the hidden body extends {depth + 0.01f - hit.distance:0.00} m past its back face.");
+            }
             return issues.ToString().Trim();
+        }
+
+        /// <summary>
+        /// True when every sampled point of the hidden body that lies past the surface's back face (deeper than <paramref name="backDepth"/>
+        /// below the mount plane) is inside a non-colliding <see cref="CannonBacking"/> volume (ART-03 housing art) whose housing mesh is
+        /// really present (<see cref="CannonBacking.BackedByHousing"/>). The body box is sampled on a 5 x 5 x 5 grid, so a slab between
+        /// the back face and the housing start is found even when no corner lies in it (QA D2). No usable backing: false.
+        /// </summary>
+        bool OverrunCoveredByBacking(float backDepth)
+        {
+            var usable = new System.Collections.Generic.List<CannonBacking>();
+            foreach (var b in FindObjectsByType<CannonBacking>(FindObjectsSortMode.None))
+                if (b.BackedByHousing(out _)) usable.Add(b);
+            if (usable.Count == 0) return false;
+            var st = solid.transform;
+            const int n = 4; // 5 samples per axis
+            for (int ix = 0; ix <= n; ix++)
+                for (int iy = 0; iy <= n; iy++)
+                    for (int iz = 0; iz <= n; iz++)
+                    {
+                        var f = new Vector3(ix, iy, iz) / n - Vector3.one * 0.5f;
+                        var c = st.TransformPoint(solid.center + Vector3.Scale(solid.size, f));
+                        if (Vector3.Dot(transform.position - c, transform.up) <= backDepth + 0.005f) continue; // still inside the surface
+                        bool covered = false;
+                        foreach (var b in usable) if (b.Contains(c)) { covered = true; break; }
+                        if (!covered) return false;
+                    }
+            return true;
         }
 
         /// <summary>Turns the barrel toward a live target while the cannon is out (Linear: level aim only).</summary>

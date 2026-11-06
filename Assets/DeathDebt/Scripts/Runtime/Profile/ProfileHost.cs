@@ -31,6 +31,9 @@ namespace DeathDebt
         public const string PlaytestArg = "-ddPlaytest";
         /// <summary>With the playtest slot: re-seed it to the predictable starting state at launch.</summary>
         public const string PlaytestResetArg = "-ddPlaytestReset";
+        /// <summary>Set to "1" by QA tooling: a launch without <c>-ddProfile</c>/<c>-ddPlaytest</c> then uses <see cref="QaNoArgSlot"/> instead of the real slot.</summary>
+        public const string QaEnvVar = "DEATHDEBT_QA";
+        public const string QaNoArgSlot = "qa_noarg_isolated";
 
         /// <summary>
         /// Tests only: when set, every ProfileHost uses this store instead of a file (PlayMode suites use an in-memory
@@ -161,6 +164,9 @@ namespace DeathDebt
             for (int i = 0; i < args.Length - 1; i++)
                 if (string.Equals(args[i], CommandLineArg, StringComparison.OrdinalIgnoreCase)) return SanitizeSlot(args[i + 1]);
             if (HasArg(PlaytestArg)) return PlaytestSlot;
+            // ART-03 closure: an automated/QA launch (environment DEATHDEBT_QA=1) that names no slot must never fall through to
+            // the player's real "profile" slot. A normal player launch (variable absent) is unchanged.
+            if (Environment.GetEnvironmentVariable(QaEnvVar) == "1") return QaNoArgSlot;
 #if UNITY_EDITOR
             return SanitizeSlot(UnityEditor.EditorPrefs.GetString(EditorSlotPrefKey, DefaultSlot));
 #else

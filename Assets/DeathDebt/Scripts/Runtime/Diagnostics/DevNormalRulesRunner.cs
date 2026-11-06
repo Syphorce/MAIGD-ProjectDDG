@@ -34,11 +34,21 @@ namespace DeathDebt
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         public int maxAttempts = 4;
+        /// <summary>-ddDefeatFirst: attempt 1 stops dodging and walks into live hazards (real damage -> real death), then the retry runs under normal play.</summary>
+        public bool defeatFirst;
+        /// <summary>-ddEndingFixture (C-08): skips the run, opens the ending through <see cref="RunStateMachine.QAOpenEndingFixture"/>
+        /// and drives its pages with real virtual mouse / keyboard / gamepad input, logging where each event lands.</summary>
+        public bool endingFixture;
+        bool seekHazards;
+        string restartBoundary = "", runStartBoundary = "";
+        bool restartBoundaryClean, runStartBoundaryClean;
         public float dwellSeconds = 4f;
 
         RunStateMachine run;
         MetaFlowView view;
         EndingView ending;
+        NarrativeDirector narrative;
+        int narrativeConfirms;
         PlayerHealth health;
         FirstPersonPlayerMotor player;
         ObjectiveWorld world;
@@ -57,6 +67,8 @@ namespace DeathDebt
             var args = Environment.GetCommandLineArgs();
             if (!Array.Exists(args, a => string.Equals(a, Flag, StringComparison.OrdinalIgnoreCase))) return;
             var r = new GameObject("DevNormalRules").AddComponent<DevNormalRulesRunner>();
+            r.defeatFirst = Array.Exists(args, a => string.Equals(a, "-ddDefeatFirst", StringComparison.OrdinalIgnoreCase));
+            r.endingFixture = Array.Exists(args, a => string.Equals(a, "-ddEndingFixture", StringComparison.OrdinalIgnoreCase));
             for (int i = 0; i < args.Length - 1; i++)
             {
                 if (string.Equals(args[i], "-ddAttempts", StringComparison.OrdinalIgnoreCase) && int.TryParse(args[i + 1], NumberStyles.Integer, Inv, out int n))
@@ -77,6 +89,8 @@ namespace DeathDebt
             run = FindFirstObjectByType<RunStateMachine>();
             view = FindFirstObjectByType<MetaFlowView>();
             ending = FindFirstObjectByType<EndingView>();
+            narrative = FindFirstObjectByType<NarrativeDirector>();
+            if (narrative != null && !narrative.enabled) narrative = null;
             health = FindFirstObjectByType<PlayerHealth>();
             player = FindFirstObjectByType<FirstPersonPlayerMotor>();
             world = FindFirstObjectByType<ObjectiveWorld>();
@@ -106,6 +120,22 @@ namespace DeathDebt
             kb = InputSystem.AddDevice<Keyboard>("NormalRulesKeyboard");
             mouse = InputSystem.AddDevice<Mouse>("NormalRulesMouse");
 
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return DismissNarrative(); // first launch on a fresh profile: the intake (§3.4) is on the Title
+            yield return new WaitForSecondsRealtime(0.4f);
+            if (endingFixture)
+            {
+                yield return EndingFixture();
+                yield return Finish(!aborted);
+                yield break;
+            }
+            if (defeatFirst)
+            {
+                // Retry contract (QA D4): snapshot at the reset boundary itself, before any fresh spawn can hide a leftover.
+                run.restart.Restarted += () => SnapshotBoundary("restart", ref restartBoundary, ref restartBoundaryClean);
+                run.RunStarted += () => SnapshotBoundary("run start", ref runStartBoundary, ref runStartBoundaryClean);
+            }
+
             if (eco.FinaleWon)
             {
                 Check(view.IsTitleOpen && TitleMark().Length > 0, $"relaunch after completion: Title mark '{TitleMark()}', finaleWon={eco.FinaleWon}, debt={eco.Debt}, wallet={eco.Wallet}");
@@ -121,6 +151,14 @@ namespace DeathDebt
             for (int attempt = 1; attempt <= maxAttempts && !done && !aborted; attempt++)
             {
                 bool keyboard = attempt % 2 == 1;
+                seekHazards = defeatFirst && attempt == 1;
+                if (attempt > 1 && defeatFirst)
+                {
+                    // The run-start beat holds input while it is shown (by design); check the restored input after it.
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    yield return DismissNarrative();
+                    CheckCleanRetry();
+                }
                 long walletAtStart = run.Economy.Wallet, debtAtStart = run.Economy.Debt;
                 int hitsAtStart = hits;
                 float t0 = Time.realtimeSinceStartup;
@@ -156,6 +194,8 @@ namespace DeathDebt
                 }
 
                 // Finale (debt $0): ENTER NOW, then play it under the same rules.
+                yield return new WaitForSecondsRealtime(0.3f);
+                yield return DismissNarrative(); // victory / debt $0 / finale offer beats
                 yield return WaitFor(() => run.ResultDismissable, 3f);
                 yield return new WaitForSecondsRealtime(0.3f);
                 Check(Focused() == "finale-later", $"finale offer initial focus={Focused()} (NOT YET)");
@@ -192,6 +232,8 @@ namespace DeathDebt
             var p = run.Profile.Snapshot();
             Log($"final profile: debt={p.debt} wallet={p.wallet} tiers speed/hp/luck={p.movementSpeedTier}/{p.maxHealthTier}/{p.luckTier} contracts={p.ownedContracts.Count} finalUnlocked={p.finalUnlocked} finaleWon={p.finaleWon} txids={p.appliedTransactionIds.Count}");
             Log($"hazard hits taken in total: {hits}; QA rule violations (invulnerability / wave scale): {invulnViolations}");
+            if (!endingFixture && stickSeconds > 1f)
+                Check(maxBodySpeed > 0.5f, $"body locomotion follows the gamepad-driven motor: animator '{bodyAnimator?.name}' max Speed {maxBodySpeed:F2} over {stickSeconds:F0} s of stick input (root motion {(bodyAnimator != null && bodyAnimator.applyRootMotion ? "ON" : "off")})");
             FlushPhase();
             foreach (var kv in totals) Log($"PERF total {kv.Key}: {kv.Value.Summary()}");
             Log($"COMPLETION {(completed ? "YES" : "NO")}");
@@ -220,6 +262,7 @@ namespace DeathDebt
             int lastIntermission = -1;
             while (!aborted && run.State != RunState.Victory && run.State != RunState.Defeat)
             {
+                if (narrative != null && narrative.IsOpen) { walk = false; yield return DismissNarrative(); continue; }
                 walk = run.State == RunState.Wave;
                 if (walk) goal = PickGoal();
                 if (run.State == RunState.Intermission && run.MinigameIndex != lastIntermission)
@@ -239,6 +282,8 @@ namespace DeathDebt
 
         IEnumerator Intermission(bool keyboard, int index)
         {
+            yield return DismissNarrative(); // first intermission of the profile: the rules beat (§3.4)
+            yield return new WaitForSecondsRealtime(0.4f);
             var s = run.Session;
             if (health.Current < health.Max * 0.7f && s.CarriedCash >= s.HealPrice)
             {
@@ -304,6 +349,8 @@ namespace DeathDebt
 
         IEnumerator DismissResultToShop(bool keyboard)
         {
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return DismissNarrative(); // death / victory / finale-lost beats
             yield return WaitFor(() => run.ResultDismissable, 3f);
             yield return new WaitForSecondsRealtime(0.3f);
             string f = Focused();
@@ -359,6 +406,195 @@ namespace DeathDebt
             yield return new WaitForSecondsRealtime(0.5f);
         }
 
+        /// <summary>Advances any open narrative beat to its end with real input (click / Enter / South in rotation), one card per
+        /// confirm, waiting for each card to arm. A card that does not advance is a FAIL (never closed through the API).</summary>
+        IEnumerator DismissNarrative()
+        {
+            for (int guard = 0; narrative != null && narrative.IsOpen && guard < 12 && !aborted; guard++)
+            {
+                string id = narrative.CurrentBeatId;
+                int card = narrative.Card, count = narrative.CardCount;
+                string text = narrative.CurrentText.Replace('\n', ' ');
+                float t = 0f;
+                while (narrative.IsOpen && !narrative.IsArmed && t < 2f) { t += Time.unscaledDeltaTime; yield return null; }
+                int dev = narrativeConfirms++ % 3;
+                if (dev == 0) yield return Click("narrative-next"); else if (dev == 1) yield return TapKey(Key.Enter); else yield return Tap(GamepadButton.South);
+                bool advanced = !narrative.IsOpen || narrative.CurrentBeatId != id || narrative.Card == card + 1;
+                if (!Check(advanced, $"{DeviceNames[dev]} advances narrative {id} card {card + 1}/{count} \"{text}\" -> {(narrative.IsOpen ? narrative.CurrentBeatId + " card " + (narrative.Card + 1) : "closed")}"))
+                { Abort("narrative beat stuck"); yield break; }
+            }
+        }
+
+        // ---------------- C-08 ending fixture (-ddEndingFixture) ----------------
+
+        readonly List<string> uiEvents = new List<string>();
+        bool uiTrace;
+
+        /// <summary>Logs every pointer / click / submit event the ending's panel dispatches (target, page, armed), panel-wide.</summary>
+        void InstrumentEnding()
+        {
+            var tree = Find("ending-overlay")?.panel?.visualTree;
+            if (tree == null) { Check(false, "ending panel not found for instrumentation"); return; }
+            void Note(string what, EventBase e, Vector2 pos)
+            {
+                if (!uiTrace) return;
+                var t = e.target as VisualElement;
+                uiEvents.Add(string.Format(Inv, "{0} target='{1}' pos=({2:F0},{3:F0}) page={4} armed={5} age={6:F2}s frame={7}",
+                    what, t != null ? t.name : "-", pos.x, pos.y, ending.Page + 1, ending.IsArmed, ending.PageAge, Time.frameCount));
+            }
+            tree.RegisterCallback<PointerDownEvent>(e => Note("PointerDown", e, e.position), TrickleDown.TrickleDown);
+            tree.RegisterCallback<PointerUpEvent>(e => Note("PointerUp", e, e.position), TrickleDown.TrickleDown);
+            tree.RegisterCallback<ClickEvent>(e => Note("Click", e, e.position), TrickleDown.TrickleDown);
+            tree.RegisterCallback<NavigationSubmitEvent>(e => Note("Submit", e, Vector2.zero), TrickleDown.TrickleDown);
+        }
+
+        /// <summary>One confirm on the current page by <paramref name="device"/> (0 mouse, 1 keyboard Enter, 2 gamepad South).
+        /// <paramref name="holdSeconds"/> &gt; 0 holds the button that long before releasing.</summary>
+        IEnumerator Confirm(int device, float holdSeconds = 0f, float settle = 0.5f)
+        {
+            uiEvents.Clear();
+            uiTrace = true;
+            if (device == 0)
+            {
+                var b = Find("ending-next");
+                if (b == null) { Check(false, "ending-next not visible"); uiTrace = false; yield break; }
+                var c = b.worldBound.center;
+                var picked = b.panel.Pick(c);
+                var screen = PanelToScreen(b.panel, c);
+                uiEvents.Add(string.Format(Inv, "pre-click: button bound ({0:F0},{1:F0},{2:F0}x{3:F0}) pick='{4}'{5} screen ({6:F0},{7:F0}) armed={8} age={9:F2}s",
+                    b.worldBound.x, b.worldBound.y, b.worldBound.width, b.worldBound.height, picked != null ? picked.name : "<null>",
+                    picked == b || picked != null && b.Contains(picked) ? "" : " (NOT the button)", screen.x, screen.y, ending.IsArmed, ending.PageAge));
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = screen });
+                for (int i = 0; i < 3; i++) yield return null;
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = screen }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
+                if (holdSeconds > 0f) yield return new WaitForSecondsRealtime(holdSeconds); else for (int i = 0; i < 4; i++) yield return null;
+                uiEvents.Add(string.Format(Inv, "pre-release: button bound y={0:F0} h={1:F0}", b.worldBound.y, b.worldBound.height));
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = screen });
+            }
+            else if (device == 1)
+            {
+                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Enter));
+                if (holdSeconds > 0f) yield return new WaitForSecondsRealtime(holdSeconds); else for (int i = 0; i < 4; i++) yield return null;
+                InputSystem.QueueStateEvent(kb, new KeyboardState());
+            }
+            else
+            {
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.South));
+                if (holdSeconds > 0f) yield return new WaitForSecondsRealtime(holdSeconds); else for (int i = 0; i < 4; i++) yield return null;
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+            }
+            if (settle > 0f) yield return new WaitForSecondsRealtime(settle); else yield return null;
+            uiTrace = false;
+        }
+
+        static Vector2 PanelToScreen(IPanel panel, Vector2 c)
+        {
+            var a = RuntimePanelUtils.ScreenToPanel(panel, Vector2.zero);
+            var b = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(100f, 100f));
+            var topLeft = new Vector2((c.x - a.x) * 100f / (b.x - a.x), (c.y - a.y) * 100f / (b.y - a.y));
+            return new Vector2(topLeft.x, Screen.height - topLeft.y);
+        }
+
+        static readonly string[] DeviceNames = { "mouse click", "keyboard Enter", "gamepad South" };
+
+        /// <summary>A confirm that must advance exactly one page (or complete the ending exactly once on the last page).</summary>
+        IEnumerator ExpectAdvance(string round, int device, float holdSeconds = 0f)
+        {
+            int before = ending.Page, completed = run.CompleteEndingCount;
+            bool last = ending.OnCompletionPage;
+            yield return Confirm(device, holdSeconds);
+            bool ok = last ? !ending.IsOpen && run.CompleteEndingCount == completed + 1 : ending.IsOpen && ending.Page == before + 1;
+            string what = $"{round}: {DeviceNames[device]}{(holdSeconds > 0f ? $" held {holdSeconds:F1}s" : "")} on page {before + 1}/{ending.PageCount} -> " +
+                          (ending.IsOpen ? $"page {ending.Page + 1}" : $"closed, completions +{run.CompleteEndingCount - completed}, state {run.State}");
+            if (!Check(ok, what)) foreach (var l in uiEvents) Log("  ui " + l);
+        }
+
+        /// <summary>A confirm that must NOT advance (sent before the page is armed); it must also not be buffered into a later advance.</summary>
+        IEnumerator ExpectIgnored(string round, int device)
+        {
+            int before = ending.Page;
+            yield return Confirm(device, 0f, 0f);
+            bool ignored = ending.IsOpen && ending.Page == before;
+            float age = ending.PageAge;
+            yield return new WaitForSecondsRealtime(0.8f); // well past the arm time, no input
+            bool notBuffered = ending.IsOpen && ending.Page == before;
+            if (!Check(ignored && notBuffered, $"{round}: {DeviceNames[device]} {age:F2}s after the page opened (arm {run.path.ending.cardArmSeconds:F2}s) is ignored (page {before + 1} -> {ending.Page + 1}) and not buffered"))
+                foreach (var l in uiEvents) Log("  ui " + l);
+        }
+
+        /// <summary>An armed confirm, then wait (≤0.3 s) until its event has been dispatched and the page changed, so the next
+        /// step really lands on a page that has just opened (a mouse ClickEvent is dispatched a frame after the release).</summary>
+        IEnumerator ConfirmUntilAdvanced(int device)
+        {
+            int before = ending.Page;
+            yield return Confirm(device, 0f, 0f);
+            float w = 0f;
+            while (ending.IsOpen && ending.Page == before && w < 0.3f) { w += Time.unscaledDeltaTime; yield return null; }
+        }
+
+        IEnumerator OpenFixture(string round)
+        {
+            if (!run.QAOpenEndingFixture()) { Abort($"{round}: could not open the ending fixture (state {run.State})"); yield break; }
+            yield return null;
+            Check(ending.IsOpen && ending.Page == 0, $"{round}: ending fixture open at page 1/{ending.PageCount}");
+        }
+
+        IEnumerator EndingFixture()
+        {
+            if (run.path == null || run.path.ending == null) { Abort("the path has no ending"); yield break; }
+            Log($"ending fixture: {run.path.ending.cards.Count} cards + completion, arm {run.path.ending.cardArmSeconds:F2}s, screen {Screen.width}x{Screen.height}, mice {Mouse.current?.name}");
+            yield return OpenFixture("A all-mouse");
+            if (aborted) yield break;
+            InstrumentEnding();
+            // A: every page (all text geometries, incl. the old failing page 4) confirmed by mouse.
+            for (int i = 0; ending.IsOpen && !aborted && i < 20; i++) { yield return new WaitForSecondsRealtime(0.5f); yield return ExpectAdvance("A all-mouse", 0); }
+            // B: the journey's rotation (mouse, Enter, South), so a click always follows a gamepad South as in the failed run.
+            yield return OpenFixture("B rotation");
+            for (int i = 0; ending.IsOpen && !aborted && i < 20; i++) { yield return new WaitForSecondsRealtime(0.5f); yield return ExpectAdvance("B rotation", i % 3); }
+            // C: confirm as soon as the page is armed (+0.05 s), South then click alternating: the readiness boundary.
+            yield return OpenFixture("C at-arm");
+            for (int i = 0; ending.IsOpen && !aborted && i < 20; i++)
+            {
+                while (ending.IsOpen && ending.PageAge < run.path.ending.cardArmSeconds + 0.05f) yield return null;
+                yield return ExpectAdvance("C at-arm", i % 2 == 0 ? 2 : 0);
+            }
+            // D: guards. Early confirms are ignored and never buffered; holds and double presses advance exactly once.
+            // Each early confirm is sent right after a page opens (the fixture open, then an advance with no settle time).
+            yield return OpenFixture("D guards");
+            yield return ExpectIgnored("D guards", 0);
+            yield return ConfirmUntilAdvanced(0);
+            yield return ExpectIgnored("D guards", 1);
+            yield return ConfirmUntilAdvanced(1);
+            yield return ExpectIgnored("D guards", 2);
+            Check(ending.Page == 2, $"D guards: the two armed confirms between the early ones advanced exactly two pages (now page {ending.Page + 1})");
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return ExpectAdvance("D guards", 1, 1.2f);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return ExpectAdvance("D guards", 2, 1.2f);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return ExpectAdvance("D guards", 0, 1.2f);
+            // double click: the second click lands inside the new page's arm window and must be dropped.
+            {
+                yield return new WaitForSecondsRealtime(0.5f);
+                int before = ending.Page;
+                yield return Confirm(0, 0f, 0f);
+                yield return Confirm(0, 0f, 0.6f);
+                Check(ending.Page == before + 1, $"D guards: double click advances exactly one page ({before + 1} -> {ending.Page + 1})");
+            }
+            for (int i = 0; ending.IsOpen && !aborted && i < 20 && !ending.OnCompletionPage; i++) { yield return new WaitForSecondsRealtime(0.5f); yield return ExpectAdvance("D guards", i % 3); }
+            // completion page: a double Enter completes the ending exactly once.
+            if (ending.OnCompletionPage)
+            {
+                yield return new WaitForSecondsRealtime(0.5f);
+                int c0 = run.CompleteEndingCount;
+                yield return Confirm(1, 0f, 0f);
+                yield return Confirm(1, 0f, 0.6f);
+                // (In the fixture there is no finished session, so no Title follows; the state after completion is only logged.)
+                Check(!ending.IsOpen && run.CompleteEndingCount == c0 + 1,
+                    $"D guards: double Enter on the completion page completes once (completions +{run.CompleteEndingCount - c0}, state {run.State})");
+            }
+        }
+
         static string Describe(ObjectiveProgress p)
         {
             if (p == null) return "-";
@@ -386,6 +622,8 @@ namespace DeathDebt
         readonly Dictionary<Hazard, Vector3> lastHazardPos = new Dictionary<Hazard, Vector3>();
         readonly Dictionary<Hazard, Vector3> hazardVel = new Dictionary<Hazard, Vector3>();
         Vector2 lastStick;
+        Animator bodyAnimator;
+        float maxBodySpeed, stickSeconds;
         Vector3 lastPos;
         float stuckFor, traceTimer, lastRisk;
 
@@ -404,7 +642,7 @@ namespace DeathDebt
             if (walk && run.State == RunState.Wave)
             {
                 var pos = player.transform.position;
-                var dir = Steer(new Vector2(pos.x, pos.z));
+                var dir = seekHazards ? SeekHazard(new Vector2(pos.x, pos.z)) : Steer(new Vector2(pos.x, pos.z));
                 traceTimer += Time.deltaTime;
                 if (traceTimer >= 5f)
                 {
@@ -423,9 +661,59 @@ namespace DeathDebt
                 }
                 lastPos = pos;
             }
+            if (stick != Vector2.zero)
+            {
+                // The approved body (PlayerBody under the player) must animate from the real stick-driven movement.
+                if (bodyAnimator == null) bodyAnimator = player.GetComponentInChildren<Animator>();
+                if (bodyAnimator != null && bodyAnimator.isActiveAndEnabled) { stickSeconds += Time.deltaTime; maxBodySpeed = Mathf.Max(maxBodySpeed, bodyAnimator.GetFloat("Speed")); }
+            }
             if (pad != null && (stick != Vector2.zero || lastStick != Vector2.zero))
                 InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = stick });
             lastStick = stick;
+        }
+
+        /// <summary>Defeat QA only: no dodging; head for the nearest live hazard (or stand still when none is live) so ordinary damage kills.</summary>
+        Vector2 SeekHazard(Vector2 here)
+        {
+            var live = registry.ActiveHazards;
+            float best = float.MaxValue; Vector2 target = here;
+            for (int i = 0; i < live.Count; i++)
+            {
+                var p = live[i].transform.position; var q = new Vector2(p.x, p.z);
+                float d = (q - here).sqrMagnitude;
+                if (d < best) { best = d; target = q; }
+            }
+            var v = target - here;
+            return v.sqrMagnitude < 0.04f ? Vector2.zero : v.normalized;
+        }
+
+        /// <summary>
+        /// Records the world at a reset boundary (restart after the result, then Run Start), before the new run's intro can
+        /// spawn anything: live hazards, live warnings, deployed cannons, knockdown and (at Run Start) carried cash.
+        /// </summary>
+        void SnapshotBoundary(string where, ref string text, ref bool clean)
+        {
+            int deployed = 0;
+            var mounts = run.spawner != null && run.spawner.cannons != null ? run.spawner.cannons.Mounts : null;
+            if (mounts != null) foreach (var m in mounts) if (m != null && m.State != CannonMount.MountState.Hidden) deployed++;
+            bool cashOk = where != "run start" || run.Session != null && run.Session.CarriedCash == run.LastRunModifiers.StarterCash;
+            clean = registry.ActiveHazards.Count == 0 && registry.ActiveWarnings.Count == 0 && deployed == 0 && !player.IsKnockedDown && cashOk;
+            text = $"{where}: state={run.State} liveHazards={registry.ActiveHazards.Count} liveWarnings={registry.ActiveWarnings.Count} " +
+                   $"cannonsNotHidden={deployed}/{mounts?.Count ?? 0} knockedDown={player.IsKnockedDown}" +
+                   (where == "run start" ? $" carried={run.Session?.CarriedCash} starterCash={run.LastRunModifiers.StarterCash}" : "");
+            Log("boundary " + text);
+        }
+
+        /// <summary>After a natural defeat + retry (QA D4): every reset item is asserted, at the boundary where it must hold.</summary>
+        void CheckCleanRetry()
+        {
+            Check(restartBoundary.Length > 0 && restartBoundaryClean, $"retry reset at the restart boundary: {(restartBoundary.Length > 0 ? restartBoundary : "never reached")}");
+            Check(runStartBoundary.Length > 0 && runStartBoundaryClean, $"retry reset at Run Start (before the intro spawns): {(runStartBoundary.Length > 0 ? runStartBoundary : "never reached")}");
+            Check(health.Current == health.Max, $"retry reset: health {health.Current}/{health.Max}");
+            Check(run.State == RunState.Intro || run.State == RunState.Wave && run.MinigameIndex == 0, $"retry reset: the new run is in its first minigame (state {run.State}, mg {run.MinigameIndex + 1})");
+            Check(!health.Invulnerable, "retry reset: no invulnerability");
+            Check(run.input.CurrentMode == InputRouter.Mode.Gameplay && player.InputEnabled, $"retry reset: gameplay input restored (mode {run.input.CurrentMode}, motor input {player.InputEnabled})");
+            Check(!player.IsKnockedDown, "retry reset: not knocked down (the character body is snapped to standing by the restart binding)");
         }
 
         void TrackHazards()
@@ -603,6 +891,8 @@ namespace DeathDebt
                 path += " > " + Focused();
             }
             Log($"gamepad navigation to {target}: {path}");
+            // A disabled control (e.g. REPAY at debt $0) can't take focus; never press South on whatever else is focused.
+            if (Focused() != target) { Log($"gamepad: '{target}' not focusable (disabled?); not submitting"); yield break; }
             yield return Tap(GamepadButton.South);
         }
 
