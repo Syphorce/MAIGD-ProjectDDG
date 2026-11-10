@@ -1,5 +1,6 @@
 using System;
 using DeathDebt.Core.Health;
+using DeathDebt.Core.MinigameContracts;
 using UnityEngine;
 
 namespace DeathDebt
@@ -80,6 +81,13 @@ namespace DeathDebt
         public event Action<int, string> Damaged;
         public event Action<int> Healed;
         public event Action Revived;
+        /// <summary>
+        /// Raised exactly once per <see cref="HealthModel"/> hit result that reached the model, with its source, BEFORE the
+        /// Damaged / Defeated notifications of the same call (so a death in this call is already counted). Gated calls that
+        /// never reach the model (sealed, QA-invulnerable, not Live) raise nothing. Consumers filter by outcome; Contracts
+        /// count Applied (damage &gt; 0) and AbsorbedByGuard only, never UpgradedSameStep / IgnoredSameStep / IgnoredInvulnerable.
+        /// </summary>
+        public event Action<HitResult, HitSource> HitResolved;
         /// <summary>Fires exactly once per run, when Health reaches 0 with no second life.</summary>
         public event Action<HazardDefinition> Defeated;
 
@@ -109,6 +117,7 @@ namespace DeathDebt
             if (Invulnerable || Sealed || !AcceptHazardHits) return false;
             var def = hazard != null ? hazard.definition : null;
             var r = Model.ApplyHit(DamageFor(def), Time.timeAsDouble, PhysicsStepKey());
+            HitResolved?.Invoke(r, HitSource.Hazard);
             if (r.outcome == HitOutcome.IgnoredSameStep)
             {
                 IgnoredSameStepContacts++;
@@ -128,6 +137,7 @@ namespace DeathDebt
         {
             if (Sealed) return new HitResult { outcome = HitOutcome.IgnoredDead, healthAfter = Current };
             var r = Model.ApplyHit(amount, Time.timeAsDouble, PhysicsStepKey());
+            HitResolved?.Invoke(r, HitSource.Other);
             if (r.Accepted) Publish(r, cause, null);
             return r;
         }
@@ -141,6 +151,7 @@ namespace DeathDebt
         {
             if (Invulnerable || Sealed || !AcceptHazardHits) return new HitResult { outcome = HitOutcome.IgnoredInvulnerable, healthAfter = Current };
             var r = Model.ApplyHit(amount, Time.timeAsDouble, PhysicsStepKey());
+            HitResolved?.Invoke(r, HitSource.Impact);
             if (r.outcome == HitOutcome.IgnoredSameStep) IgnoredSameStepContacts++;
             if (!r.Accepted) return r;
             LastHitBy = null;
@@ -158,6 +169,7 @@ namespace DeathDebt
         {
             if (Sealed) return new HitResult { outcome = HitOutcome.IgnoredDead, healthAfter = Current };
             var r = Model.ApplyPenalty(amount, Time.timeAsDouble, rules);
+            HitResolved?.Invoke(r, HitSource.Penalty); // reported for completeness; Contracts ignore Penalty
             if (r.outcome == HitOutcome.Applied) Publish(r, cause, null);
             return r;
         }

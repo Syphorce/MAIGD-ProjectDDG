@@ -33292,6 +33292,7 @@ GameObject:
   - component: {fileID: 1165404357}
   - component: {fileID: 1165404354}
   - component: {fileID: 1165404359}
+  - component: {fileID: 1165404360}
   m_Layer: 0
   m_Name: Run
   m_TagString: Untagged
@@ -33314,6 +33315,7 @@ MonoBehaviour:
   schedule: {fileID: 11400000, guid: c8c2ec4dfefe2a540b854891659aff6d, type: 2}
   level: {fileID: 11400000, guid: b36e123fdccd6de4f947439e2e9daf0b, type: 2}
   path: {fileID: 11400000, guid: de92b7b9c045fc14795b50b9931b0c95, type: 2}
+  contractHost: {fileID: 1165404360}
   scheduler: {fileID: 1165404357}
   spawner: {fileID: 259080853}
   registry: {fileID: 259080851}
@@ -33421,6 +33423,28 @@ MonoBehaviour:
   itemHeight: 2.4
   itemWidth: 0.45
   zoneThickness: 0.03
+--- !u!114 &1165404360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1165404353}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3db90668334620642a3a0d28fc4f66f5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.MinigameContractHost
+  health: {fileID: 836156411}
+  player: {fileID: 624815628}
+  input: {fileID: 836156410}
+  offeredIdsByMinigame:
+  - CC-01
+  - CC-02
+  - CC-04
+  - CC-05
+  offersEnabled: 1
+  extraIntroSeconds: 4
 --- !u!1 &1176771457
 GameObject:
   m_ObjectHideFlags: 0

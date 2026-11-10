@@ -1,4 +1,5 @@
 using System;
+using DeathDebt.Core.MinigameContracts;
 using System.Collections.Generic;
 using DeathDebt.Core.Economy;
 
@@ -57,6 +58,12 @@ namespace DeathDebt.Core.Run
         public int MinigameIndex;
         public bool Success;
         public long Payout;
+        /// <summary>Ordinary gross payout before any Contract bonus (equals <see cref="Payout"/> unless a Contract was earned).</summary>
+        public long BasePayout;
+        /// <summary>Extra gross paid because the Contract was earned (total minus base); 0 otherwise.</summary>
+        public long ContractBonus;
+        /// <summary>The frozen Contract outcome this resolution used (NotOffered when none).</summary>
+        public ContractOutcome ContractOutcome;
         /// <summary>Automatic debt deduction taken from the payout.</summary>
         public long Deduction;
         /// <summary>Payout minus deduction, added to carried cash.</summary>
@@ -150,6 +157,9 @@ namespace DeathDebt.Core.Run
         public PendingCommit Pending { get; private set; }
         public bool HasPendingCommit { get { return Pending != PendingCommit.None; } }
 
+        long frozenGross;
+        /// <summary>Gross payout frozen at the last resolve (base, or base x Contract multiplier). Retries pay exactly this.</summary>
+        public long FrozenGross { get { return frozenGross; } }
         public ObjectiveResolution LastResolution { get; private set; }
         public TransactionResult TerminalTransaction { get; private set; }
         public string CauseOfDeath { get; private set; } = "";
@@ -200,16 +210,30 @@ namespace DeathDebt.Core.Run
         /// </summary>
         public ObjectiveResolution ResolveObjective(bool success, int maxHealth, int currentHealth)
         {
+            return ResolveObjective(success, maxHealth, currentHealth, ContractOutcome.NotOffered, 1m);
+        }
+
+        /// <summary>
+        /// As above, with the frozen Contract outcome. The final gross payout is computed here exactly once
+        /// (base x multiplier when the Contract was Earned on a successful objective, else the base) and kept in
+        /// <c>frozenGross</c>, so a save-failure retry pays the same amount under the same transaction id.
+        /// A Contract never changes failure handling: only the success branch reads it.
+        /// </summary>
+        public ObjectiveResolution ResolveObjective(bool success, int maxHealth, int currentHealth, ContractOutcome contract, decimal contractMultiplier)
+        {
             if (Phase != RunPhase.Live) return null;
             Phase = RunPhase.Resolve;
             var t = path[Index];
-            var res = new ObjectiveResolution { MinigameIndex = Index, Success = success };
+            var res = new ObjectiveResolution { MinigameIndex = Index, Success = success, ContractOutcome = contract }; // set on failure too, so the HUD can say the bonus was forfeited
             if (success)
             {
                 Stats.MinigamesCleared++;
+                frozenGross = MinigameContractReward.Total(t.Payout, contract, contractMultiplier);
+                res.BasePayout = t.Payout;
+                res.ContractBonus = frozenGross > t.Payout ? frozenGross - t.Payout : 0;
                 if (t.Payout > 0)
                 {
-                    var r = eco.Payout(PayoutTx(), t.Payout);
+                    var r = eco.Payout(PayoutTx(), frozenGross);
                     res.Transaction = r;
                     if (r.IsApplied) RecordPayout(res, t, r);
                     else if (r.Reason == RejectReason.SaveFailed)
@@ -280,7 +304,7 @@ namespace DeathDebt.Core.Run
             if (Pending == PendingCommit.Payout)
             {
                 var t = path[Index];
-                var r = eco.Payout(PayoutTx(), t.Payout);
+                var r = eco.Payout(PayoutTx(), frozenGross); // the amount frozen at resolve; never recomputed
                 if (r.IsApplied || r.IsDuplicate)
                 {
                     Pending = PendingCommit.None;
@@ -374,10 +398,10 @@ namespace DeathDebt.Core.Run
 
         void RecordPayout(ObjectiveResolution res, MinigameTerms t, TransactionResult r)
         {
-            res.Payout = t.Payout;
+            res.Payout = frozenGross;
             res.Deduction = r.DebtReduction;
             res.CashToCarried = r.CarriedCashDelta;
-            Stats.PayoutsGross += t.Payout;
+            Stats.PayoutsGross += frozenGross;
             Stats.AutomaticDeductions += r.DebtReduction;
         }
 

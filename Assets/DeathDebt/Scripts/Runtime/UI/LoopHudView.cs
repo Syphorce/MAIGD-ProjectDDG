@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DeathDebt.Core.MinigameContracts;
 using System.Globalization;
 using DeathDebt.Core.Economy;
 using DeathDebt.Core.Objectives;
@@ -31,6 +32,7 @@ namespace DeathDebt
         Label objectiveTitle, objectiveText, objectiveTime, progressText, cashValue, debtValue, luckValue, unsavedTag;
         // G3 gamepad / keyboard focus: set once the modal's buttons are armed (they are disabled before that).
         bool intermissionFocusPending, resultFocusPending;
+        Label contractCounter;
         Label introTitle, introText, introTerms, introCountdown, resolveTitle, resolveDetail;
         Label intermissionTitle, receiptResult, receiptPayout, receiptDeduction, receiptCash, receiptDebt, receiptHealth, receiptLuck;
         Label choiceHint, healNote, feedback, resultTitle, resultSubtitle, resultHint;
@@ -54,6 +56,14 @@ namespace DeathDebt
             progressFill = root.Q("objective-progress-fill");
             progressText = root.Q<Label>("objective-progress-text");
             objectiveSub = root.Q("objective-sub");
+            // Contract counter: its own bold line under the objective, shown only while an accepted Contract is running.
+            contractCounter = new Label { pickingMode = PickingMode.Ignore };
+            contractCounter.style.fontSize = 22;
+            contractCounter.style.unityFontStyleAndWeight = FontStyle.Bold;
+            contractCounter.style.color = new Color(1f, 0.85f, 0.25f);
+            contractCounter.style.marginTop = 6;
+            contractCounter.style.display = DisplayStyle.None;
+            objectivePanel.Add(contractCounter);
             moneyPanel = root.Q("money-panel");
             cashValue = root.Q<Label>("cash-value");
             debtValue = root.Q<Label>("debt-value");
@@ -105,6 +115,7 @@ namespace DeathDebt
             // Back (Escape / East-B) inside the intermission moves focus to Continue (G3_UX_Spec §9.1); never leaves.
             intermission.RegisterCallback<NavigationCancelEvent>(_ => { if (continueButton.enabledInHierarchy) continueButton.Focus(); });
 
+            if (run.contractHost != null) run.contractHost.Changed += OnContractChanged;
             run.StateChanged += OnStateChanged;
             run.IntermissionChanged += RefreshIntermission;
             run.CommitStatusChanged += OnCommitStatusChanged;
@@ -116,11 +127,19 @@ namespace DeathDebt
         void OnDestroy()
         {
             if (run == null) return;
+            if (run.contractHost != null) run.contractHost.Changed -= OnContractChanged;
             run.StateChanged -= OnStateChanged;
             run.IntermissionChanged -= RefreshIntermission;
             run.CommitStatusChanged -= OnCommitStatusChanged;
             run.FinaleChanged -= OnFinaleChanged;
             if (run.UiOwnsSubmit == (System.Func<bool>)UiOwnsSubmit) run.UiOwnsSubmit = null;
+        }
+
+        // Contract offer / confirmation / progress changed: refresh whichever panel shows it.
+        void OnContractChanged()
+        {
+            if (run.State == RunState.Intro) FillIntro();
+            else if (run.State == RunState.Resolve) FillResolve();
         }
 
         void OnCommitStatusChanged()
@@ -262,6 +281,8 @@ namespace DeathDebt
                 : t.Penalty == PenaltyKind.Health ? $"Failure: -{t.HealthPenalty} HP"
                 : "Stay alive to collect";
             introTerms.text = $"Pays {Money(t.Payout)} · {fail}";
+            string offer = run.contractHost != null ? run.contractHost.OfferText(Money, t.Payout) : "";
+            if (offer.Length > 0) introTerms.text += "\n" + "\n" + offer;
         }
 
         string IntroText(DeathDebtLevelDefinition m)
@@ -314,6 +335,9 @@ namespace DeathDebt
                     progressText.text = $"{elapsed.ToString("0.0", Inv)} / {limit.ToString("0.0", Inv)} s survived";
                     break;
             }
+            string contractLine = run.contractHost != null ? run.contractHost.LiveText() : "";
+            contractCounter.text = contractLine;
+            contractCounter.style.display = contractLine.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         static string SubLine(ObjectiveProgress c)
@@ -357,18 +381,56 @@ namespace DeathDebt
             resolveTitle.text = r.Success ? "OBJECTIVE COMPLETE" : "OBJECTIVE FAILED";
             if (s.HasPendingCommit)
             {
-                string what = s.Pending == PendingCommit.Payout ? $"Payout {Money(run.CurrentMinigame.economy.payout)}" : "Banking your carried cash";
+                string what = s.Pending == PendingCommit.Payout ? $"Payout {Money(s.FrozenGross)}{(r.ContractOutcome == ContractOutcome.Earned ? " (Contract bonus included)" : "")}" : "Banking your carried cash";
                 resolveDetail.text = $"{what} - SAVING...\n[!] PROGRESS NOT SAVED - retrying ({run.CommitRetryCount} tries, next in {Mathf.CeilToInt(run.CommitRetryRemaining)} s).\nNothing is lost while the game stays open. Don't quit.";
                 return;
             }
-            resolveDetail.text = r.Success ? SuccessDetail(r) : PenaltyDetail(r, "\n");
+            string why = r.Success ? "" : FailureReason();
+            resolveDetail.text = r.Success ? SuccessDetail(r) : (why.Length > 0 ? "WHY: " + why + "\n" : "") + (r.ContractOutcome == ContractOutcome.Forfeited ? "Contract forfeited with the objective\n" : "") + PenaltyDetail(r, "\n");
+        }
+
+        /// <summary>Plain-language reason the objective failed, from the evaluator's own fail reason and progress.</summary>
+        string FailureReason()
+        {
+            var o = run.Objective;
+            if (o == null) return "";
+            var p = o.Progress;
+            string reason = o.FailReason == ObjectiveFailReason.PlayerDied ? "You were defeated"
+                : o.FailReason == ObjectiveFailReason.TimeExpired ? "Time ran out" : "";
+            if (p.Type == ObjectiveType.Combination)
+            {
+                var failed = new List<string>();
+                foreach (var c in p.Children) if (c.Status == ObjectiveStatus.Failed) failed.Add(ChildFailText(c));
+                if (failed.Count > 0) return "a task failed (all tasks must succeed) - " + string.Join("; ", failed);
+                return reason.Length > 0 ? reason : "a task failed";
+            }
+            string detail = ProgressDetail(p);
+            return reason.Length == 0 ? detail : detail.Length > 0 ? reason + " - " + detail : reason;
+        }
+
+        static string ChildFailText(ObjectiveProgress c)
+        {
+            string d = ProgressDetail(c);
+            return TypeName(c.Type).ToLowerInvariant() + (d.Length > 0 ? " (" + d + ")" : "") + (c.HasTimeLimit && c.TimeRemaining <= 0 ? " ran out of time" : " failed");
+        }
+
+        static string ProgressDetail(ObjectiveProgress p)
+        {
+            switch (p.Type)
+            {
+                case ObjectiveType.Collection: return $"{p.Collected} / {p.RequiredCount} collected";
+                case ObjectiveType.AreaControl: return $"{p.ZoneSeconds.ToString("0.0", Inv)} / {p.RequiredZoneSeconds.ToString("0.0", Inv)} s in zone";
+                default: return "";
+            }
         }
 
         string SuccessDetail(ObjectiveResolution r)
         {
             string house = r.Deduction > 0 ? $"The House took {Money(r.Deduction)} toward your debt" : "Debt is cleared - all of it is yours";
             string unlocked = r.Deduction > 0 && run.Session.Debt <= 0 ? "\nDEBT PAID IN FULL - FINAL GAUNTLET UNLOCKED" : "";
-            return $"Payout {Money(r.Payout)}\n{house}\n+{Money(r.CashToCarried)} to your cash{unlocked}";
+            string contract = r.ContractOutcome == ContractOutcome.Earned ? (r.ContractBonus > 0 ? $"CONTRACT COMPLETE - bonus +{Money(r.ContractBonus)} (total {Money(r.Payout)})\n" : "CONTRACT COMPLETE - no bonus, this payout was $0\n")
+                : r.ContractOutcome == ContractOutcome.Forfeited ? "Contract forfeited - normal payout\n" : "";
+            return $"{contract}Payout {Money(r.Payout)}\n{house}\n+{Money(r.CashToCarried)} to your cash{unlocked}";
         }
 
         static string PenaltyDetail(ObjectiveResolution r, string sep)

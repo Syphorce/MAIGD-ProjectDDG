@@ -1,4 +1,5 @@
 using System;
+using DeathDebt.Core.MinigameContracts;
 using System.Collections.Generic;
 using DeathDebt.Core.Economy;
 using DeathDebt.Core.Health;
@@ -56,6 +57,8 @@ namespace DeathDebt
         [Tooltip("G2 normal path. When set, Begin starts the integrated loop (minigames, payouts, intermissions, bank or forfeit). " +
                  "A Level Editor preview plays its draft as a one-minigame path.")]
         public NormalPathDefinition path;
+        [Tooltip("Optional per-minigame Contract adapter. Null = no Contracts; the path plays exactly as before.")]
+        public MinigameContractHost contractHost;
         public WaveScheduler scheduler;
         public HazardSpawner spawner;
         public HazardRegistry registry;
@@ -192,6 +195,7 @@ namespace DeathDebt
 
         void Start()
         {
+            if (contractHost == null) contractHost = GetComponent<MinigameContractHost>();
             if (levelOverride == null && LevelLaunch.Override != null) levelOverride = LevelLaunch.Override; // Preview Game
             ApplySource();
             EnterReady();
@@ -416,6 +420,7 @@ namespace DeathDebt
 
         void OnDefeated(HazardDefinition finalHazard)
         {
+            contractHost?.Cancel(ContractModifierExit.Defeat);
             if (IsPathMode && Session != null && Session.InFinale)
             {
                 // Zero Health in the finale: FinaleOutcomeCommitted(Failed). Never a RunDeath against the settled path.
@@ -544,7 +549,8 @@ namespace DeathDebt
                 if (!health.AddGuardCharge()) break;
         }
 
-        void EnterIntro() => EnterIntroFor(minigames[Session.Index], balanceSettings.introSeconds + (ChestOfferedThisMinigame ? ChestSettings.extraIntroSeconds : 0f));
+        void EnterIntro() => EnterIntroFor(minigames[Session.Index], balanceSettings.introSeconds + (ChestOfferedThisMinigame ? ChestSettings.extraIntroSeconds : 0f)
+            + (contractHost != null ? contractHost.ExtraIntroSecondsFor(Session.Index, levelOverride != null, minigames[Session.Index].ToObjectiveSpec().type.ToString(), minigames[Session.Index].ToObjectiveSpec()) : 0f));
 
         /// <summary>Intro of a minigame or of the finale: objective and objective world built, nothing spawns, no timers.</summary>
         void EnterIntroFor(DeathDebtLevelDefinition level, float introSeconds)
@@ -568,6 +574,7 @@ namespace DeathDebt
             health.AcceptHazardHits = false;
             spawner.spawningEnabled = true;
             IntroRemaining = introSeconds;
+            if (contractHost != null) contractHost.OnIntro(Session != null ? Session.Index : 0, spec.type.ToString(), Session != null && Session.InFinale || levelOverride != null, spec); // Finale and one-level previews never offer a Contract
             Unfreeze();
             SetState(RunState.Intro);
         }
@@ -623,14 +630,33 @@ namespace DeathDebt
         {
             if (State != RunState.Intro) return;
             if (Session.InFinale ? !Session.BeginFinaleLive() : !Session.BeginLive()) return;
+            ApplyContractClock();
             Objective.Begin();
             objectiveWorld.Detecting = true;
+            contractHost?.OnLive(); // before hits are accepted: an undecided offer lapses, a confirmed one starts counting
             health.AcceptHazardHits = true;
             if (WaveCount > 0) BeginWave(0);
             else
             {
                 wavesExhausted = true;
                 SetState(RunState.Wave);
+            }
+        }
+
+        /// <summary>
+        /// CC-05: a confirmed Game Clock Contract swaps in the objective built from the scaled COPY of the spec, once, before the
+        /// objective starts (the authored asset is never changed). If it cannot be built the Contract is cancelled, so no bonus is
+        /// ever paid for a clock that was not actually shortened.
+        /// </summary>
+        void ApplyContractClock()
+        {
+            var scaled = contractHost != null ? contractHost.ScaledObjectiveForLive() : null;
+            if (scaled == null) return;
+            try { Objective = ObjectiveFactory.Create(scaled); }
+            catch (ArgumentException e)
+            {
+                Debug.LogError("[RunStateMachine] Contract Game Clock could not be applied; Contract cancelled: " + e.Message);
+                contractHost.Cancel(ContractModifierExit.Cancellation);
             }
         }
 
@@ -681,8 +707,12 @@ namespace DeathDebt
         {
             bool success = Objective.Status == ObjectiveStatus.Succeeded;
             if (Session.InFinale) { ResolveFinale(success, success ? "" : $"Objective failed — {currentMinigame.displayName}"); return; }
+            // Freeze the Contract evidence first: before hazards are cleared, any objective penalty is applied, or any transition.
+            var contractResult = contractHost != null ? contractHost.Freeze(success) : null;
             StopMinigameWorld();
-            var res = Session.ResolveObjective(success, health.Max, health.Current);
+            var res = contractResult != null
+                ? Session.ResolveObjective(success, health.Max, health.Current, contractResult.Outcome, contractHost.Multiplier)
+                : Session.ResolveObjective(success, health.Max, health.Current);
             if (res == null) return;
             if (res.HealthPenalty != null)
             {
@@ -776,6 +806,7 @@ namespace DeathDebt
 
         void EndPathRun(RunState result)
         {
+            contractHost?.Cancel(ContractModifierExit.PathExit);
             SealOutcome();
             pause.AllowPauseFromMenu = false;
             Time.timeScale = 1f;
@@ -999,6 +1030,7 @@ namespace DeathDebt
 
         void OnRestarted()
         {
+            contractHost?.Cancel(ContractModifierExit.Restart);
             if (IsPathMode && Session != null && !Session.IsTerminal)
                 Session.PlayerDied("Run abandoned (restart)"); // GDD §8.4 recommended default: quitting mid-run forfeits carried cash
             else if (IsPathMode && Session != null && Session.InFinale)

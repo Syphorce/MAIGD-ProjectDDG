@@ -1,4 +1,5 @@
 using System;
+using DeathDebt.Core.MinigameContracts;
 using UnityEngine;
 
 namespace DeathDebt
@@ -30,14 +31,23 @@ namespace DeathDebt
         /// <summary>Permanent Movement Speed upgrade (Outer Game Loop Shop), set at Run Start; multiplies with the card multiplier.</summary>
         [NonSerialized] public float permanentSpeedMultiplier = 1f;
 
+        /// <summary>
+        /// Contract-owned stat slot (CC-04). Separate from <see cref="speedMultiplier"/> (cards) and
+        /// <see cref="permanentSpeedMultiplier"/>: it holds only its own factors and is composed on read, so cards/upgrades
+        /// can change at any time and nothing is cached or restored over them. Deactivate to remove.
+        /// </summary>
+        public readonly ContractStatModifier contractModifier = new ContractStatModifier();
+
         /// <summary>Current horizontal move speed, m/s.</summary>
-        public float EffectiveMoveSpeed => BaseMoveSpeed * speedMultiplier * permanentSpeedMultiplier;
+        public float EffectiveMoveSpeed => contractModifier.ComposeMoveSpeed(BaseMoveSpeed, speedMultiplier, permanentSpeedMultiplier);
 
         bool OverridesMovement => feel != null && feel.overrideMovement;
         float BaseMoveSpeed => OverridesMovement ? feel.moveSpeed : tuning.moveSpeed;
         float Gravity => OverridesMovement ? feel.gravity : tuning.gravity;
         /// <summary>Launch speed for the active jump height and gravity (production: from ExperimentTuning).</summary>
-        float JumpVelocity => OverridesMovement ? Mathf.Sqrt(2f * Mathf.Abs(feel.gravity) * feel.jumpHeight) : tuning.JumpVelocity;
+        float JumpVelocity => contractModifier.ComposeJumpVelocity(OverridesMovement ? Mathf.Sqrt(2f * Mathf.Abs(feel.gravity) * feel.jumpHeight) : tuning.JumpVelocity);
+        /// <summary>Jump apex height (m) at the current launch speed and gravity, including a Contract's reduction.</summary>
+        public float EffectiveJumpHeight { get { float v = JumpVelocity; return v * v / (2f * Mathf.Abs(Gravity)); } }
 
         CharacterController controller;
         float verticalVelocity;
