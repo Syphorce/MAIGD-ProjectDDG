@@ -1,0 +1,160 @@
+{
+  "catalogVersion": "1.0.0",
+  "date": "2026-11-06",
+  "statusLegend": {
+    "source_verified": "Behavior read in current Unity source on 2026-11-06 (file inspection only; not executed or tested).",
+    "planned": "Authoring-valid support only: nothing in runtime implements it yet. Valid to author; NOT runtime-tested.",
+    "unsafe": "Exists in source but must not be used for this purpose (reason given)."
+  },
+  "existingFacts": [
+    {
+      "id": "F-HIT-DOUBLE",
+      "status": "source_verified",
+      "file": "Assets/DeathDebt/Scripts/Runtime/Player/PlayerHealth.cs",
+      "fact": "TryHit invokes Hit for every HitResult.Accepted outcome, which includes UpgradedSameStep, so one contact can raise Hit twice."
+    },
+    {
+      "id": "F-DAMAGED-NO-GUARD",
+      "status": "source_verified",
+      "file": "Assets/DeathDebt/Scripts/Runtime/Player/PlayerHealth.cs",
+      "fact": "Damaged fires only when damageApplied > 0; an AbsorbedByGuard hit never fires it. ApplyPenaltyDamage and ApplyDamage also publish through Damaged."
+    },
+    {
+      "id": "F-HEALTHMODEL",
+      "status": "source_verified",
+      "file": "Assets/DeathDebt/Scripts/Core/Health/HealthModel.cs",
+      "fact": "ApplyHit returns HitOutcome Applied | UpgradedSameStep | IgnoredSameStep | IgnoredInvulnerable | AbsorbedByGuard | IgnoredDead | IgnoredNoDamage."
+    },
+    {
+      "id": "F-SPEED-SLOT",
+      "status": "source_verified",
+      "file": "Assets/DeathDebt/Scripts/Runtime/Player/FirstPersonPlayerMotor.cs",
+      "fact": "EffectiveMoveSpeed = BaseMoveSpeed * speedMultiplier * permanentSpeedMultiplier. Cards (e.g. Fleet Feet) assign speedMultiplier, so a Contract must use its own slot."
+    },
+    {
+      "id": "F-JUMP",
+      "status": "source_verified",
+      "file": "Assets/DeathDebt/Scripts/Runtime/Player/FirstPersonPlayerMotor.cs",
+      "fact": "JumpVelocity derives from sqrt(2*g*height) (feel override) or tuning.JumpVelocity; height scales with velocity squared."
+    },
+    {
+      "id": "F-PAYOUT",
+      "status": "source_verified",
+      "file": "Assets/DeathDebt/Scripts/Core/Economy/EconomyService.cs",
+      "fact": "Payout(txId, payout) is the single transaction: deduction=min(debt, floor(P*rate)) persisted, remainder to carried cash; save failure returns SaveFailed and does not consume the id."
+    },
+    {
+      "id": "F-LIFECYCLE",
+      "status": "source_verified",
+      "file": "Assets/DeathDebt/Scripts/Runtime/Run/RunStateMachine.cs",
+      "fact": "Intro -> BeginLive -> TickLive -> ResolveMinigame -> Resolve (pending commit retried with backoff) -> Intermission; finale runs through Session.InFinale."
+    },
+    {
+      "id": "F-OBJ",
+      "status": "source_verified",
+      "file": "Assets/DeathDebt/Scripts/Core/Objectives/ObjectiveSpec.cs",
+      "fact": "ObjectiveType = Survival, Collection, AreaControl, Combination; ObjectiveSpec carries timeLimitSeconds and per-type fields."
+    }
+  ],
+  "capabilities": {
+    "metric.health_loss_events": {
+      "status": "planned",
+      "kind": "counter",
+      "description": "Counts actual Health-loss damage events during Live (Guard-absorbed hits do not count; same-step upgrade is the same contact).",
+      "eventSources": [
+        "MinigameContractTracker.HealthLoss"
+      ],
+      "unsafeSources": {
+        "PlayerHealth.Damaged": "Also fires for penalty and non-hazard damage outside Live and is not lifecycle-gated (F-DAMAGED-NO-GUARD); a Live-gated adapter is required.",
+        "PlayerHealth.Hit": "Fires for Guard absorbs and same-step upgrades (F-HIT-DOUBLE); it is not a health-loss signal."
+      },
+      "comparators": [
+        "eq"
+      ],
+      "targetRange": [
+        0,
+        0
+      ],
+      "copy": "Finish without losing any Health. A hit your Guard absorbs doesn't count against you."
+    },
+    "metric.hit_instances": {
+      "status": "planned",
+      "kind": "counter",
+      "description": "Counts accepted hit instances during Live: Applied and AbsorbedByGuard once each; UpgradedSameStep, IgnoredSameStep and IgnoredInvulnerable are not new hits.",
+      "eventSources": [
+        "MinigameContractTracker.AcceptedHit"
+      ],
+      "unsafeSources": {
+        "PlayerHealth.Damaged": "Misses Guard-absorbed hits (F-DAMAGED-NO-GUARD), which HCD-3 and the CC-02 rule require to count.",
+        "PlayerHealth.Hit": "Double-fires on same-step upgrades (F-HIT-DOUBLE); counting it would count one contact twice."
+      },
+      "comparators": [
+        "eq"
+      ],
+      "targetRange": [
+        1,
+        10
+      ],
+      "riskNote": "HCD permits CC-02 to be unsurvivable from some Health/Guard states (optional risk). Not a defect.",
+      "copy": "Hits your Guard absorbs count. A {ord1} hit forfeits the bonus."
+    },
+    "modifier.stat_factor": {
+      "status": "planned",
+      "kind": "modifier",
+      "description": "Temporary multiplicative modifier in a Contract-owned slot, applied on confirm (before Live), removed on every exit.",
+      "stats": {
+        "max_move_speed": {
+          "slot": "contract_temp",
+          "factorRange": [
+            0.5,
+            1.0
+          ]
+        },
+        "jump_height": {
+          "slot": "contract_temp",
+          "factorRange": [
+            0.5,
+            1.0
+          ],
+          "requiresVelocityFactor": "sqrt(heightFactor)"
+        }
+      },
+      "forbiddenSlots": {
+        "player.speedMultiplier": "Cards assign this field (F-SPEED-SLOT); a Contract writing it could be erased or erase card buffs.",
+        "motor.jumpVelocityMultiplier": "A velocity factor is not a height factor (F-JUMP)."
+      },
+      "copy": "Max Move Speed and Jump Height are cut by {pct}%. Buffs still help you."
+    },
+    "modifier.timer_factor": {
+      "status": "planned",
+      "kind": "modifier",
+      "description": "Reduces the overall Game Clock (the objective's own time limit) by a factor, once, on a runtime copy of the spec; components with their own shorter timers are not shortened; authored assets are never mutated.",
+      "stats": {
+        "objective_start_time": {
+          "slot": "runtime_spec",
+          "factorRange": [
+            0.5,
+            1.0
+          ]
+        }
+      },
+      "forbiddenSlots": {},
+      "copy": "The Game Clock is cut to {pctLeft}% of its usual time. Component timers are not shortened."
+    },
+    "reward.total_multiplier": {
+      "status": "planned",
+      "description": "Contract total = multiplier x base gross payout B folded into the existing single Payout transaction (F-PAYOUT).",
+      "multiplierRange": [
+        1.0,
+        3.0
+      ],
+      "copy": "Complete the Contract and your payout is doubled (2x total). Miss it and you are paid normally."
+    }
+  },
+  "unsupportedExamples": [
+    "metric.distinct_cannon_touches (CC-03: no event, REJECTED for MVP)",
+    "reward.cosmetic_unlock (CC-07: no grant path)",
+    "reward.direct_debt_credit (CC-08: no API)",
+    "reward.payout_multiplier_next (CC-06: no hook)"
+  ]
+}

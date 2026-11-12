@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-08",
+  "status": "CANDIDATE edits; HCD copy review pending; not approved",
+  "note": "Before-text of the shipped records (CC-05: model-authored via a4_model_run4_cc05; CC-04: deterministic catalog copy). CC-01/CC-02 untouched.",
+  "revisions": [
+    {
+      "id": "CC-04",
+      "field": "text.reward",
+      "origin": "human-edited (Creative Direction candidate)",
+      "before": "Complete the Contract and your payout is doubled (2x total). Miss it and you are paid normally.",
+      "after": "Win for 2x the normal payout. Lose and the usual minigame penalty applies.",
+      "instruction": "unchanged",
+      "title": "unchanged"
+    },
+    {
+      "id": "CC-05",
+      "field": "title",
+      "origin": "human-edited",
+      "before": "Time Shaver 1",
+      "after": "Time Shaver"
+    },
+    {
+      "id": "CC-05",
+      "field": "text.instruction",
+      "origin": "human-edited (replaces model-authored text)",
+      "before": "The Game Clock is cut to 90% of its usual time. Component timers are not shortened. Win the minigame under the shorter clock.",
+      "after": "Complete this minigame with 10% less time on the Game Clock. Component timers stay unchanged."
+    },
+    {
+      "id": "CC-05",
+      "field": "text.reward",
+      "origin": "human-edited (replaces model-authored text)",
+      "before": "Win the minigame and the Host doubles your payout: 2x total. Lose it and it pays out as usual: no bonus, no payout, the usual loss outcome.",
+      "after": "Win for 2x the normal payout. Lose and the usual minigame penalty applies."
+    }
+  ]
+}

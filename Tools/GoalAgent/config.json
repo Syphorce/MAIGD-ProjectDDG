@@ -1,0 +1,8 @@
+{
+  "logsRoot": "D:/3 - MAIGD/MAIGD-ProjectDDG-logs/Contracts_2026-11-06/a5",
+  "claudeExeEnv": "CLAUDE_CODE_EXECPATH",
+  "writer": {"model": "sonnet", "maxTurns": 1, "timeoutSec": 280, "disallowedTools": "Bash,Edit,Write,Read,Glob,Grep,WebFetch,WebSearch,Task"},
+  "dotnet": {"project": "acceptance/AcceptanceHarness.csproj", "timeoutSec": 240},
+  "limits": {"maxRepairsPerFeature": 3, "maxWriterCalls": 10, "maxWallSeconds": 1800, "maxCostUsd": 4.0},
+  "contextFiles": ["Assets/DeathDebt/Scripts/Core/Health/HealthModel.cs"]
+}

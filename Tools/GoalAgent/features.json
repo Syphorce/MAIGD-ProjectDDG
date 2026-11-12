@@ -1,0 +1,121 @@
+{
+  "featuresVersion": "1.0.0",
+  "scopeNote": "In-scope requirement records for the pure-C# Contract core (DeathDebt.Core, no UnityEngine). Acceptance criteria are the FROZEN files under acceptance/ and are hash-checked every scan. Unity wiring (F5) is listed so the agent can classify it honestly as blocked.",
+  "common": {
+    "namespace": "DeathDebt.Core.MinigameContracts",
+    "language": "C# 9, no UnityEngine, no Unity attributes, no external packages, one public type per file named after the type (enums may share a file named Enums.cs). Existing types you may use: DeathDebt.Core.Health.HitResult (fields: outcome, damageApplied, healthAfter, died, revived) and DeathDebt.Core.Health.HitOutcome (Applied, UpgradedSameStep, IgnoredSameStep, IgnoredInvulnerable, AbsorbedByGuard, IgnoredDead, IgnoredNoDamage). Do NOT touch ContractCatalog/ContractDefinition (permanent shop Contracts). New code types use the MinigameContract prefix.",
+    "ownedPrefix": "Assets/DeathDebt/Scripts/Core/MinigameContracts/"
+  },
+  "features": [
+    {
+      "id": "F1",
+      "title": "Shared Contract tracker + CC-01 Clean Take + eligibility",
+      "hcdRank": 1,
+      "requirementIds": [
+        "CC-01",
+        "HCD-3",
+        "HCD-5",
+        "HCD-1",
+        "AUTH-3.shared-tracker"
+      ],
+      "prerequisites": [],
+      "effortHours": 2.0,
+      "kind": "core",
+      "acceptance": "Acc_F1_Tracker.cs",
+      "expectedSymbols": [
+        "ContractMetric",
+        "ContractOutcome",
+        "ContractPhase",
+        "HitSource",
+        "MinigameContractDefinition",
+        "MinigameContractResult",
+        "MinigameContractTracker"
+      ],
+      "spec": "Create in namespace DeathDebt.Core.MinigameContracts:\n- enum ContractMetric { None, HealthLossEvents, HitInstances }\n- enum ContractOutcome { NotOffered, Declined, Pending, Earned, Forfeited }\n- enum ContractPhase { None, Offered, Confirmed, Declined, Live, Frozen }\n- enum HitSource { Hazard, Impact, Other, Penalty }\n- class MinigameContractDefinition with settable properties string Id, ContractMetric Metric, int Target, decimal RewardMultiplier, string[] ExcludedObjectiveTypes (null treated as empty); static MinigameContractDefinition CleanTake() returning Id \"CC-01\", Metric HealthLossEvents, Target 0, RewardMultiplier 2m.\n- class MinigameContractResult with get-only ContractOutcome Outcome, int Count, bool BaseSucceeded, and bool AffectsBaseObjective which is ALWAYS false (a Contract never fails a minigame or run).\n- class MinigameContractTracker(MinigameContractDefinition def): ContractPhase Phase; int Count; ContractOutcome CurrentOutcome (Pending while Live and before Freeze; otherwise the frozen outcome or NotOffered/Declined as appropriate); bool StillAchievable (Count <= Target); bool Offer(string objectiveType, bool isFinale) (refuses and stays Phase.None if isFinale or objectiveType is in def.ExcludedObjectiveTypes; otherwise Phase.Offered, true); bool Confirm() and bool Decline() (only from Offered); void BeginLive() (Confirmed -> Live and resets Count to 0; if Declined stays Declined); void OnHitResult(HitResult r, HitSource source) (counts only while Phase is Live; ignores Penalty source; for Metric HealthLossEvents counts only outcome Applied with damageApplied > 0 - an UpgradedSameStep is part of the same contact and must not add a second event; Guard absorbs and every Ignored* outcome never count; HitInstances counting is NOT part of this feature); MinigameContractResult Freeze(bool baseObjectiveSucceeded) (first call freezes and caches the result; later calls return the cached result unchanged; Outcome Earned only if phase was Live, base succeeded and Count equals Target for HealthLossEvents; Forfeited if Live and not earned; Declined if declined; NotOffered if never offered; Phase becomes Frozen); void Reset() (back to Phase.None, Count 0, nothing cached).\nHCD rules: failed Contract forfeits only the bonus; no Contract in the Finale; reset per minigame; hits after Freeze and before Live are ignored."
+    },
+    {
+      "id": "F3",
+      "title": "Contract reward total (2x TOTAL working interpretation)",
+      "hcdRank": 1,
+      "requirementIds": [
+        "HCD-2",
+        "AUTH-3.rewards"
+      ],
+      "prerequisites": [
+        "F1"
+      ],
+      "effortHours": 0.5,
+      "kind": "core",
+      "acceptance": "Acc_F3_Reward.cs",
+      "expectedSymbols": [
+        "MinigameContractReward"
+      ],
+      "spec": "ContractOutcome already exists (F1). Create static class MinigameContractReward with static long Total(long baseGross, ContractOutcome outcome, decimal multiplier = 2m) and static long Bonus(long baseGross, ContractOutcome outcome, decimal multiplier = 2m). Earned: Total = floor(baseGross * multiplier) computed with decimal and checked conversion (OverflowException on overflow); Bonus = Total - baseGross. Every other outcome: Total = baseGross, Bonus = 0. baseGross <= 0: return baseGross unchanged and Bonus 0. multiplier < 1 throws ArgumentOutOfRangeException. 2x TOTAL means success+Contract = 2B, never 3B."
+    },
+    {
+      "id": "F2",
+      "title": "CC-02 Five for the Cameras: accepted-hit counting",
+      "hcdRank": 2,
+      "requirementIds": [
+        "CC-02",
+        "HCD-3",
+        "AUTH-3.cc02"
+      ],
+      "prerequisites": [
+        "F1"
+      ],
+      "effortHours": 1.0,
+      "kind": "core",
+      "acceptance": "Acc_F2_HitCount.cs",
+      "expectedSymbols": [
+        "FiveForTheCameras"
+      ],
+      "spec": "Extend the F1 files (return complete replacement files). Add static MinigameContractDefinition.FiveForTheCameras() (Id \"CC-02\", Metric HitInstances, Target 5, RewardMultiplier 2m). In MinigameContractTracker.OnHitResult for Metric HitInstances count each accepted contact once: outcomes Applied and AbsorbedByGuard count (Guard absorbs DO count); UpgradedSameStep (same contact as an earlier Applied), IgnoredSameStep, IgnoredInvulnerable, IgnoredDead and IgnoredNoDamage never count; Penalty source never counts; only while Live. Earned only if base objective succeeded and Count == Target exactly (the fifth hit does NOT award early: CurrentOutcome stays Pending until Freeze; a sixth hit makes StillAchievable false and forfeits only the bonus). Do not change F1 behavior."
+    },
+    {
+      "id": "F4",
+      "title": "CC-04 Finish On One Leg: separately owned stat modifier",
+      "hcdRank": 3,
+      "requirementIds": [
+        "CC-04",
+        "HCD-3",
+        "AUTH-3.cc04"
+      ],
+      "prerequisites": [],
+      "effortHours": 1.0,
+      "kind": "core",
+      "acceptance": "Acc_F4_Modifier.cs",
+      "expectedSymbols": [
+        "ContractModifierExit",
+        "ContractStatModifier"
+      ],
+      "spec": "Create enum ContractModifierExit { Resolution, Defeat, Restart, Cancellation, PathExit } and class ContractStatModifier: bool Active; float MoveSpeedFactor and float JumpHeightFactor (1 when inactive); double JumpVelocityFactor = sqrt(JumpHeightFactor) (launch velocity must scale by sqrt of the height factor because jump height scales with velocity squared at constant gravity); bool Activate(float moveSpeedFactor, float jumpHeightFactor) (factors must be finite and in (0,1], else throw ArgumentOutOfRangeException and change nothing; returns false and changes nothing if already Active - one active Contract never stacks); bool Deactivate(ContractModifierExit reason) (false if not active; otherwise Active=false and factors back to 1); float ComposeMoveSpeed(float baseSpeed, float cardMultiplier, float permanentMultiplier) = baseSpeed * cardMultiplier * permanentMultiplier * MoveSpeedFactor; float ComposeJumpVelocity(float baseVelocity) = baseVelocity * (float)JumpVelocityFactor. The modifier owns its own slot: nothing is cached or restored over later buffs."
+    },
+    {
+      "id": "F5",
+      "title": "Unity wiring: PlayerHealth adapter, RunStateMachine Intro/Live/Resolve hooks, motor slot, HUD, payout fold-in, JSON loading",
+      "hcdRank": 1,
+      "requirementIds": [
+        "AUTH-3.confirmation-ui",
+        "AUTH-3.rewards",
+        "AUTH-5.checks"
+      ],
+      "prerequisites": [
+        "F1",
+        "F2",
+        "F3",
+        "F4"
+      ],
+      "effortHours": 6.0,
+      "kind": "unity-external",
+      "externalEvidence": "external/unity_compile.json",
+      "acceptance": null,
+      "expectedSymbols": [],
+      "spec": "Requires the Unity Editor (MCP) to compile and check; the CLI agent has no Editor access, so this feature is reported blocked until an orchestrator check file exists."
+    }
+  ],
+  "scoring": {
+    "formula": "score = 10*priority + 6*unlocks + 4*gap - effortHours, where priority = 5 - hcdRank (HCD rank 1 is highest), unlocks = number of features that list this one as a prerequisite, gap = 3 (missing) | 2 (partial) | 0 (verified)",
+    "gate": "A feature is eligible only if status is missing or partial, kind is core, and every prerequisite is verified. Ties: lower hcdRank, then lower id. Scores are estimates, not approved balance."
+  }
+}

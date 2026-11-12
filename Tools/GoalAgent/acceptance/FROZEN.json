@@ -1,0 +1,11 @@
+{
+  "note": "Frozen 2026-11-06 by the Engineering Lead BEFORE any agent run. The agent verifies these hashes at start and refuses to run on mismatch.",
+  "sha256": {
+    "Acc_F1_Tracker.cs": "038367e9863489e4a3facb8771f6616154c88f97b77a47f889f7fe258437b9a1",
+    "Acc_F2_HitCount.cs": "db9613eb25d8656df76ae982a53522082a82d3663d7997db1db2faf8d020a2bc",
+    "Acc_F3_Reward.cs": "c550577a4c8922c03f1643b61851219f5533a9415c2236df4496e9e89050086e",
+    "Acc_F4_Modifier.cs": "59648da16aba81ae575c9abbc05a7a4a1c6ece1ef3021779aaaefc46dc9ce8eb",
+    "AcceptanceHarness.csproj": "13a986d212708328f8c8703d2198ef509bd2b33a06eaebca7fb54c2904da4f1f",
+    "Program.cs": "4e45a38c09438558a2530a42b7b0dc9f3f15774c34691ab338cff8a719e95ca9"
+  }
+}

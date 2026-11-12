@@ -1,0 +1,235 @@
+{
+  "requirementsVersion": "1.0.0",
+  "date": "2026-11-06",
+  "status": "HCD-authorized working set (TNC_Contract_Implementation_Authorization, 2026-11-06). Not a GDD edit; remote GDD/register synchronization has NOT been performed.",
+  "sources": [
+    {
+      "id": "GDD",
+      "title": "The Next Contestant GDD Rev 2 (Master GDD)",
+      "uri": "https://docs.google.com/document/d/1EciKk1gk_G5kyLPdFouI-MjsvnJw9-jpjSoubG5sXzM/edit",
+      "revision": "AHj4eMRcaA0ZP_0It6gKGqbVZ1oRwTfApbJycxkEiGRudc2TDsxn8DLu7u6VR_UYrxMfhYM9CqVadbEs6ELVrCTIWvA6bkOr9ggRvAkJeg",
+      "fullTextSha256": "fd3b7864d2bdcfa563275806fbd46b340b4173d06f0cb3ed4f2b170f272a7df4",
+      "localExcerpts": "sources/gdd_excerpts.md",
+      "localExcerptsSha256": "4803c0bd11b843b157f57f201363e454de1da2d1cd33f0e5e5fc0756090d8d12"
+    },
+    {
+      "id": "REGISTER",
+      "title": "System & Level Design Bible, tab 'Challenge ideation register'",
+      "uri": "https://docs.google.com/spreadsheets/d/1_uDs1qCfT7BWPgeN8plvAiB6883i2NT3E_wLwUYb0rY/edit",
+      "revision": "APfK_pAnYdAtF4ZsJ1cv71z2RmduTLWkjT2PcpnkbsRmFTm9Ef3HaHDIE-k7BlL_EAqoGNKMxVq4cf8Xtnmue5FoABisPx6w6TZS_ciHLg",
+      "localSnapshot": "sources/register_snapshot.json",
+      "localSnapshotSha256": "76b65646fc9e105e3f56e4122999fc05c621f31a191b7bebf018d3b29cded022"
+    },
+    {
+      "id": "AUTH",
+      "title": "TNC Contract Implementation Authorization (HCD prompt, 2026-11-06)",
+      "uri": "session attachment",
+      "revision": "no file hash available (attachment not found on disk)"
+    },
+    {
+      "id": "ASSIGN",
+      "title": "MAIGD Assignment #4 / #5 PDFs",
+      "uri": "NOT ACCESSIBLE in this session",
+      "revision": "deliverables taken from the authorization text only (source limitation recorded; PDFs not read)"
+    },
+    {
+      "id": "PLANPROMPT",
+      "title": "MAIGD Assignments 4 5 Planning Prompt",
+      "uri": "session attachment",
+      "revision": "no file hash available"
+    }
+  ],
+  "hcdDecisions": {
+    "HCD-1": "CC-05 is excluded from Survival; per-Contract exclusion data, not a rules engine.",
+    "HCD-2": "Completing a Contract earns 2x cash. Working interpretation (authorization default, NOT an earlier explicit HCD clarification): 2x TOTAL normal gross payout B (success+Contract = 2B, success only = B, bonus = B). Multiplier stays configurable; debt/carried-cash allocation applies to the resulting total.",
+    "HCD-3": "A failed Contract forfeits only its bonus: never fails the minigame or the run, never adds damage or penalty; ordinary failure/damage/death unchanged. CC-02 need not be survivable.",
+    "HCD-4": "Player-facing name is Contract; new code types are MinigameContract*; permanent-shop ContractCatalog/ContractDefinition are untouched.",
+    "HCD-5": "No minigame Contract applies to the Finale, including future generated records.",
+    "ORDER": "CC-01 -> CC-02 -> CC-04 -> CC-05. First three generated records: CC-01, CC-02, CC-04."
+  },
+  "global": {
+    "mandatoryExcludedModes": [
+      "finale"
+    ],
+    "reward": {
+      "policy": "total_multiplier",
+      "multiplier": 2.0,
+      "basis": "base_gross_payout",
+      "preserveDebtAllocation": true,
+      "singleTransaction": true,
+      "interpretation": "2x_TOTAL_not_plus_2x",
+      "interpretationSource": "authorization working default; not an earlier explicit HCD clarification"
+    },
+    "scope": {
+      "kind": "minigame",
+      "tracking": "live_start",
+      "confirmation": "intro_optional",
+      "declineBehavior": "normal_play_normal_reward"
+    },
+    "evaluation": {
+      "timing": "objective_result_boundary",
+      "requiresBaseSuccess": true,
+      "failure": "forfeit_bonus_only"
+    },
+    "modifierRemovalExits": [
+      "resolution",
+      "defeat",
+      "restart",
+      "cancellation",
+      "path_exit"
+    ],
+    "unsupportedLoreTerms": [
+      "Warden",
+      "Overseer",
+      "Sponsor",
+      "Sponsors",
+      "Boss",
+      "Executioner"
+    ],
+    "allowedLoreTerms": [
+      "Host",
+      "cameras",
+      "audience",
+      "Investors",
+      "contestant"
+    ],
+    "maxInstructionChars": 170
+  },
+  "contracts": {
+    "CC-01": {
+      "title": "Clean Take",
+      "tagline": "Walk off without a scratch. The Host loves a spotless act.",
+      "hcdRank": 1,
+      "capability": "metric.health_loss_events",
+      "comparator": "eq",
+      "target": 0,
+      "counts": {
+        "guardAbsorb": false,
+        "sameStepUpgrade": "same_contact",
+        "postResolvePenalty": false,
+        "nonLiveDamage": false,
+        "resetPerMinigame": true
+      },
+      "modifiers": [],
+      "excludedObjectiveTypes": [],
+      "sourceRefs": [
+        "REGISTER:CC-01",
+        "GDD:4.3.1",
+        "GDD:5.2",
+        "HCD-3",
+        "HCD-5"
+      ],
+      "groundingPhrases": [
+        "Several contacts inside one physics step resolve as one hit"
+      ]
+    },
+    "CC-02": {
+      "title": "Five for the Cameras",
+      "tagline": "Take exactly five hits. The cameras want a show.",
+      "hcdRank": 2,
+      "capability": "metric.hit_instances",
+      "comparator": "eq",
+      "target": 5,
+      "counts": {
+        "guardAbsorb": true,
+        "sameStepUpgrade": "same_contact",
+        "postResolvePenalty": false,
+        "nonLiveDamage": false,
+        "resetPerMinigame": true
+      },
+      "earlyAward": false,
+      "overTargetBehavior": "forfeit_bonus_only",
+      "modifiers": [],
+      "excludedObjectiveTypes": [],
+      "sourceRefs": [
+        "REGISTER:CC-02",
+        "GDD:4.3.1",
+        "GDD:5.2",
+        "HCD-3",
+        "HCD-5"
+      ],
+      "groundingPhrases": [
+        "Each damaging hit starts a 0.5 s base window"
+      ]
+    },
+    "CC-04": {
+      "title": "Finish On One Leg",
+      "tagline": "Finish On One Leg.",
+      "copyOverride": {
+        "source": "human-edited: Creative Direction candidate wording, 2026-11-08 (reward line only; HCD copy review pending; not approved)",
+        "reward": "Win for 2x the normal payout. Lose and the usual minigame penalty applies."
+      },
+      "hcdRank": 3,
+      "capability": "modifier.stat_factor",
+      "comparator": "none",
+      "target": null,
+      "counts": null,
+      "modifiers": [
+        {
+          "stat": "max_move_speed",
+          "factor": 0.9,
+          "basis": "value"
+        },
+        {
+          "stat": "jump_height",
+          "factor": 0.9,
+          "basis": "height",
+          "velocityFactor": 0.948683
+        }
+      ],
+      "excludedObjectiveTypes": [],
+      "sourceRefs": [
+        "REGISTER:CC-04",
+        "GDD:9",
+        "HCD-3",
+        "HCD-5"
+      ],
+      "groundingPhrases": [
+        "card, Contract and store effects apply through one EffectStack"
+      ]
+    },
+    "CC-05": {
+      "title": "Time Shaver",
+      "tagline": "Less time for the Same Job.",
+      "copyOverride": {
+        "source": "human-edited: Creative Direction candidate wording, 2026-11-08 (HCD copy review pending; not approved)",
+        "instruction": "Complete this minigame with 10% less time on the Game Clock. Component timers stay unchanged.",
+        "reward": "Win for 2x the normal payout. Lose and the usual minigame penalty applies."
+      },
+      "hcdRank": 4,
+      "capability": "modifier.timer_factor",
+      "comparator": "none",
+      "target": null,
+      "counts": null,
+      "modifiers": [
+        {
+          "stat": "objective_start_time",
+          "factor": 0.9,
+          "basis": "value"
+        }
+      ],
+      "excludedObjectiveTypes": [
+        "Survival"
+      ],
+      "generateInThisBatch": true,
+      "sourceRefs": [
+        "REGISTER:CC-05",
+        "GDD:5.2",
+        "HCD-1",
+        "HCD-5"
+      ],
+      "groundingPhrases": [
+        "Combination"
+      ],
+      "semantics": "HCD decision 2026-11-07: reduces the OVERALL Game Clock by 10% (factor 0.9), once, on a runtime copy. Example: Game Clock 40 s with a 20 s Survival component becomes a 36 s Game Clock; the 20 s component is NOT shortened. The player has less total time to complete all win conditions. Standalone Survival, the Finale, untimed or unsupported objectives and demonstrably infeasible configurations are excluded. The Contract is earned when the minigame is won as normal under the shorter clock.",
+      "copyGuidance": "This Contract is earned simply by winning the minigame under the shorter Game Clock; it has no separate objective, so there is no case where the Contract is missed but the minigame is won. Reward copy must say that winning the minigame pays 2x the normal payout (2x total, never 'on top of'), and that losing it keeps the usual minigame penalty. Never say a lost minigame is paid normally or pays out as usual: a loss pays nothing. Do not promise a payout for a lost minigame. (Updated 2026-11-08: the earlier guidance told models to use 'as usual' for the loss case, which the C-REWARD-LOSS rule now blocks.)"
+    }
+  },
+  "batchTargets": [
+    "CC-01",
+    "CC-02",
+    "CC-04"
+  ],
+  "minimumValidOutputs": 3,
+  "maxRevisionRounds": 3
+}
