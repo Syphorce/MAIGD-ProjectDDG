@@ -215,14 +215,22 @@ namespace DeathDebt.Experimental.Tests
             ledger.Check("A10", toBaseline && back && expJump && !baseJump,
                 $"F9->Baseline {toBaseline}, F9->Experimental {back}; late press jumped: Experimental {expJump}, Baseline {baseJump}");
 
-            // A11: F10 twice (lane -> ledge -> lane).
+            // A11: F10 cycles every station (lane -> ledge -> P06 route stations -> lane).
             yield return Tap(keyboard.f10Key);
             yield return Frames(4);
             bool atLedge = lab.StationIndex == LedgeStation && restart.spawnPoint == ledgeStation && Near(motor.transform.position, ledgeStation.position);
+            bool routeOk = true;
+            for (int s = 2; s < lab.stations.Length; s++)
+            {
+                yield return Tap(keyboard.f10Key);
+                yield return Frames(4);
+                routeOk &= lab.StationIndex == s && Near(motor.transform.position, lab.stations[s].position);
+            }
             yield return Tap(keyboard.f10Key);
             yield return Frames(4);
             bool atLane = lab.StationIndex == LaneStation && restart.spawnPoint == lane && Near(motor.transform.position, lane.position);
-            ledger.Check("A11", atLedge && atLane, $"after 1st F10 at ledge station {atLedge}; after 2nd back at lane {atLane}");
+            ledger.Check("A11", atLedge && routeOk && atLane,
+                $"after 1st F10 at ledge station {atLedge}; route stations 2..{lab.stations.Length - 1} reached {routeOk}; wraps back to lane {atLane}");
 
             // A12: walk away, then R.
             yield return Settle(lane.position, lane.eulerAngles.y);

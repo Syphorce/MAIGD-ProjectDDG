@@ -6,6 +6,7 @@
         "DeathDebt.Runtime",
         "DeathDebt.Experimental.MovementLab",
         "Unity.InputSystem",
+        "UnityEngine.UI",
         "Unity.InputSystem.TestFramework",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

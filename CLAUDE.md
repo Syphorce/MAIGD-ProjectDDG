@@ -37,6 +37,11 @@ Operational rules for agents working in this repository. These rules are self-co
 - Handoffs and QA verification records are Gate evidence and live outside the repo with the other evidence.
 - A project hook ([.claude/settings.json](.claude/settings.json) → [.claude/hooks/tkt001_delegation_check.ps1](.claude/hooks/tkt001_delegation_check.ps1)) blocks Agent/Task delegations without a valid declaration line. It does not cover Workflow-internal agents, SendMessage follow-ups or work outside Claude Code; the rules above still apply there.
 
+## Feature closure and reporting (TKT-002 / TKT-003, HCD-authorized 2026-11-11)
+- Close **every completed feature package** before its commit: keep the runnable feature and its lab/tools in Unity, move inactive tests, captures and history to a hash-verified external archive with a manifest, show a selective restore/run/unload, and present one focused commit candidate. Production integration, export and shipping builds are not closure conditions while features are experimental. See [Docs/Governance/TKT-002_TKT-003_Feature_Closure_and_Evidence_Communication.md](Docs/Governance/TKT-002_TKT-003_Feature_Closure_and_Evidence_Communication.md) and [Docs/Governance/TKT-002_Cleanup_Precommit_Procedure.md](Docs/Governance/TKT-002_Cleanup_Precommit_Procedure.md); checklist in the task template §6.
+- TKT-003: after closure, a manually invoked report turns the closure index into a professional and a commercial draft (outside the repo). No weekly schedule, no external posting without separate authorization.
+- Uncommitted does not mean disposable; never use git clean / hard reset / add-all as cleanup.
+
 ## Unity Editor access
 - Primary path: Unity MCP (`Unity_RunCommand` for Editor scripting, `Unity_GetConsoleLogs` for verification). Run the MCP environment check first (GDD §11.2): the open project's `dataPath` must be this repo.
 - After a coherent batch of edits, refresh, check the console, and confirm compilation by querying the Editor.

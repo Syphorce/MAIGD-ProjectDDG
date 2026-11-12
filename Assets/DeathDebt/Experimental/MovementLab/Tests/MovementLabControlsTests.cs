@@ -62,7 +62,10 @@ namespace DeathDebt.Experimental.Tests
             yield return LoadLab();
             Assert.IsNull(GameObject.Find("Arena"), "The lab has no arena");
             Assert.IsNull(Object.FindFirstObjectByType<HazardSpawner>(), "No hazards without an arena");
-            Assert.AreEqual(2, lab.stations.Length, "Stations: lane and ledge");
+            // P06: the compact route appends its stations after Station A; lane and ledge keep indices 0 and 1.
+            Assert.AreEqual("A_Lane", lab.stations[LaneStation].name, "Station 0 is the lane");
+            Assert.AreEqual("A_Ledge", lab.stations[LedgeStation].name, "Station 1 is the ledge");
+            Assert.AreEqual(9, lab.stations.Length, "Stations: lane, ledge and the seven route stations B0..B6");
             var lane = lab.stations[LaneStation];
             var p = motor.transform.position;
             Assert.AreEqual(lane.position.x, p.x, 0.05f, "Starts at the lane (x)");

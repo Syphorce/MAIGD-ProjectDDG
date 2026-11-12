@@ -46,6 +46,28 @@ namespace DeathDebt.Experimental
         [Tooltip("Degrees per second the planted body turns back under the view.")]
         public float realignSpeed = 270f;
 
+        /// <summary>
+        /// MOVE-V1-P07: horizontal velocity to present (wired by PlayerCharacterRig to the animation adapter's presented velocity, which
+        /// uses the motor's slide velocity during a supported slide). Null = the CharacterController's velocity (unchanged behaviour).
+        /// </summary>
+        public System.Func<Vector3> velocitySource;
+        /// <summary>
+        /// Extra vertical lift of the first-person arm copy (m, + up), added to <see cref="armOffset"/>.y. Wired by PlayerCharacterRig
+        /// (P07 R1) as its Inspector 'First Person Arm Height Offset' + the optional camera-height compensation + the camera's stair
+        /// smoothing lift (P07 R3). Read every frame. Null = 0 (unchanged behaviour).
+        /// </summary>
+        public System.Func<float> armViewLift;
+
+        Vector3 MoverVelocity
+        {
+            get
+            {
+                if (velocitySource != null) return velocitySource();
+                if (mover == null) mover = GetComponentInParent<CharacterController>();
+                return mover != null ? mover.velocity : Vector3.zero;
+            }
+        }
+
         Transform headProxy;
         float leanBack;
         CharacterController mover;
@@ -55,6 +77,21 @@ namespace DeathDebt.Experimental
 
         /// <summary>Extra distance (m) the body is currently moved back to keep the neck clear of the camera (QA hook).</summary>
         public float LeanBack => leanBack;
+
+        bool thirdPerson;
+        /// <summary>
+        /// MOVE-V1: true while the gameplay camera views the body from outside (third person). The whole body, head included,
+        /// renders for the gameplay camera; the first-person back offset, neck lean-back and arm copy are off, so the body is
+        /// centred on the capsule. Default false = the first-person behaviour, unchanged.
+        /// </summary>
+        public bool ThirdPerson => thirdPerson;
+
+        public void SetThirdPerson(bool value)
+        {
+            if (thirdPerson == value) return;
+            thirdPerson = value;
+            SetFullBodyVisible(value);
+        }
         /// <summary>True while the body is held in place in the world (standing, view turning).</summary>
         public bool Planted => planted;
 
@@ -70,8 +107,9 @@ namespace DeathDebt.Experimental
             var parent = transform.parent;
             if (!firstPerson || parent == null || (neckBehindCamera <= 0f && !plantWhileStanding)) return;
             float dt = Time.deltaTime;
-            if (!planted) UpdateLean(parent, dt);
-            var home = new Vector3(0f, 0f, -bodyBackOffset - leanBack);
+            if (thirdPerson) leanBack = 0f;
+            else if (!planted) UpdateLean(parent, dt);
+            var home = thirdPerson ? Vector3.zero : new Vector3(0f, 0f, -bodyBackOffset - leanBack);
             if (!plantWhileStanding)
             {
                 transform.localPosition = home;
@@ -79,7 +117,7 @@ namespace DeathDebt.Experimental
             }
 
             if (mover == null) mover = GetComponentInParent<CharacterController>();
-            var v = mover.velocity;
+            var v = MoverVelocity;
             v.y = 0f;
             bool standing = mover.isGrounded && v.magnitude < 0.2f;
             float viewYaw = parent.eulerAngles.y;
@@ -225,6 +263,7 @@ namespace DeathDebt.Experimental
                 smr.shadowCastingMode = ShadowCastingMode.Off;
                 smr.updateWhenOffscreen = true; // bounds stay valid when the camera is inside the body
             }
+            if (thirdPerson) SetFullBodyVisible(true); // third person was requested before the split existed
         }
 
         // ---------- First-person arms ----------
@@ -249,6 +288,10 @@ namespace DeathDebt.Experimental
 
         /// <summary>0 hidden … 1 fully in view (QA hook).</summary>
         public float ArmBlend => armBlend;
+        /// <summary>Vertical lift (m) from <see cref="armViewLift"/> applied to the arm copy in the last update (QA hook, P07 R1).</summary>
+        public float ArmLiftApplied { get; private set; }
+        /// <summary>Arm-copy bones (QA hook, P07 R1): world positions show where the first-person arms are drawn.</summary>
+        public IReadOnlyList<Transform> ArmProxies => armProxies;
         public int ArmRendererCount => armRenderers.Count;
 
         /// <summary>
@@ -345,19 +388,19 @@ namespace DeathDebt.Experimental
         void UpdateArms(float dt)
         {
             if (armProxies.Count == 0) return;
-            if (mover == null) mover = GetComponentInParent<CharacterController>();
-            var v = mover != null ? mover.velocity : Vector3.zero;
+            var v = MoverVelocity;
             v.y = 0f;
             // Forward-ish movement only: a backpedal plays the swing in reverse and a strafe swings the arms across the view.
             float speed = v.magnitude;
-            bool forward = speed > armShowSpeed && Vector3.Dot(v / speed, transform.parent.forward) > 0.5f; // within 60° of facing
+            bool forward = !thirdPerson && speed > armShowSpeed && Vector3.Dot(v / speed, transform.parent.forward) > 0.5f; // within 60° of facing
             armBlend = Mathf.MoveTowards(armBlend, forward ? 1f : 0f, dt / Mathf.Max(0.01f, armFadeTime));
+            ArmLiftApplied = armViewLift != null ? armViewLift() : 0f; // read live (Inspector tuning in Play)
             bool show = armBlend > 0.001f;
             foreach (var r in armRenderers)
                 if (r.gameObject.activeSelf != show) r.gameObject.SetActive(show); // hidden arms do not exist, so nothing stale is left near the camera
             if (!show) return;
             var facing = Quaternion.Euler(0f, transform.parent.eulerAngles.y, 0f);
-            var drop = Vector3.down * (armHiddenDrop * (1f - armBlend));
+            var drop = Vector3.down * (armHiddenDrop * (1f - armBlend)) + Vector3.up * ArmLiftApplied;
             for (int i = 0; i < armProxies.Count; i++)
             {
                 var src = armSources[i];
@@ -395,6 +438,18 @@ namespace DeathDebt.Experimental
 
         /// <summary>Number of ShadowsOnly copies created (QA hook).</summary>
         public int ShadowCopyCount => shadowCopies.Count;
+        /// <summary>
+        /// QA hook (P07 R2): renderers that always carry the FULL skeleton, head included (the shadow copies in first person; the
+        /// model's own renderers when no split exists). Bake them (SkinnedMeshRenderer.BakeMesh) to measure real mesh clearance.
+        /// </summary>
+        public List<SkinnedMeshRenderer> FullBodyRenderers()
+        {
+            var list = new List<SkinnedMeshRenderer>();
+            foreach (var c in shadowCopies) if (c != null) list.Add(c.GetComponent<SkinnedMeshRenderer>());
+            if (list.Count == 0 && animator != null) list.AddRange(animator.GetComponentsInChildren<SkinnedMeshRenderer>());
+            list.RemoveAll(r => r == null || r.name.EndsWith("_FirstPersonArms"));
+            return list;
+        }
         public Transform HeadProxy => headProxy;
     }
 }

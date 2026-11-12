@@ -56,13 +56,18 @@ namespace DeathDebt.Experimental.Editor
             lab.restart = restart;
             lab.stations = new[] { laneSpawn, ledgeSpawn };
             lab.baselineProfile = EnsureProfile(BaselineProfilePath, false);
-            lab.experimentalProfile = EnsureProfile(ExperimentalProfilePath, true);
+            EnsureProfile(ExperimentalProfilePath, true); // DV-05 sandbox: kept on disk for comparison, no longer in a lab slot
+            // MOVE-V1 (HCD D8): the lab's experimental slot runs the V1 locomotion; F9 compares it with Baseline.
+            lab.experimentalProfile = EnsureV1Profile();
             motor.feel = lab.experimentalProfile; // the lab starts on the experimental system; F9 switches to Baseline
 
             var telemetry = lab.gameObject.AddComponent<MovementTelemetry>();
             telemetry.motor = motor;
             telemetry.input = motor.input;
             telemetry.lab = lab;
+
+            MovementLabRouteBuilder.BuildInto(lab, stations); // MOVE-V1-P06 compact route (stations appended after A_Lane, A_Ledge)
+            PlaytestHudBuilder.EnsureIn(lab);                 // P06 feedback: Canvas playtest HUD (a full rebuild starts a new scene, so it gets defaults)
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log($"[MovementLabBuilder] Saved {ScenePath}");
@@ -87,6 +92,25 @@ namespace DeathDebt.Experimental.Editor
             var p = ScriptableObject.CreateInstance<MovementFeelProfile>();
             p.jumpForgiveness = forgiveness;
             AssetDatabase.CreateAsset(p, path);
+            return p;
+        }
+
+        public const string V1ProfilePath = Dir + "/Profiles/Movement_V1.asset";
+
+        /// <summary>
+        /// MOVE-V1 profile (TEMP values from the P03 spec §5): production run/jump/gravity and DV-05 jump forgiveness, plus V1
+        /// locomotion. Created if missing; never overwrites an existing (possibly tuned) one.
+        /// </summary>
+        public static MovementFeelProfile EnsureV1Profile()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<MovementFeelProfile>(V1ProfilePath);
+            if (existing != null) return existing;
+            Directory.CreateDirectory(Path.GetDirectoryName(V1ProfilePath));
+            var p = ScriptableObject.CreateInstance<MovementFeelProfile>();
+            p.overrideMovement = true;
+            p.jumpForgiveness = true;
+            p.locomotionV1 = true;
+            AssetDatabase.CreateAsset(p, V1ProfilePath);
             return p;
         }
 
@@ -120,7 +144,7 @@ namespace DeathDebt.Experimental.Editor
             Box(root, "LedgeEdgeMark", new Vector3(44f, LedgeTop + 0.005f, -4.04f), new Vector3(4f, 0.01f, 0.08f), marker);
         }
 
-        static void Box(Transform parent, string name, Vector3 center, Vector3 size, Material mat)
+        internal static void Box(Transform parent, string name, Vector3 center, Vector3 size, Material mat)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -131,7 +155,7 @@ namespace DeathDebt.Experimental.Editor
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
-        static Material Mat(string name, Color color)
+        internal static Material Mat(string name, Color color)
         {
             string path = $"{MaterialDir}/{name}.mat";
             var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -177,6 +201,13 @@ namespace DeathDebt.Experimental.Editor
             motor.input = input;
             motor.comfort = comfort;
             motor.cameraRig = rig;
+
+            // MOVE-V1: lab-only third-person gameplay camera on the same camera (one writer at a time). Starts in third person.
+            var tp = camGo.AddComponent<ThirdPersonCameraRig>();
+            tp.motor = motor;
+            tp.comfortRig = rig;
+            tp.input = input;
+            tp.comfort = comfort;
 
             var restart = systems.AddComponent<RestartController>();
             restart.input = input;

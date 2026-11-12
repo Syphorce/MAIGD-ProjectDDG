@@ -8,6 +8,8 @@ namespace DeathDebt.Experimental
     /// F9 switches the motor between the Baseline (production jump) and Experimental (jump forgiveness) profiles.
     /// F10 cycles the station the player restarts at (R restarts at the current station).
     /// Falling off the course restarts at the current station.
+    /// MOVE-V1-P06: the compact route (<see cref="route"/>) adds stations after A_Lane/A_Ledge; F8 restarts the whole route
+    /// (R still retries the current station, which the route updates as you pass each station).
     /// The lab has no arena, so it has no hazards. The hazard fields stay optional so a future hazard station can
     /// reuse F11 (the hazard flight-height rule) without changing this class.
     /// </summary>
@@ -21,6 +23,12 @@ namespace DeathDebt.Experimental
         [Tooltip("Falling below this world height restarts at the current station.")]
         public float fallResetHeight = -10f;
         public bool showOverlay = true;
+        [Tooltip("MOVE-V1-P06 compact route (optional; absent in older builds of the scene).")]
+        public MovementLabRoute route;
+        [Tooltip("P06 feedback: the Canvas playtest HUD. While it is present and enabled, this component's legacy OnGUI text is not drawn (one display path).")]
+        public PlaytestHud hud;
+        /// <summary>True when this component's legacy OnGUI text is drawn: overlay on and no enabled HUD.</summary>
+        public bool DrawsLegacyOverlay => showOverlay && !(hud != null && hud.isActiveAndEnabled);
         [Header("Optional (a future hazard station)")]
         public HazardSpawner spawner;
         public PlayerHealth health;
@@ -51,6 +59,7 @@ namespace DeathDebt.Experimental
             }
             var kb = Keyboard.current;
             if (kb == null) return;
+            if (kb.f8Key.wasPressedThisFrame && route != null) route.RestartRoute(); // whole route (R = current station)
             if (kb.f9Key.wasPressedThisFrame) ToggleProfile();
             if (kb.f10Key.wasPressedThisFrame) SelectStation((StationIndex + 1) % stations.Length, teleport: true);
             if (kb.f11Key.wasPressedThisFrame) ToggleHazardEyeLevel();
@@ -95,11 +104,29 @@ namespace DeathDebt.Experimental
 
         void OnGUI()
         {
-            if (!showOverlay) return;
+            if (!DrawsLegacyOverlay) return;
             string hazard = spawner != null ? $"  hazard height [{spawner.eyeLevelMode}] (F11)  hits {Hits}" : "";
-            GUI.Label(new Rect(12, 12, 1100, 22),
-                $"MOVEMENT LAB  profile [{(ExperimentalActive ? "EXPERIMENTAL" : "BASELINE")}] (F9)  station [{CurrentStation?.name}] (F10){hazard}  |  WASD move, Space jump, R restart at station");
-            GUI.Label(new Rect(12, 32, 1100, 22), TuningLine());
+            string profile = ExperimentalActive ? $"EXPERIMENTAL: {motor.feel.name}" : "BASELINE";
+            GUI.Label(new Rect(12, 12, 1300, 22),
+                $"MOVEMENT LAB  profile [{profile}] (F9)  station [{CurrentStation?.name}] (F10){hazard}  |  WASD move, Space jump, R restart at station");
+            GUI.Label(new Rect(12, 32, 1300, 22), TuningLine());
+            if (route != null) GUI.Label(new Rect(12, 52, 1300, 22), route.StatusLine());
+            if (motor.UsesLocomotionV1) GUI.Label(new Rect(12, 72, 1300, 22), V1Line());
         }
+
+        /// <summary>MOVE-V1 live state: what the coordinator decided and what the motor measured (debug instrumentation).</summary>
+        string V1Line()
+        {
+            var m = motor.Motion;
+            var f = motor.feel;
+            string view = viewRig != null ? (viewRig.IsThirdPerson ? "3RD" : "1ST") : "1ST";
+            return $"V1  speed {m.planarSpeed:0.0} m/s  {(m.grounded ? "ground" : "air")}  posture {m.posture}->{m.targetPosture} h {m.height:0.00} m  " +
+                   $"sprint {(m.sprinting ? "ON" : "off")}{(m.sprintLatched ? " (L3 latched)" : "")}  lock {m.motionLock}  blocked {m.blocked}  view {view} (V/R3)  " +
+                   $"slide {(m.sliding ? $"ON {m.slideElapsed:0.00}s" : "off")} #{m.slideCount} last end {m.lastSlideEnd}  |  " +
+                   $"Shift/L3 sprint  C/Ctrl/B crouch / slide when running{(f.crouchToggleMode ? " (toggle)" : " (hold)")}  accel {f.groundAccel:0} brake {f.groundBrake:0} air {f.airAccel:0}  sprint {f.sprintSpeed:0.0}  crouch {f.crouchSpeed:0.0} (TEMP, D5)";
+        }
+
+        ThirdPersonCameraRig viewRig;
+        void Awake() => viewRig = motor != null && motor.cameraRig != null ? motor.cameraRig.GetComponent<ThirdPersonCameraRig>() : null;
     }
 }

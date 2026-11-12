@@ -20,6 +20,12 @@ namespace DeathDebt
         public float Pitch { get; private set; }
         public Camera Camera => cam;
 
+        /// <summary>
+        /// MOVE-V1 (DR-13/D4, lab only): added to the eye height for crouch posture, eased by the motor. Only the motor sets
+        /// it, and only while its profile runs V1 locomotion; otherwise it stays 0 and the pose is exactly the production pose.
+        /// </summary>
+        public float EyeHeightOffset { get; set; }
+
         void Awake()
         {
             cam = GetComponent<Camera>();
@@ -39,7 +45,7 @@ namespace DeathDebt
 
         void ApplyPose()
         {
-            transform.localPosition = new Vector3(0f, tuning.eyeHeight, 0f);
+            transform.localPosition = new Vector3(0f, tuning.eyeHeight + EyeHeightOffset, 0f);
             transform.localRotation = Quaternion.Euler(-Pitch, 0f, 0f);
         }
 

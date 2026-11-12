@@ -66,6 +66,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a3cb62143574c354790ab83fcf7727e2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DeathDebt.Experimental.CharacterVariations::DeathDebt.Experimental.CharacterLocomotionAnimator
+  facingTurnSpeed: 540
+  facingHoldTime: 0.6
+  facingTrim: -20.5
+  facingTrimFullSpeed: 2
+  slideRecline: 86
+  slideHipHeight: 0.2
+  slideHipsBack: 0.15
+  slideHeadLook: 0.75
+  slideSlopeFollowTime: 0.08
+  slideBlendIn: 0.08
+  slideBlendOut: 0.1
+  holdLowPoseUnderCeiling: 1
+  lowPoseHeightMargin: 0.005
+  leanPerAccel: 0.12
+  leanPerTurn: 0.15
+  leanMaxPitch: 10
+  leanMaxRoll: 12
+  leanSettleTime: 0.12
+  crouchMaxPlaybackRate: 3
   source: {fileID: 0}
   animator: {fileID: 7815393026587255070}
   maxPlaybackRate: 2

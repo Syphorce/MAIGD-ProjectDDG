@@ -1,10 +1,13 @@
-{
+﻿{
     "name": "DeathDebt.Experimental.MovementLab",
     "rootNamespace": "DeathDebt.Experimental",
     "references": [
         "DeathDebt.Core",
         "DeathDebt.Runtime",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "DeathDebt.Experimental.CharacterLab",
+        "DeathDebt.Experimental.CharacterVariations"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

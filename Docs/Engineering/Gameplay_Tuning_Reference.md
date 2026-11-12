@@ -153,3 +153,13 @@ The scene's `RunStateMachine.path` is `Settings/NormalPath_G4.asset`. `NormalPat
 | Finale briefing text | `G4_Finale_Gauntlet` ▸ `economy.briefing` | "No cards. No cash. …" | Next finale |
 | Ending text, credits, Title mark, music | `Settings/Ending_G4.asset` (`EndingSequence`) ▸ `cards[]`, `completionTitle`, `credits`, `titleCompletedMark`, `cardArmSeconds`, `music` (None = procedural), `musicVolume` | 12 cards (G4_UX_Spec §7) | Next ending |
 | Playtest profile seed | code constant (debt $0, FinalUnlocked) in `ProfileHost` | n/a | Next new playtest profile |
+
+## MOVE-V1. Movement Lab (experimental, lab only; not in `Exp1B_Arena`)
+
+Feature pointer (TKT-002 closure, 2026-11-11). HCD gameplay PASS recorded; knowledge-transfer and final acceptance are separate and pending.
+
+- **Run it:** open `Assets/DeathDebt/Scenes/MovementLab.unity`, press Play. Keys: R restart at station · F8 restart the whole compact route · F9 Baseline ↔ Experimental profile · F10 next station · F12 HUD diagnostics · Sprint LShift (hold) / L3 (toggle) · Crouch-slide C / LCtrl / East · View V / R3.
+- **Values:** `Experimental/MovementLab/Profiles/Movement_V1.asset` (motor, slide, camera eye, step-down smoothing) · pose and low-pose values on `Experimental/CharacterVariations/Prefabs/CV_Base.prefab` (`CharacterFootLock`) · arm height on `PlayerCharacterRig` in the lab scene. All TEMP unless the HCD approved them.
+- **Code:** `Runtime/Player/FirstPersonPlayerMotor.cs` (moves the player) · `Core/Movement/MovementStateCoordinator.cs` (slide rules) · `Runtime/Player/ThirdPersonCameraRig.cs` · `Experimental/MovementLab` (lab controller, compact route, PlaytestHUD and their builders under Death Debt ▸ Movement R&D).
+- **Retained check:** L2 smoke `DeathDebt.Editor.SmokeTestRunner.Run("MovementLab")`.
+- **Archived (outside the repo):** 39 MOVE-V1 Engineering/QA test, golden and capture files (14 suites) plus the P01–P08 history, in the Gate evidence root under `MOVE-V1-CLOSURE_2026-11-11\`. Restore one suite on demand with `tools\ddg-archive.ps1 -Action restore|run|unload -Suite <name>`; nothing in the project needs the archive for ordinary use.

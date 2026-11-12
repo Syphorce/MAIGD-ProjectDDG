@@ -88,3 +88,18 @@ Full handoff: <path> · QA summary check: VERIFIED / PENDING
 For non-substantive work (`TKT-001: N/A`), give a short, proportionate plain-language explanation instead of the six sections.
 
 **Production success = Working Feature + Verified Quality + Transferred Understanding + Human Acceptance.**
+
+## 6. Feature closure (TKT-002) and feature report (TKT-003)
+
+Trigger: every completed feature package, before its commit (not weekly). Standard: [TKT-002_TKT-003_Feature_Closure_and_Evidence_Communication.md](TKT-002_TKT-003_Feature_Closure_and_Evidence_Communication.md); procedure: [TKT-002_Cleanup_Precommit_Procedure.md](TKT-002_Cleanup_Precommit_Procedure.md). Production integration, export and a shipping build are **not** closure conditions at this stage.
+
+```markdown
+Feature ID: <TNC-…> · Runnable target: <lab scene> · Source identity: <HEAD + uncommitted hash checkpoint, or commit SHA>
+Inventory: <path, git state, purpose, disposition: RETAIN-feature / RETAIN-tools / ARCHIVE-QA / ARCHIVE-evidence / UNRELATED / GENERATED>; source and .meta counted separately
+External archive: <evidence-root>\<Feature>-CLOSURE_<date>\ (MANIFEST.csv sha256 + GUID; copies verified before removal)
+Recovery: <entry point, suite restored, tests run, unload result; scope demonstrated>
+Post-cleanup verification: <compile, missing scripts, lab scene, targeted smoke; perf before/after under the same conditions>
+Commit candidate: <explicit paths; counts>; commit/push authorization: <held / not held>
+Statuses: technical · QA (disposition + handoff) · gameplay (HCD) · knowledge transfer (HCD) · final (HCD)
+TKT-003 report: <closure index → professional + commercial drafts; review status; publication: not authorized unless stated>
+```

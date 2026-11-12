@@ -84,6 +84,10 @@ namespace DeathDebt.Experimental.Tests
 #endif
             lab = UnityEngine.Object.FindFirstObjectByType<MovementLabController>();
             Assert.IsNotNull(lab, "MovementLab scene not built (Death Debt > Movement R&D > Build Movement Lab Scene)");
+            // MOVE-V1 (HCD D8): the lab now starts in third person. Every test written before V1 assumes the first-person
+            // camera, so tests start in first person; third-person tests switch with SetThirdPerson(true, instant: true).
+            var view = UnityEngine.Object.FindFirstObjectByType<ThirdPersonCameraRig>();
+            if (view != null) view.SetThirdPerson(false, instant: true);
             yield return BindPlayer();
         }
 
@@ -174,7 +178,14 @@ namespace DeathDebt.Experimental.Tests
             Path.Combine(Application.dataPath, "DeathDebt/Experimental/MovementLab/Tests/Fixtures", $"golden_{name}.csv");
 
         /// <summary>Writes the trace to the evidence folder, then compares it with the committed golden (recorded on 28f442b).</summary>
-        protected static void CompareWithGolden(string name, List<string> rows)
+        protected static void CompareWithGolden(string name, List<string> rows) => CompareWithGolden(name, rows, 1e-4);
+
+        /// <summary>
+        /// Compares with a per-call tolerance in metres (parsed as double, so float parsing never adds error). The MOVE-V1
+        /// isolation goldens use 1e-5 m, the approved P03 §10 R-ISO-01 tolerance; the traces are written with 5 decimals, so
+        /// 1e-5 is one stored quantum (a tiny epsilon absorbs decimal representation only).
+        /// </summary>
+        protected static void CompareWithGolden(string name, List<string> rows, double tolerance)
         {
             Directory.CreateDirectory(EvidenceDir);
             string outPath = Path.Combine(EvidenceDir, $"trace_{name}.csv");
@@ -189,8 +200,8 @@ namespace DeathDebt.Experimental.Tests
                 var b = rows[i].Split(',');
                 for (int c = 1; c < a.Length; c++)
                 {
-                    float x = float.Parse(a[c], CultureInfo.InvariantCulture), y = float.Parse(b[c], CultureInfo.InvariantCulture);
-                    if (Mathf.Abs(x - y) > 1e-4f)
+                    double x = double.Parse(a[c], CultureInfo.InvariantCulture), y = double.Parse(b[c], CultureInfo.InvariantCulture);
+                    if (System.Math.Abs(x - y) > tolerance + 1e-9)
                         Assert.Fail($"Trace diverges from the golden at frame {a[0]} column {expected[0].Split(',')[c]}: golden {a[c]} vs now {b[c]} (trace {outPath})");
                 }
             }

@@ -1,4 +1,4 @@
-{
+﻿{
     "name": "DeathDebt.Experimental.MovementLab.Editor",
     "rootNamespace": "DeathDebt.Experimental.Editor",
     "references": [
@@ -6,7 +6,9 @@
         "DeathDebt.Runtime",
         "DeathDebt.Editor",
         "DeathDebt.Experimental.MovementLab",
+        "DeathDebt.Experimental.CharacterLab",
         "Unity.InputSystem",
+        "UnityEngine.UI",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

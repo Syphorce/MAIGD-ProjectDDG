@@ -63,13 +63,21 @@ namespace DeathDebt.Experimental.Editor
             c.AddParameter("VerticalSpeed", AnimatorControllerParameterType.Float);
             c.AddParameter("Jump", AnimatorControllerParameterType.Trigger);
             c.AddParameter("LandImpact", AnimatorControllerParameterType.Float);
+            c.AddParameter("Crouch", AnimatorControllerParameterType.Float); // MOVE-V1: 0 stand … 1 crouch, from the capsule
             var layers = c.layers;
             layers[0].iKPass = true; // CharacterFootLock pins feet and bends toes in the IK pass
             c.layers = layers;
             var sm = c.layers[0].stateMachine;
 
+            // MOVE-V1: Locomotion = 1D blend on Crouch between the standing gait (unchanged) and the crouch gait, so crouching
+            // is a continuous blend that follows the capsule, never a clip switch. At Crouch 0 it is exactly the old tree.
             var idle = Clip("Idle_Loop");
-            var loco = c.CreateBlendTreeInController(CharacterLocomotionAnimator.LocomotionState, out var gait, 0);
+            var loco = c.CreateBlendTreeInController(CharacterLocomotionAnimator.LocomotionState, out var posture, 0);
+            posture.name = "Posture";
+            posture.blendType = BlendTreeType.Simple1D;
+            posture.blendParameter = "Crouch";
+            posture.useAutomaticThresholds = false;
+            var gait = posture.CreateBlendTreeChild(0f);
             gait.name = "Gait";
             gait.blendType = BlendTreeType.Simple1D;
             gait.blendParameter = "Speed";
@@ -78,6 +86,13 @@ namespace DeathDebt.Experimental.Editor
             gait.AddChild(Clip("Walk_Loop"), CharacterLocomotionAnimator.WalkSpeed);
             gait.AddChild(Clip("Jog_Fwd_Loop"), CharacterLocomotionAnimator.JogSpeed);
             gait.AddChild(Clip("Sprint_Loop"), CharacterLocomotionAnimator.SprintSpeed);
+            var crouchGait = posture.CreateBlendTreeChild(1f);
+            crouchGait.name = "CrouchGait";
+            crouchGait.blendType = BlendTreeType.Simple1D;
+            crouchGait.blendParameter = "Speed";
+            crouchGait.useAutomaticThresholds = false;
+            crouchGait.AddChild(Clip("Crouch_Idle_Loop"), 0f);
+            crouchGait.AddChild(Clip("Crouch_Fwd_Loop"), CharacterLocomotionAnimator.CrouchWalkSpeed);
             loco.speedParameterActive = true;
             loco.speedParameter = "PlayRate";
             sm.defaultState = loco;
@@ -106,19 +121,38 @@ namespace DeathDebt.Experimental.Editor
             jump.AddCondition(AnimatorConditionMode.If, 0f, "Jump");
 
             Setup(rise.AddTransition(fall), 0.2f).AddCondition(AnimatorConditionMode.Less, 0f, "VerticalSpeed");
-            Setup(rise.AddTransition(land), 0.05f).AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
+            // MOVE-V1: a takeoff that lands quickly (buffered / low ledge) may cut the rise→fall blend short.
+            var riseLand = Setup(rise.AddTransition(land), 0.05f);
+            riseLand.interruptionSource = TransitionInterruptionSource.Destination;
+            riseLand.AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
             Setup(loco.AddTransition(fall), 0.2f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
             Setup(fall.AddTransition(land), 0.05f).AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
             Setup(land.AddTransition(fall), 0.15f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
 
             // Moving again cuts the landing short after the first dip; standing still lets it finish.
             var landMoving = Setup(land.AddTransition(loco), 0.2f);
+            landMoving.interruptionSource = TransitionInterruptionSource.Destination; // a buffered jump / fall may interrupt it
             landMoving.hasExitTime = true;
             landMoving.exitTime = 0.12f;
             landMoving.AddCondition(AnimatorConditionMode.Greater, 1f, "Speed");
             var landDone = Setup(land.AddTransition(loco), 0.25f);
             landDone.hasExitTime = true;
             landDone.exitTime = 0.55f;
+            landDone.interruptionSource = TransitionInterruptionSource.Destination;
+
+            // MOVE-V1-P05 (spec §8.1): Slide state. Placeholder motion = crouch idle; the slide pose itself is procedural
+            // (CharacterLocomotionAnimator: body tilt + spine back-lean). Sliding is only ever true with V1 locomotion on, so
+            // these transitions are inert in production scenes. Swappable for a real clip later.
+            c.AddParameter("Sliding", AnimatorControllerParameterType.Bool);
+            var slide = sm.AddState(CharacterLocomotionAnimator.SlideState, new Vector3(250f, 220f));
+            slide.motion = Clip("Crouch_Idle_Loop");
+            var toSlide = Setup(sm.AddAnyStateTransition(slide), 0.08f);
+            toSlide.canTransitionToSelf = false;
+            toSlide.AddCondition(AnimatorConditionMode.If, 0f, "Sliding");
+            toSlide.AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
+            Setup(slide.AddTransition(loco), 0.15f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Sliding");
+            Setup(slide.AddTransition(fall), 0.1f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
+            // A slide-jump: the Jump trigger's Any-state transition already leaves Slide (JumpRise via Any-state, §8.4).
 
             EditorUtility.SetDirty(c);
             AssetDatabase.SaveAssets();

@@ -30,6 +30,14 @@ namespace DeathDebt
         public InputAction Begin { get; private set; }
         /// <summary>G3: E or gamepad West/X (reward chest; GDD §4.2 Interact).</summary>
         public InputAction Interact { get; private set; }
+        /// <summary>MOVE-V1 (lab locomotion; nothing reads these unless the profile turns V1 on): Left Shift hold.</summary>
+        public InputAction SprintHold { get; private set; }
+        /// <summary>MOVE-V1: gamepad L3 sprint latch (toggle).</summary>
+        public InputAction SprintToggle { get; private set; }
+        /// <summary>MOVE-V1: C / Left Ctrl / gamepad East (crouch; P05 slide shares it, DR-06).</summary>
+        public InputAction Crouch { get; private set; }
+        /// <summary>MOVE-V1: V / R3 first/third-person view (lab only, DR-06).</summary>
+        public InputAction View { get; private set; }
         public InputAction MenuResume { get; private set; }
         public InputAction MenuRestart { get; private set; }
         /// <summary>Card choice keys 1/2/3 (Menu map; cards are chosen with the pointer free).</summary>
@@ -54,6 +62,10 @@ namespace DeathDebt
             Restart = gameplay.FindAction("Restart", true);
             Begin = gameplay.FindAction("Begin", true);
             Interact = gameplay.FindAction("Interact", true);
+            SprintHold = gameplay.FindAction("SprintHold", false);
+            SprintToggle = gameplay.FindAction("SprintToggle", false);
+            Crouch = gameplay.FindAction("Crouch", false);
+            View = gameplay.FindAction("View", false);
             MenuResume = menu.FindAction("Resume", true);
             MenuRestart = menu.FindAction("Restart", true);
             MenuCards = new[] { menu.FindAction("Card1", true), menu.FindAction("Card2", true), menu.FindAction("Card3", true) };
