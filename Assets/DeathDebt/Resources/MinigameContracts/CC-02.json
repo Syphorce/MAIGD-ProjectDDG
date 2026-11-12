@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "1.0",
+  "id": "CC-02",
+  "title": "Five for the Cameras",
+  "text": {
+    "instruction": "Take exactly five hits. The cameras want a show. Hits your Guard absorbs count. A sixth hit forfeits the bonus.",
+    "reward": "Complete the Contract and your payout is doubled (2x total). Miss it and you are paid normally."
+  },
+  "sourceRefs": [
+    "REGISTER:CC-02",
+    "GDD:4.3.1",
+    "GDD:5.2",
+    "HCD-3",
+    "HCD-5"
+  ],
+  "objective": {
+    "capability": "metric.hit_instances",
+    "eventSource": "MinigameContractTracker.AcceptedHit",
+    "comparator": "eq",
+    "target": 5,
+    "counts": {
+      "guardAbsorb": true,
+      "sameStepUpgrade": "same_contact",
+      "postResolvePenalty": false,
+      "nonLiveDamage": false,
+      "resetPerMinigame": true
+    },
+    "earlyAward": false,
+    "overTargetBehavior": "forfeit_bonus_only"
+  },
+  "modifiers": [],
+  "modifierPolicy": null,
+  "scope": {
+    "kind": "minigame",
+    "tracking": "live_start",
+    "confirmation": "intro_optional",
+    "declineBehavior": "normal_play_normal_reward"
+  },
+  "evaluation": {
+    "timing": "objective_result_boundary",
+    "requiresBaseSuccess": true,
+    "failure": "forfeit_bonus_only"
+  },
+  "eligibility": {
+    "excludedModes": [
+      "finale"
+    ],
+    "excludedObjectiveTypes": []
+  },
+  "reward": {
+    "policy": "total_multiplier",
+    "multiplier": 2.0,
+    "basis": "base_gross_payout",
+    "preserveDebtAllocation": true,
+    "singleTransaction": true,
+    "interpretation": "2x_TOTAL_not_plus_2x",
+    "interpretationSource": "authorization working default; not an earlier explicit HCD clarification"
+  },
+  "support": {
+    "authoring": "valid",
+    "runtime": "not_integrated",
+    "capabilityStatus": {
+      "metric.hit_instances": "planned",
+      "reward.total_multiplier": "planned"
+    }
+  },
+  "provenance": {
+    "generator": "builtin-rule-drafter",
+    "pipelineVersion": "1.0.0",
+    "requirementsVersion": "1.0.0",
+    "catalogVersion": "1.0.0",
+    "requirementsSha256": "811f921bb692d33c9f46af8d1157c4e2486016c5654835b67493bad61c8a3b48",
+    "catalogSha256": "2f57538f425d244ac6f7a1e092eb23589d251f73b8220eeda7dab6db5f148f41",
+    "revisionRounds": 1,
+    "generated": true
+  }
+}

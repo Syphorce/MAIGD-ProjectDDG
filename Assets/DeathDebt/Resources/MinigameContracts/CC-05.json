@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "1.0",
+  "id": "CC-05",
+  "title": "Time Shaver",
+  "text": {
+    "instruction": "Complete this minigame with 10% less time on the Game Clock. Component timers stay unchanged.",
+    "reward": "Win for 2x the normal payout. Lose and the usual minigame penalty applies."
+  },
+  "sourceRefs": [
+    "REGISTER:CC-05",
+    "GDD:5.2",
+    "HCD-1",
+    "HCD-5"
+  ],
+  "objective": null,
+  "modifiers": [
+    {
+      "stat": "objective_start_time",
+      "slot": "runtime_spec",
+      "factor": 0.9,
+      "basis": "value"
+    }
+  ],
+  "modifierPolicy": {
+    "activation": "on_confirm",
+    "stacking": "no_stack",
+    "removalExits": [
+      "resolution",
+      "defeat",
+      "restart",
+      "cancellation",
+      "path_exit"
+    ],
+    "positiveBuffsAllowed": true
+  },
+  "scope": {
+    "kind": "minigame",
+    "tracking": "live_start",
+    "confirmation": "intro_optional",
+    "declineBehavior": "normal_play_normal_reward"
+  },
+  "evaluation": {
+    "timing": "objective_result_boundary",
+    "requiresBaseSuccess": true,
+    "failure": "forfeit_bonus_only"
+  },
+  "eligibility": {
+    "excludedModes": [
+      "finale"
+    ],
+    "excludedObjectiveTypes": [
+      "Survival"
+    ]
+  },
+  "reward": {
+    "policy": "total_multiplier",
+    "multiplier": 2.0,
+    "basis": "base_gross_payout",
+    "preserveDebtAllocation": true,
+    "singleTransaction": true,
+    "interpretation": "2x_TOTAL_not_plus_2x",
+    "interpretationSource": "authorization working default; not an earlier explicit HCD clarification"
+  },
+  "support": {
+    "authoring": "valid",
+    "runtime": "not_integrated",
+    "capabilityStatus": {
+      "modifier.timer_factor": "planned",
+      "reward.total_multiplier": "planned"
+    }
+  },
+  "provenance": {
+    "generator": "external-command",
+    "pipelineVersion": "1.0.0",
+    "requirementsVersion": "1.0.0",
+    "catalogVersion": "1.0.0",
+    "requirementsSha256": "481f30526bdd14d71526e245ea937cfb5e7aa4c426e82144e680568cf4eddb91",
+    "catalogSha256": "573022b88ecd0f5bfc731ff0d4dd74861179629550aac26939876e32aec8cb1a",
+    "revisionRounds": 2,
+    "generated": true,
+    "copySource": "human-edited: Creative Direction candidate wording, 2026-11-08 (HCD copy review pending; not approved)",
+    "copyEditedFields": [
+      "instruction",
+      "reward"
+    ]
+  }
+}
