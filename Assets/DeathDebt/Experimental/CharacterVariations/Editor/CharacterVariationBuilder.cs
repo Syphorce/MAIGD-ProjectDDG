@@ -316,6 +316,8 @@ namespace DeathDebt.Experimental.Editor
                 if (m != main) AssetDatabase.AddObjectToAsset(m, main);
             app.ForgetGenerated();
 
+            // TNC-PROD closure: save a regular prefab (not a Prefab Variant of CV_Base) so no parent dependency exists.
+            PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             var prefab = PrefabUtility.SaveAsPrefabAsset(inst, $"{PrefabDir}/{inst.name}.prefab");
             Object.DestroyImmediate(inst);
             return prefab;
