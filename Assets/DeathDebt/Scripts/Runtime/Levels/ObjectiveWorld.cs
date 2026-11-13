@@ -54,6 +54,28 @@ namespace DeathDebt
             return best < float.MaxValue;
         }
 
+        /// <summary>Read-only (HUD map): the objective spec the current markers were built for; null when nothing is built.</summary>
+        [field: NonSerialized] public ObjectiveSpec Spec { get; private set; } // runtime only; never serialized (recursive type)
+
+        /// <summary>Read-only snapshot of one built marker (HUD map). Taken items are reported, not removed, so callers decide.</summary>
+        public struct MarkerView
+        {
+            public string id;
+            public bool isZone;
+            public Vector2 position;
+            public float radius;
+            public bool taken;
+            public bool occupied;
+        }
+
+        /// <summary>Read-only (HUD map): fills <paramref name="into"/> with every built marker; empty after <see cref="Clear"/>.</summary>
+        public void GetMarkers(List<MarkerView> into)
+        {
+            into.Clear();
+            foreach (var i in items) into.Add(new MarkerView { id = i.id, position = i.pos, radius = i.radius, taken = i.taken });
+            foreach (var z in zones) into.Add(new MarkerView { id = z.id, isZone = true, position = z.pos, radius = z.radius, occupied = Detecting && z.occupied });
+        }
+
         /// <summary>Read-only: the first control zone's centre, in arena XZ.</summary>
         public bool TryGetFirstZone(out Vector2 position)
         {
@@ -69,6 +91,7 @@ namespace DeathDebt
             var itemIds = new HashSet<string>();
             var zoneIds = new HashSet<string>();
             Collect(spec, itemIds, zoneIds);
+            Spec = spec;
             root = new GameObject("ObjectiveWorld").transform;
             root.SetParent(transform, false);
             foreach (var m in level.markers)
@@ -83,6 +106,7 @@ namespace DeathDebt
         public void Clear()
         {
             Detecting = false;
+            Spec = null;
             items.Clear();
             zones.Clear();
             occupied.Clear();

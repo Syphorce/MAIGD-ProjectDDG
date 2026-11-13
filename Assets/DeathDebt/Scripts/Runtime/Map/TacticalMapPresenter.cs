@@ -33,6 +33,14 @@ namespace DeathDebt
         public RunStateMachine run;
         public PauseController pause;
 
+        [Header("Scene map mode (TEMP, TNC sandbox 2026-11-13; leave empty for the arena map)")]
+        [Tooltip("When set, the map is a north-up rectangle of this scene area with a baked floor plan, instead of the arena circle.")]
+        public SceneMapDefinition sceneMap;
+        [Tooltip("When set, current objective markers (tokens, zones) are drawn, plus the active-task line and a legend.")]
+        public ObjectiveWorld objectives;
+        [Tooltip("Always draw the Heading Triangle (facing) instead of the position-only dot, without the C05 card.")]
+        public bool alwaysShowHeading;
+
         [Header("Layout (GDD §7.1, §7.3)")]
         [Tooltip("Diameter at the 1920×1080 reference, before the player's Map scale setting.")]
         [Min(50f)] public float baseDiameter = 300f;
@@ -58,15 +66,88 @@ namespace DeathDebt
         public Vector2 MapCenter => new Vector2(Diameter * 0.5f, Diameter * 0.5f);
         public IReadOnlyList<MapGlyph> Glyphs => glyphs;
 
+        /// <summary>One current objective marker on the scene map, in map-local pixels.</summary>
+        public struct ObjectiveGlyph
+        {
+            public string id;
+            public bool isZone;
+            public Vector2 position;
+            public float radiusPx;
+            public bool occupied;
+        }
+
+        public bool IsSceneMap => sceneMap != null;
+        /// <summary>Drawn map size in pixels (scene map: rectangle; arena map: Diameter × Diameter).</summary>
+        public Vector2 MapSize { get; private set; }
+        public IReadOnlyList<ObjectiveGlyph> ObjectiveGlyphs => objectiveGlyphs;
+        /// <summary>Current markers that fall outside the scene map bounds this frame (not drawn; should stay 0).</summary>
+        public int OffMapMarkers { get; private set; }
+        public string ActiveTaskText { get; private set; } = "";
+
+        readonly List<ObjectiveGlyph> objectiveGlyphs = new List<ObjectiveGlyph>();
+        readonly List<ObjectiveWorld.MarkerView> markerBuffer = new List<ObjectiveWorld.MarkerView>();
+        readonly HashSet<string> currentItems = new HashSet<string>();
+        readonly HashSet<string> currentZones = new HashSet<string>();
+        VisualElement info;
+        Label taskLabel;
+        VisualElement legend;
+        Texture2D shownTexture;
+
         public Vector2 Project(Vector3 world) =>
-            WorldToMapProjector.ToMap(world, Vector2.zero, tuning.arenaRadius, MapCenter, MapRadius);
+            sceneMap != null
+                ? WorldToMapProjector.ToMapRect(world, sceneMap.worldBounds, MapSize)
+                : WorldToMapProjector.ToMap(world, Vector2.zero, tuning.arenaRadius, MapCenter, MapRadius);
 
         void Start()
         {
             var host = GetComponent<UIDocument>().rootVisualElement.Q("map-root");
             view = new TacticalMapView(this) { pickingMode = PickingMode.Ignore };
             host.Add(view);
+            if (objectives != null) BuildInfo(host);
             Refresh();
+        }
+
+        /// <summary>Active-task line and legend under the map (scene-map mode with objectives only).</summary>
+        void BuildInfo(VisualElement host)
+        {
+            info = new VisualElement { name = "map-info", pickingMode = PickingMode.Ignore };
+            info.style.marginTop = 4;
+            info.style.paddingLeft = 6; info.style.paddingRight = 6; info.style.paddingTop = 3; info.style.paddingBottom = 4;
+            info.style.backgroundColor = new Color(0.07f, 0.07f, 0.09f, 0.72f);
+            taskLabel = new Label { name = "map-task", pickingMode = PickingMode.Ignore };
+            taskLabel.style.fontSize = 14;
+            taskLabel.style.color = new Color(1f, 0.86f, 0.35f);
+            taskLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+            taskLabel.style.whiteSpace = WhiteSpace.Normal;
+            info.Add(taskLabel);
+            legend = new VisualElement { name = "map-legend", pickingMode = PickingMode.Ignore };
+            legend.style.flexDirection = FlexDirection.Row;
+            legend.style.flexWrap = Wrap.Wrap;
+            legend.style.marginTop = 2;
+            AddLegend(LegendShape.Item, "TOKEN");
+            AddLegend(LegendShape.Zone, "ZONE");
+            AddLegend(LegendShape.Player, "YOU");
+            AddLegend(LegendShape.Raised, "RAISED");
+            AddLegend(LegendShape.Wall, "WALL / EDGE");
+            info.Add(legend);
+            host.Add(info);
+        }
+
+        void AddLegend(LegendShape shape, string text)
+        {
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.marginRight = 8;
+            var swatch = new LegendSwatch(shape) { pickingMode = PickingMode.Ignore };
+            row.Add(swatch);
+            var l = new Label(text) { pickingMode = PickingMode.Ignore };
+            l.style.fontSize = 11;
+            l.style.color = new Color(0.88f, 0.88f, 0.92f);
+            l.style.marginLeft = 2;
+            l.style.paddingLeft = 0; l.style.paddingRight = 0;
+            row.Add(l);
+            legend.Add(row);
         }
 
         void Update()
@@ -83,11 +164,26 @@ namespace DeathDebt
             IsVisible = MapShown && inPlay && !(pause != null && pause.IsPaused);
             if (view == null) return;
             view.style.display = IsVisible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (info != null) info.style.display = IsVisible ? DisplayStyle.Flex : DisplayStyle.None;
 
             Diameter = baseDiameter * comfort.MinimapScale;
-            view.style.width = Diameter;
-            view.style.height = Diameter;
+            if (sceneMap != null)
+            {
+                var b = sceneMap.worldBounds;
+                MapSize = new Vector2(Diameter, Diameter * b.height / Mathf.Max(0.01f, b.width));
+                if (shownTexture != sceneMap.Texture)
+                {
+                    shownTexture = sceneMap.Texture;
+                    view.style.backgroundImage = shownTexture != null ? new StyleBackground(shownTexture) : new StyleBackground(StyleKeyword.None);
+                }
+            }
+            else MapSize = new Vector2(Diameter, Diameter);
+            view.style.width = MapSize.x;
+            view.style.height = MapSize.y;
             view.style.opacity = comfort.MapOpacity;
+            if (info != null) { info.style.width = MapSize.x; info.style.opacity = comfort.MapOpacity; }
+
+            RefreshObjectives();
 
             glyphs.Clear();
             foreach (var w in registry.ActiveWarnings)
@@ -96,9 +192,128 @@ namespace DeathDebt
                 glyphs.Add(new MapGlyph { position = Project(h.transform.position), kind = h.definition.kind, color = h.definition.color, live = true });
 
             PlayerIconPosition = Project(player.position);
-            PlayerIconIsTriangle = mapUpgrades.HeadingTriangle;
+            if (sceneMap != null) PlayerIconPosition = new Vector2(Mathf.Clamp(PlayerIconPosition.x, 0f, MapSize.x), Mathf.Clamp(PlayerIconPosition.y, 0f, MapSize.y));
+            PlayerIconIsTriangle = alwaysShowHeading || (mapUpgrades != null && mapUpgrades.HeadingTriangle);
             PlayerIconHeading = WorldToMapProjector.HeadingDegrees(viewer.forward);
             if (IsVisible) view.MarkDirtyRepaint();
+        }
+
+        /// <summary>
+        /// Rebuilds the objective layer from the live objective state every frame: only markers of the step that is running
+        /// (or about to run, during the intro) are drawn, taken tokens are dropped, and an empty objective world yields an
+        /// empty layer — so retries and objective changes can't leave stale or duplicate markers.
+        /// </summary>
+        void RefreshObjectives()
+        {
+            objectiveGlyphs.Clear();
+            OffMapMarkers = 0;
+            ActiveTaskText = "";
+            if (objectives == null) return;
+            var progress = run != null && run.Objective != null ? run.Objective.Progress : null;
+            ObjectiveMapState.CollectCurrent(objectives.Spec, progress, currentItems, currentZones);
+            ActiveTaskText = ObjectiveMapState.ActiveTaskText(objectives.Spec, progress);
+            objectives.GetMarkers(markerBuffer);
+            float pxPerMetre = sceneMap != null ? MapSize.x / sceneMap.worldBounds.width : MapRadius / tuning.arenaRadius;
+            foreach (var m in markerBuffer)
+            {
+                if (m.isZone ? !currentZones.Contains(m.id) : (m.taken || !currentItems.Contains(m.id))) continue;
+                var pos = Project(new Vector3(m.position.x, 0f, m.position.y));
+                if (sceneMap != null && (pos.x < 0f || pos.y < 0f || pos.x > MapSize.x || pos.y > MapSize.y)) { OffMapMarkers++; continue; }
+                objectiveGlyphs.Add(new ObjectiveGlyph
+                {
+                    id = m.id,
+                    isZone = m.isZone,
+                    position = pos,
+                    radiusPx = m.isZone ? Mathf.Max(6f, m.radius * pxPerMetre) : 5.5f,
+                    occupied = m.occupied,
+                });
+            }
+            if (taskLabel != null)
+            {
+                taskLabel.text = ActiveTaskText;
+                taskLabel.style.display = string.IsNullOrEmpty(ActiveTaskText) ? DisplayStyle.None : DisplayStyle.Flex;
+            }
+        }
+
+        internal static readonly Color ItemColor = new Color(1f, 0.82f, 0.18f, 1f);
+        internal static readonly Color ZoneColor = new Color(0.25f, 0.85f, 0.80f, 1f);
+        internal static readonly Color MarkerEdge = new Color(0f, 0f, 0f, 0.9f);
+
+        internal static void DrawItem(Painter2D p, Vector2 at, float r)
+        {
+            p.fillColor = ItemColor;
+            p.strokeColor = MarkerEdge;
+            p.lineWidth = 1.5f;
+            p.BeginPath();
+            p.Arc(at, r, Angle.Degrees(0f), Angle.Degrees(360f));
+            p.Fill();
+            p.Stroke();
+        }
+
+        internal static void DrawZone(Painter2D p, Vector2 at, float r, bool occupied)
+        {
+            var fill = ZoneColor; fill.a = occupied ? 0.75f : 0.28f;
+            p.fillColor = fill;
+            p.BeginPath();
+            p.Arc(at, r, Angle.Degrees(0f), Angle.Degrees(360f));
+            p.Fill();
+            p.strokeColor = ZoneColor;
+            p.lineWidth = 2f;
+            p.BeginPath();
+            p.Arc(at, r, Angle.Degrees(0f), Angle.Degrees(360f));
+            p.Stroke();
+        }
+
+        internal static void DrawTriangle(Painter2D p, Vector2 pos, float heading, float h)
+        {
+            var dir = WorldToMapProjector.HeadingToMapDirection(heading);
+            var side = new Vector2(-dir.y, dir.x);
+            float halfBase = h * 0.36f;
+            p.fillColor = new Color(0.95f, 0.95f, 0.95f, 1f);
+            p.strokeColor = new Color(0f, 0f, 0f, 0.85f);
+            p.lineWidth = 1.5f;
+            p.lineJoin = LineJoin.Round;
+            p.BeginPath();
+            p.MoveTo(pos + dir * (h * 0.6f));
+            p.LineTo(pos - dir * (h * 0.4f) + side * halfBase);
+            p.LineTo(pos - dir * (h * 0.4f) - side * halfBase);
+            p.ClosePath();
+            p.Fill();
+            p.Stroke();
+        }
+
+        enum LegendShape { Item, Zone, Player, Raised, Wall }
+
+        /// <summary>A 14 px legend swatch drawn with the same routines as the map.</summary>
+        class LegendSwatch : VisualElement
+        {
+            readonly LegendShape shape;
+            public LegendSwatch(LegendShape s)
+            {
+                shape = s;
+                style.width = 14; style.height = 14;
+                generateVisualContent += ctx =>
+                {
+                    var p = ctx.painter2D;
+                    var c = new Vector2(7f, 7f);
+                    switch (shape)
+                    {
+                        case LegendShape.Item: DrawItem(p, c, 5f); break;
+                        case LegendShape.Zone: DrawZone(p, c, 5.5f, false); break;
+                        case LegendShape.Player: DrawTriangle(p, c, 0f, 13f); break;
+                        default:
+                            p.fillColor = shape == LegendShape.Raised ? SceneMapDefinition.BandColor(1) : SceneMapDefinition.WallColor;
+                            p.strokeColor = SceneMapDefinition.EdgeColor;
+                            p.lineWidth = 1f;
+                            p.BeginPath();
+                            p.MoveTo(new Vector2(1, 1)); p.LineTo(new Vector2(13, 1)); p.LineTo(new Vector2(13, 13)); p.LineTo(new Vector2(1, 13));
+                            p.ClosePath();
+                            p.Fill();
+                            p.Stroke();
+                            break;
+                    }
+                };
+            }
         }
 
         /// <summary>Vector-drawn map body. Draw order: disc, ring, landmarks, warnings, hazards, player on top.</summary>
@@ -120,9 +335,44 @@ namespace DeathDebt
                 generateVisualContent += Draw;
             }
 
+            /// <summary>
+            /// Scene-map body (the baked floor plan is the element's background image): frame and north arrow, current
+            /// zones, current tokens, hazards (if any), then the player on top.
+            /// </summary>
+            void DrawSceneMap(Painter2D p)
+            {
+                var s = map.MapSize;
+                p.strokeColor = Ring;
+                p.lineWidth = 2f;
+                p.BeginPath();
+                p.MoveTo(new Vector2(1, 1)); p.LineTo(new Vector2(s.x - 1, 1)); p.LineTo(new Vector2(s.x - 1, s.y - 1)); p.LineTo(new Vector2(1, s.y - 1));
+                p.ClosePath();
+                p.Stroke();
+                // North cue: a small arrow and N at the top-centre (map up = world +Z).
+                var top = new Vector2(s.x * 0.5f, 4f);
+                p.fillColor = CompassLetter;
+                p.BeginPath();
+                p.MoveTo(top); p.LineTo(top + new Vector2(5f, 8f)); p.LineTo(top + new Vector2(-5f, 8f));
+                p.ClosePath();
+                p.Fill();
+                p.strokeColor = CompassLetter;
+                p.lineWidth = 1.6f;
+                p.lineJoin = LineJoin.Round;
+                DrawLetter(p, 'N', top + new Vector2(0f, 19f), 5f);
+
+                foreach (var g in map.objectiveGlyphs) if (g.isZone) DrawZone(p, g.position, g.radiusPx, g.occupied);
+                foreach (var g in map.objectiveGlyphs) if (!g.isZone) DrawItem(p, g.position, g.radiusPx);
+                foreach (var g in map.glyphs)
+                    if (!g.live) HazardGlyphs.Draw(p, g.kind, g.position, map.glyphHalfSize, 0f, g.color, filled: false);
+                foreach (var g in map.glyphs)
+                    if (g.live) HazardGlyphs.Draw(p, g.kind, g.position, map.glyphHalfSize, 0f, g.color, filled: true);
+                DrawPlayer(p);
+            }
+
             void Draw(MeshGenerationContext ctx)
             {
                 var p = ctx.painter2D;
+                if (map.IsSceneMap) { DrawSceneMap(p); return; }
                 var c = map.MapCenter;
                 float r = map.MapRadius;
                 var t = map.tuning;

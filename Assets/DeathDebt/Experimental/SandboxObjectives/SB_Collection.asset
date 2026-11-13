@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: SB_Collection
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons: []
+  levelId: 79d67775f88c45dca601e88f4443be0b
+  displayName: 'Sandbox: Collection Plate (TEMP 60 s)'
+  formatVersion: 2
+  arena: {fileID: 0}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 1
+    timeLimitSeconds: 60
+    requiredCount: 10
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers:
+  - markerId: 995f538f17b446c7853f259f867717b5
+    label: Token 1
+    kind: 0
+    position: {x: 29, y: 27}
+    radius: 1.2
+  - markerId: 712e1faa639e4af1a025622eadead60a
+    label: Token 2
+    kind: 0
+    position: {x: 41.5, y: 26.5}
+    radius: 1.2
+  - markerId: f772b00239a6406092182adf7235a78a
+    label: Token 3
+    kind: 0
+    position: {x: 39, y: 18.5}
+    radius: 1.2
+  - markerId: cfba5b0c4e424755bc8f8ffe7620cf04
+    label: Token 4
+    kind: 0
+    position: {x: 14, y: 21}
+    radius: 1.2
+  - markerId: af72ef10b8b64a74a7d35450b27ce6fc
+    label: Token 5
+    kind: 0
+    position: {x: 11.5, y: 28.5}
+    radius: 1.2
+  - markerId: fc63342c3ef44ceca0c1c49e4fa870b1
+    label: Token 6
+    kind: 0
+    position: {x: 7, y: 22}
+    radius: 1.2
+  - markerId: 35fae096f3b842159e48ccf78df4d49c
+    label: Token 7
+    kind: 0
+    position: {x: 8.5, y: 15}
+    radius: 1.2
+  - markerId: c2f0cbe25bb04a5fbbaf97ce736fc9c8
+    label: Token 8
+    kind: 0
+    position: {x: 1.5, y: 26}
+    radius: 1.2
+  - markerId: 9c655d85f60a44419d8e80dad95cb0cd
+    label: Token 9
+    kind: 0
+    position: {x: -6.5, y: 13.2}
+    radius: 1.2
+  - markerId: 83c3837b77a146b6aad0199539bd275a
+    label: Token 10
+    kind: 0
+    position: {x: -6, y: 8}
+    radius: 1.2
+  damageOverrides: []
+  economy:
+    payout: 20000
+    penalty: 1
+    financialPenalty: 10000
+    healthPenalty: 10
+    briefing: 
+  hazards:
+    waves: []
+  powerUps:
+    events: []

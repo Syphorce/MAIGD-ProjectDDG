@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: SB_AreaControl
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons: []
+  levelId: e053ef4b60ca4be79fd6c9c18fac8751
+  displayName: 'Sandbox: Hold the Floor'
+  formatVersion: 2
+  arena: {fileID: 0}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 2
+    timeLimitSeconds: 45
+    requiredCount: 1
+    requiredSeconds: 20
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers:
+  - markerId: 2d81cdf894d74200a3b68f462304fba5
+    label: Zone North
+    kind: 1
+    position: {x: 7.5, y: 21.5}
+    radius: 2.5
+  - markerId: 45434d8de2fe4045929d12f42ff5eea7
+    label: Zone South
+    kind: 1
+    position: {x: 11, y: -1.5}
+    radius: 2.5
+  damageOverrides: []
+  economy:
+    payout: 25000
+    penalty: 1
+    financialPenalty: 12500
+    healthPenalty: 10
+    briefing: 
+  hazards:
+    waves: []
+  powerUps:
+    events: []

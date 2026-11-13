@@ -17,6 +17,18 @@ namespace DeathDebt
         }
 
         /// <summary>
+        /// Rectangular variant for scene maps (<see cref="SceneMapDefinition"/>): <paramref name="worldXZ"/> is the mapped world
+        /// area (x = min X, y = min Z, width along X, height along Z); <paramref name="mapSize"/> is the drawn map in pixels.
+        /// North-up like <see cref="ToMap"/>: world min X → left edge, world max Z → top edge (UI +y points down).
+        /// </summary>
+        public static Vector2 ToMapRect(Vector3 world, Rect worldXZ, Vector2 mapSize)
+        {
+            float u = (world.x - worldXZ.xMin) / worldXZ.width;
+            float v = (world.z - worldXZ.yMin) / worldXZ.height;
+            return new Vector2(u * mapSize.x, (1f - v) * mapSize.y);
+        }
+
+        /// <summary>
         /// Facing yaw in degrees clockwise from north (+Z), from the forward vector projected onto XZ — pitch is
         /// excluded (§7.3: f = normalize(forward.x, forward.z), angle = atan2(f.x, f.z)). Straight up/down returns 0.
         /// </summary>

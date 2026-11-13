@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: SB_Combination
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons: []
+  levelId: 00bc0a38db00484a9e6eb0d82fd8fc82
+  displayName: 'Sandbox: The Triple (no hazards)'
+  formatVersion: 2
+  arena: {fileID: 0}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 3
+    timeLimitSeconds: 90
+    requiredCount: 1
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 1
+    components:
+    - type: 0
+      timeLimitSeconds: 20
+      requiredCount: 1
+      requiredSeconds: 5
+      areaMode: 0
+      markerLabels: []
+    - type: 1
+      timeLimitSeconds: 30
+      requiredCount: 5
+      requiredSeconds: 3
+      areaMode: 0
+      markerLabels: []
+    - type: 2
+      timeLimitSeconds: 20
+      requiredCount: 1
+      requiredSeconds: 7
+      areaMode: 0
+      markerLabels: []
+  markers:
+  - markerId: 441561faf41646d0b46b53a6246d0d94
+    label: Chip 1
+    kind: 0
+    position: {x: 29, y: 27}
+    radius: 1.2
+  - markerId: 4163cda459d24399b2a68469b47895ba
+    label: Chip 2
+    kind: 0
+    position: {x: 41.5, y: 26.5}
+    radius: 1.2
+  - markerId: 2ea2896ece444773b39d513a92573677
+    label: Chip 3
+    kind: 0
+    position: {x: 39, y: 18.5}
+    radius: 1.2
+  - markerId: 025ea1dbbd674ec182a60a8a908ce889
+    label: Chip 4
+    kind: 0
+    position: {x: 14, y: 21}
+    radius: 1.2
+  - markerId: 41584933cefe4658a807fe1e7b658c7b
+    label: Chip 5
+    kind: 0
+    position: {x: 11.5, y: 28.5}
+    radius: 1.2
+  - markerId: 93ab9733f8e44965a539985bde31e264
+    label: Zone North
+    kind: 1
+    position: {x: 7.5, y: 21.5}
+    radius: 2.5
+  damageOverrides: []
+  economy:
+    payout: 40000
+    penalty: 1
+    financialPenalty: 20000
+    healthPenalty: 10
+    briefing: 
+  hazards:
+    waves: []
+  powerUps:
+    events: []
