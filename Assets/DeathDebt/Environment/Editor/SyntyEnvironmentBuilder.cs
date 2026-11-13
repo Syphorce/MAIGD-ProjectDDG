@@ -19,7 +19,7 @@ namespace DeathDebt.Environment.Editor
     public static class SyntyEnvironmentBuilder
     {
         public const string StagingScenePath = EnvironmentStagingBuilder.StagingScenePath;
-        public const string ScenePath = "Assets/DeathDebt/Scenes/ART03_Synty_Arena.unity";
+        public const string ScenePath = "Assets/DeathDebt/Scenes/Prebuilt Staged Scenes/ART03_Synty_Arena.unity";
         public const string RootName = "SyntyEnvironment";
         const string Dir = "Assets/DeathDebt/Experimental/SyntyArena";
         const string ModelDir = Dir + "/Vendor/Models/";

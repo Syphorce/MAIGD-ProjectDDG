@@ -23,7 +23,7 @@ namespace DeathDebt.Tests.QA
     /// </summary>
     public class QA_G5_BuildTests
     {
-        const string ArenaScene = "Assets/DeathDebt/Scenes/Exp1B_Arena.unity";
+        const string ArenaScene = "Assets/DeathDebt/Scenes/Experimental Scenes/Exp1B_Arena.unity";
         const string SampleScene = "Assets/Scenes/SampleScene.unity";
         const string DevGuard = "#if DEVELOPMENT_BUILD || UNITY_EDITOR";
         static readonly string[] DevDrivers = { "DevJourneyRunner", "DevSmokeRunner", "DevNormalRulesRunner" };

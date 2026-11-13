@@ -12,7 +12,7 @@ namespace DeathDebt.Editor
     /// </summary>
     public static class LevelEditorScene
     {
-        public const string ScenePath = "Assets/DeathDebt/Scenes/Level Editor.unity";
+        public const string ScenePath = "Assets/DeathDebt/Scenes/HCD Sandbox/Level Editor.unity";
 
         [MenuItem("Death Debt/Level Editor Scene/Open (create if missing)")]
         public static void OpenMenu() => Open();

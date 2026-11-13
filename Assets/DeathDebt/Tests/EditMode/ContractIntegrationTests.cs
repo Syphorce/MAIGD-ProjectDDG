@@ -159,7 +159,7 @@ namespace DeathDebt.Tests
             string guid = null;
             foreach (var line in File.ReadAllLines(metaPath)) if (line.StartsWith("guid:")) guid = line.Substring(5).Trim();
             Assert.IsNotNull(guid, "host script guid");
-            string scene = File.ReadAllText("Assets/DeathDebt/Scenes/ART03_Synty_Arena.unity");
+            string scene = File.ReadAllText("Assets/DeathDebt/Scenes/Prebuilt Staged Scenes/ART03_Synty_Arena.unity");
             StringAssert.Contains(guid, scene, "ART03_Synty_Arena must contain the MinigameContractHost component (HCD H-04: Contracts live in ART03 only)");
         }
 

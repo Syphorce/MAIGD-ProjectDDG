@@ -12,7 +12,7 @@ namespace DeathDebt.Environment.Tests.QA
     /// <summary>Gate H Rev 3 independent QA: derived from the HCD review requests of 2026-10-30 (R1..R6a) and the standing environment rules. Staging scene opened read-only.</summary>
     public class QA_GateH_Rev3_EditTests
     {
-        const string Staging = "Assets/DeathDebt/Scenes/Environment_Staging.unity";
+        const string Staging = "Assets/DeathDebt/Scenes/Experimental Scenes/Environment_Staging.unity";
         static readonly Color OldCube = new Color(0.78f, 0.58f, 0.28f);
         static readonly Color HouseAmber = new Color(0.85f, 0.63f, 0.31f);
 

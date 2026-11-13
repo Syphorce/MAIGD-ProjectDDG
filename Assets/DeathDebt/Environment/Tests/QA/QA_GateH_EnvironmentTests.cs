@@ -31,7 +31,7 @@ namespace DeathDebt.Environment.Tests.QA
     /// </summary>
     public class QA_GateH_EnvironmentTests : InputTestFixture
     {
-        const string StagingPath = "Assets/DeathDebt/Scenes/Environment_Staging.unity";
+        const string StagingPath = "Assets/DeathDebt/Scenes/Experimental Scenes/Environment_Staging.unity";
         const string ProdName = "Exp1B_Arena";
         const float Dt = 1f / 60f;
         const float WarningRadius = 12.88f;

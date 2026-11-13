@@ -13,7 +13,7 @@ namespace DeathDebt.Environment.Tests.QA
     /// <summary>Gate H independent QA, req 9: the Level Editor scene (ArenaBuilder-only) still opens and every authored level validates.</summary>
     public class QA_GateH_LevelEditorCompatTests
     {
-        const string Staging = "Assets/DeathDebt/Scenes/Environment_Staging.unity";
+        const string Staging = "Assets/DeathDebt/Scenes/Experimental Scenes/Environment_Staging.unity";
 
         [Test]
         public void LevelEditorScene_Opens_HasArena_NoEnvironmentRoot()

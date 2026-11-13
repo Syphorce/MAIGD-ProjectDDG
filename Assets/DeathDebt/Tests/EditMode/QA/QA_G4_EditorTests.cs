@@ -24,7 +24,7 @@ namespace DeathDebt.Tests.QA
     {
         const string Settings = "Assets/DeathDebt/Settings/";
         const string G4 = "Assets/DeathDebt/Levels/G4/";
-        const string Scene = "Assets/DeathDebt/Scenes/Exp1B_Arena.unity";
+        const string Scene = "Assets/DeathDebt/Scenes/Experimental Scenes/Exp1B_Arena.unity";
 
         static T Load<T>(string path) where T : UnityEngine.Object
         {

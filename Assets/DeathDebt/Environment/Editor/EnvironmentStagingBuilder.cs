@@ -25,8 +25,8 @@ namespace DeathDebt.Environment.Editor
     /// </summary>
     public static class EnvironmentStagingBuilder
     {
-        public const string ProductionScenePath = "Assets/DeathDebt/Scenes/Exp1B_Arena.unity";
-        public const string StagingScenePath = "Assets/DeathDebt/Scenes/Environment_Staging.unity";
+        public const string ProductionScenePath = "Assets/DeathDebt/Scenes/Experimental Scenes/Exp1B_Arena.unity";
+        public const string StagingScenePath = "Assets/DeathDebt/Scenes/Experimental Scenes/Environment_Staging.unity";
         public const string TuningPath = "Assets/DeathDebt/Environment/Settings/EnvironmentTuning.asset";
         const string PostProfilePath = "Assets/DeathDebt/Environment/Settings/Env_PostProfile.asset";
         const string MaterialDir = "Assets/DeathDebt/Environment/Materials";

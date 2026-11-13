@@ -13,9 +13,9 @@ namespace DeathDebt.Editor
     [InitializeOnLoad]
     public static class PreviewSession
     {
-        public const string ArenaScenePath = "Assets/DeathDebt/Scenes/Exp1B_Arena.unity";
+        public const string ArenaScenePath = "Assets/DeathDebt/Scenes/Experimental Scenes/Exp1B_Arena.unity";
         const string K = "DeathDebt.Preview.";
-        public const string Art03ScenePath = "Assets/DeathDebt/Scenes/ART03_Synty_Arena.unity";
+        public const string Art03ScenePath = "Assets/DeathDebt/Scenes/Prebuilt Staged Scenes/ART03_Synty_Arena.unity";
         const string StartScenePref = "DeathDebt.Preview.StartScenePath";
 
         /// <summary>

@@ -23,7 +23,7 @@ Zip the whole output folder (the folder itself at the archive root) and record i
 
 ## Scenes
 
-`Assets/DeathDebt/Scenes/Exp1B_Arena.unity` only. The unused template `Assets/Scenes/SampleScene.unity` was removed from the build list in G5 (nothing loads scenes by name or index); the file itself is kept.
+`Assets/DeathDebt/Scenes/Experimental Scenes/Exp1B_Arena.unity` only (moved from `Scenes/` in the TNC-PROD scene reorganization; GUID unchanged). The unused template `Assets/Scenes/SampleScene.unity` was removed from the build list in G5 (nothing loads scenes by name or index); the file itself is kept.
 
 ## Profiles and save data
 

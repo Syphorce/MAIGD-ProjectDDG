@@ -21,7 +21,7 @@ namespace DeathDebt.Experimental.Tests
     {
         public static readonly int[] Approved = { 4, 5, 7, 9, 14, 18, 19 };
         public const string LibraryPath = "Assets/DeathDebt/Experimental/CharacterVariations/CharacterVariationLibrary.asset";
-        public const string GalleryPath = "Assets/DeathDebt/Scenes/CharacterVariationGallery.unity";
+        public const string GalleryPath = "Assets/DeathDebt/Scenes/Experimental Scenes/CharacterVariationGallery.unity";
 
         public static void Metric(string s) => TestContext.WriteLine("METRIC QA " + s);
         public static string F(float v) => v.ToString("F3", CultureInfo.InvariantCulture);

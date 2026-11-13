@@ -24,7 +24,7 @@ namespace DeathDebt.Tests
     /// </summary>
     public class ContractFlowPlayModeTests : InputTestFixture
     {
-        const string ScenePath = "Assets/DeathDebt/Scenes/ART03_Synty_Arena.unity";
+        const string ScenePath = "Assets/DeathDebt/Scenes/Prebuilt Staged Scenes/ART03_Synty_Arena.unity";
         const float ExtraIntro = 1.0f;
 
         RunStateMachine run;

@@ -28,7 +28,7 @@ namespace DeathDebt.Tests
     /// </summary>
     public class ART03ClosureTests
     {
-        const string ScenePath = "Assets/DeathDebt/Scenes/ART03_Synty_Arena.unity";
+        const string ScenePath = "Assets/DeathDebt/Scenes/Prebuilt Staged Scenes/ART03_Synty_Arena.unity";
         const string G2PathAsset = "Assets/DeathDebt/Settings/NormalPath_G2.asset";
 
         static readonly string[] G2Levels =

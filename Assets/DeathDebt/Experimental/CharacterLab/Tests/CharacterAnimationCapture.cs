@@ -72,7 +72,7 @@ namespace DeathDebt.Experimental.Tests
         {
 #if UNITY_EDITOR
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
-                "Assets/DeathDebt/Scenes/CharacterVariationGallery.unity", new LoadSceneParameters(LoadSceneMode.Single));
+                "Assets/DeathDebt/Scenes/Experimental Scenes/CharacterVariationGallery.unity", new LoadSceneParameters(LoadSceneMode.Single));
 #endif
             yield return Frames(10);
             var g = UnityEngine.Object.FindFirstObjectByType<CharacterGalleryController>();

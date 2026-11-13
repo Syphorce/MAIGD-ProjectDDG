@@ -19,7 +19,7 @@ namespace DeathDebt.Experimental.Editor
     public static class MovementLabBuilder
     {
         public const string Dir = "Assets/DeathDebt/Experimental/MovementLab";
-        public const string ScenePath = "Assets/DeathDebt/Scenes/MovementLab.unity";
+        public const string ScenePath = "Assets/DeathDebt/Scenes/Experimental Scenes/MovementLab.unity";
         const string MaterialDir = Dir + "/Materials";
         public const string BaselineProfilePath = Dir + "/Profiles/Movement_Baseline.asset";
         public const string ExperimentalProfilePath = Dir + "/Profiles/Movement_Experimental.asset";

@@ -21,7 +21,7 @@ namespace DeathDebt.Experimental.Editor
     public static class CharacterVariationBuilder
     {
         public const string Dir = "Assets/DeathDebt/Experimental/CharacterVariations";
-        public const string ScenePath = "Assets/DeathDebt/Scenes/CharacterVariationGallery.unity";
+        public const string ScenePath = "Assets/DeathDebt/Scenes/Experimental Scenes/CharacterVariationGallery.unity";
         public const string PresetDir = Dir + "/Presets";
         public const string PrefabDir = Dir + "/Prefabs";
         public const string GeneratedDir = Dir + "/Generated";

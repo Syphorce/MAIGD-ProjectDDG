@@ -52,8 +52,8 @@ namespace DeathDebt.Editor
         /// <summary>ART-03 review candidate scenes (first = entry scene), passed as a scenes override so Build Settings are never changed.</summary>
         public static readonly string[] Art03Scenes =
         {
-            "Assets/DeathDebt/Scenes/ART03_Synty_Arena.unity",
-            "Assets/DeathDebt/Scenes/Exp1B_Arena.unity",
+            "Assets/DeathDebt/Scenes/Prebuilt Staged Scenes/ART03_Synty_Arena.unity",
+            "Assets/DeathDebt/Scenes/Experimental Scenes/Exp1B_Arena.unity",
         };
 
         [MenuItem("Death Debt/Build/ART-03 Candidate Windows Build (uncommitted source)...")]
