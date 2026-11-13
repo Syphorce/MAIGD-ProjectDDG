@@ -1,0 +1,141 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: ENV02_M03_HighStakes
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: d0836b4ce8bc4b77849353c6df67a4eb
+    enabled: 1
+    label: K1 Deck Wall Cone (elevated)
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 0
+    position: {x: 13, y: 6.4, z: 14.9}
+    mountEuler: {x: -90, y: 0, z: 0}
+  - cannonId: 6037de861510497788f70d3e39b9130a
+    enabled: 1
+    label: K2 Gantry Watch (Half-Moon)
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 0
+    position: {x: 7, y: 0, z: 16}
+    mountEuler: {x: 0, y: 0, z: 0}
+  - cannonId: 6ab29724767e4cfb8d4c704840953c11
+    enabled: 1
+    label: K3 Deck Sweeper (Cube)
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 10.9, y: 5.01, z: 6.1}
+    mountEuler: {x: 0, y: 0, z: 0}
+  levelId: df57766d4a49473298dec33aad2e4555
+  displayName: 'TNC-ENV-02 M3: High Stakes (TEMP)'
+  formatVersion: 2
+  arena: {fileID: 0}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 2
+    timeLimitSeconds: 40
+    requiredCount: 1
+    requiredSeconds: 6
+    areaMode: 0
+    markerLabels:
+    - Control Deck
+    order: 0
+    components: []
+  markers:
+  - markerId: ed0d161661344794a4bd60b0b3d9053f
+    label: Control Deck
+    kind: 1
+    position: {x: 12.5, y: 10}
+    radius: 2
+  damageOverrides: []
+  economy:
+    payout: 35000
+    penalty: 1
+    financialPenalty: 10000
+    healthPenalty: 10
+    briefing: 'Reach the rooftop Control Deck and hold it for 6 s in total. The crate
+      blocks the deck Cube, not the homing Cone: keep moving.'
+  hazards:
+    waves:
+    - label: High Stakes
+      activeSeconds: 40
+      maxActive: 4
+      spawnInterval: 2
+      firstSpawnDelay: 1
+      families: []
+      waveId: e1c8b01b59534dc4b4716b81b889ec07
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: f1d07dfa75ab40fabee7cdd9dc33e0e7
+        name: Rooftop crossfire
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: e586ef12a7514abcab8488245bdb6dd9
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+          cannonId: d0836b4ce8bc4b77849353c6df67a4eb
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 3
+          interval: 4.5
+          count: 0
+          duration: 36
+          speed: 4.5
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+        - spawnerId: 754f11247d24478e8ee048d424b42572
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: 6037de861510497788f70d3e39b9130a
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1.5
+          interval: 2.6
+          count: 0
+          duration: 37
+          speed: 9
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+        - spawnerId: 7df98aaaa92a4b778772e6cf38c4d348
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: 6ab29724767e4cfb8d4c704840953c11
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 4
+          interval: 2
+          count: 0
+          duration: 35
+          speed: 9
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+  powerUps:
+    events: []

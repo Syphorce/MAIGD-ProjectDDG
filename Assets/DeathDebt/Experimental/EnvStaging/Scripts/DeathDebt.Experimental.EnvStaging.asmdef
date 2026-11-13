@@ -1,0 +1,20 @@
+{
+    "name": "DeathDebt.Experimental.EnvStaging",
+    "rootNamespace": "DeathDebt.Experimental",
+    "references": [
+        "DeathDebt.Core",
+        "DeathDebt.Runtime",
+        "Unity.InputSystem",
+        "DeathDebt.Experimental.CharacterLab",
+        "DeathDebt.Experimental.CharacterVariations"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

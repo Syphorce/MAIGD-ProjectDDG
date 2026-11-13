@@ -14,6 +14,14 @@ namespace DeathDebt
         [Tooltip("The player camera: hazards hide while it is inside them (no full-screen blackout).")]
         public Transform viewer;
 
+        [Header("World geometry (TNC-ENV-01; opt-in, defaults = legacy)")]
+        [Tooltip("On: a hazard stops where its swept trigger box meets a solid (non-trigger) collider on Blocking Layers, with no damage. The player, the firing cannon, other hazards and objects marked Hazard Pass-Through never block. Off (default): legacy, hazards pass through level geometry.")]
+        public bool geometryBlocksHazards;
+        [Tooltip("Layers whose solid colliders stop hazards while Geometry Blocks Hazards is on. Move a decorative collider to another layer to let shots pass it.")]
+        public LayerMask blockingLayers = 1; // Default
+        [Tooltip("Legacy circular-arena rule: a hazard ends at the tuning's Arena Radius around the world origin. Turn off in staging scenes that are not the circular arena; lifetime (and geometry, if on) still end every flight.")]
+        public bool cullAtArenaRadius = true;
+
         readonly Dictionary<HazardDefinition, Stack<Hazard>> hazardPools = new Dictionary<HazardDefinition, Stack<Hazard>>();
         readonly Dictionary<HazardDefinition, Stack<HazardWarning>> warningPools = new Dictionary<HazardDefinition, Stack<HazardWarning>>();
         readonly List<Hazard> activeHazards = new List<Hazard>();
@@ -24,6 +32,8 @@ namespace DeathDebt
 
         public event Action<Hazard> HazardLaunched;
         public event Action<Hazard> HazardFinished;
+        /// <summary>A hazard ended on level geometry (raised before <see cref="HazardFinished"/>); read its BlockedBy / BlockPoint.</summary>
+        public event Action<Hazard> HazardBlocked;
 
         public IReadOnlyList<Hazard> ActiveHazards => activeHazards;
         public IReadOnlyList<HazardWarning> ActiveWarnings => activeWarnings;
@@ -56,13 +66,17 @@ namespace DeathDebt
             Pool(warningPools, w.Definition).Push(w);
         }
 
-        public Hazard Launch(HazardDefinition def, HazardFlight flight, Transform playerTarget, float arenaRadius, Vector3 aimOffset = default)
+        /// <param name="launcher">The firing cannon, if any: its own colliders never stop the shot (geometry mode only).</param>
+        public Hazard Launch(HazardDefinition def, HazardFlight flight, Transform playerTarget, float arenaRadius, Vector3 aimOffset = default,
+                             Transform launcher = null)
         {
             var h = Take(hazardPools, def, def.hazardPrefab);
             h.definition = def; // prefabs can be shared between definitions (cannon hazards): damage must come from the one launched
             activeHazards.Add(h);
+            h.ConfigureWorld(geometryBlocksHazards ? blockingLayers.value : 0, cullAtArenaRadius, launcher);
             h.Launch(flight, playerTarget, arenaRadius, OnHit, OnFinished, viewer, aimOffset);
             HazardLaunched?.Invoke(h);
+            if (h.SmotheredAtLaunch) h.Finish(); // muzzle inside solid cover: never active in physics, ends as blocked
             return h;
         }
 
@@ -71,6 +85,7 @@ namespace DeathDebt
         void OnFinished(Hazard h)
         {
             if (!activeHazards.Remove(h)) return;
+            if (h.BlockedBy != null) HazardBlocked?.Invoke(h); // before pooling, so a listener reads this flight's data
             Pool(hazardPools, h.definition).Push(h);
             HazardFinished?.Invoke(h);
         }

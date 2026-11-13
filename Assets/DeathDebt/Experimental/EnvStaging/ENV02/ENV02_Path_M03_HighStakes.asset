@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44b00b88f1283ae4496bd191a7a99e99, type: 3}
+  m_Name: ENV02_Path_M03_HighStakes
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.NormalPathDefinition
+  displayName: 'TNC-ENV-02 path: M3 High Stakes'
+  minigames:
+  - {fileID: 11400000, guid: 99a519c5700ce9b4589948a26b00b0ea, type: 2}
+  balance: {fileID: 11400000, guid: 436b82b929a2d714389e48645836d7d9, type: 2}
+  rewardChest:
+    enabled: 0
+    chestId: chest_mid_run
+    minigameNumber: 3
+    position: {x: 4, y: 0}
+    interactRadius: 1.75
+    extraIntroSeconds: 0
+    cardPool: []
+  finale: {fileID: 0}
+  finaleIntroSeconds: 4
+  ending: {fileID: 0}

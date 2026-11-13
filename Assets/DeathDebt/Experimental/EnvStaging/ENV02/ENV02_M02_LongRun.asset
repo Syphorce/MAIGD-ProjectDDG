@@ -1,0 +1,162 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: ENV02_M02_LongRun
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: b850c575b493496faa528e3a8ff9e895
+    enabled: 1
+    label: H1 Bridge Head (Half-Moon)
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 0
+    position: {x: 19.7, y: 0, z: 28}
+    mountEuler: {x: 0, y: 0, z: 0}
+  - cannonId: 50561e86f3f14153ba122753e1857b67
+    enabled: 1
+    label: H2 Avenue West (Half-Moon)
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 0
+    position: {x: 10.5, y: 0, z: 28}
+    mountEuler: {x: 0, y: 0, z: 0}
+  levelId: 308d35a90b8c41048f4a27e73f553801
+  displayName: 'TNC-ENV-02 M2: The Long Run (TEMP)'
+  formatVersion: 2
+  arena: {fileID: 0}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 1
+    timeLimitSeconds: 11
+    requiredCount: 6
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers:
+  - markerId: 9f7da313ca6747a08f2d5cb3f20f5a99
+    label: Cash G1 Gate Lane
+    kind: 0
+    position: {x: 27, y: 13.5}
+    radius: 1
+  - markerId: 0397c93358e64acd9b71f0a64dfb25a0
+    label: Cash G2 Boost Gate
+    kind: 0
+    position: {x: 35, y: 13.2}
+    radius: 1
+  - markerId: e19fc497797a4c688c22a1de89f44a0d
+    label: Cash E1 East Lane
+    kind: 0
+    position: {x: 38.8, y: 18.5}
+    radius: 1
+  - markerId: a0f760adb41d47df993f21428d81dcf2
+    label: Cash E2 East Corner
+    kind: 0
+    position: {x: 38.8, y: 24}
+    radius: 1
+  - markerId: 423e2d26d42f498993a605ecaec09e0c
+    label: Cash A1 Avenue East
+    kind: 0
+    position: {x: 30.5, y: 26.3}
+    radius: 1
+  - markerId: 181d13ee7f4e4e208d3d9a032b7992a9
+    label: Cash A2 Avenue Mid
+    kind: 0
+    position: {x: 24.5, y: 26}
+    radius: 1
+  - markerId: a87369dcb70b42d7af721246fdd98826
+    label: Cash A3 Avenue West
+    kind: 0
+    position: {x: 16.5, y: 26.2}
+    radius: 1
+  - markerId: 0b7773bc5381478dabbf6dbaf369225e
+    label: Cash B1 Bridge (risky)
+    kind: 0
+    position: {x: 19.7, y: 17.5}
+    radius: 1
+  - markerId: 89ee5a2049244034b24c286879dae318
+    label: Cash B2 Bridge (risky)
+    kind: 0
+    position: {x: 19.7, y: 20}
+    radius: 1
+  - markerId: 28ea74ce334f49df9a8398e15fe60b79
+    label: Cash B3 Bridge (risky)
+    kind: 0
+    position: {x: 19.7, y: 22.5}
+    radius: 1
+  damageOverrides: []
+  economy:
+    payout: 25000
+    penalty: 1
+    financialPenalty: 10000
+    healthPenalty: 10
+    briefing: 'Sprint (Shift) for 6 of the 10 cash in 11 s. Green loop: long and
+      quiet. Red bridge: short, but a Half-Moon fires straight down it. Its shot
+      flies at where you stood when it fired: sidestep.'
+  hazards:
+    waves:
+    - label: The Long Run
+      activeSeconds: 11
+      maxActive: 4
+      spawnInterval: 2
+      firstSpawnDelay: 1
+      families: []
+      waveId: 1887313aceed4c45a131fbe91d7c2c4e
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: 76e738a5ac514127a9a1eff4f03df5a8
+        name: Avenue fire
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 69ea434ccea4495e966505f9ad596762
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: b850c575b493496faa528e3a8ff9e895
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 0
+          interval: 1.6
+          count: 0
+          duration: 10.5
+          speed: 11
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+        - spawnerId: bbcf5349760d431dba676e196735bb40
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: 50561e86f3f14153ba122753e1857b67
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1.2
+          interval: 2.2
+          count: 0
+          duration: 9.5
+          speed: 10
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+  powerUps:
+    events: []

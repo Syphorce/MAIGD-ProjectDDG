@@ -206,7 +206,7 @@ namespace DeathDebt
             var muzzle = cannon.TakeMuzzle(rough);
             Vector3 dir = aimPoint - muzzle.position;
             var h = registry.Launch(def, def.LaunchFromMuzzle(muzzle.position, dir, aimPoint, ov), player.transform, tuning.arenaRadius,
-                                    Vector3.up * profile.aimHeight);
+                                    Vector3.up * profile.aimHeight, cannon.transform);
             authored?.onLaunched?.Invoke(h);
             return true;
         }

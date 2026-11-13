@@ -23,3 +23,26 @@ Both are kept for this iteration. They are separate assets with different GUIDs 
 Content note: the copy under `Prebuilt Staged Scenes/` is byte-identical to the vendor `Demo.unity` as first committed (1a229ea). The scene at the vendor path was re-serialized by Unity during this increment (lighting settings, and `Demo/LightingData.asset` changed), so the vendor-path file is no longer the untouched vendor content. If a pristine vendor scene is ever needed, take the content from the `Prebuilt Staged Scenes/` copy or re-import the pack.
 
 Do not delete, merge or rewrite either scene without an HCD decision. `TNC_SyntyPrototype_MovementV1` is the playable staging scene (Movement V1 player, sandbox objectives and HUD map) and is a third, separate asset.
+
+## TNC environment slice (`TNC_ENV01_StagingSlice`, TNC-ENV-01 → ENV-03, experimental)
+
+`Experimental Scenes/TNC_ENV01_StagingSlice.unity` is the runnable three-mission slice: a mission hub, Cannon Alley, The Long Run and High Stakes. It started as a copy of `TNC_SyntyPrototype_MovementV1`, which is unchanged.
+
+**How to run it:**
+
+1. Press Play. The scene opens in the hub.
+2. Use the gold PLAY ALL pad + E (or key 4) for the main run. Pads or keys 1–3 run single missions for debugging.
+3. L shows or hides the key legend.
+
+**Where things live:**
+
+| What | Where |
+|---|---|
+| Hub code | `Assets/DeathDebt/Experimental/EnvStaging/Scripts/` (`MissionHub`, `MissionHudCopy`, beacons) |
+| Mission data | Level Definitions in `Experimental/EnvStaging/` and `ENV02/` |
+| Active tests | `Experimental/EnvStaging/Tests/`, categories `Env02`, `Env03`, `Env02QA`, `Env03QA` |
+| Evidence, Inspector guide and handoff | `D:\3 - MAIGD\MAIGD-ProjectDDG-logs\TNC-ENV-03_2026-11-13\` (outside the repo) |
+
+The superseded ENV-01 QA suite (`EnvStagingQATests`) is archived outside the repo. Restore it on demand with `closure\tools\ddg-archive.ps1 -Action restore -Suite env01-qa`, and unload it with `-Action unload`.
+
+All values are TEMP. None is production-integrated.

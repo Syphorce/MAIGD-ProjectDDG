@@ -68,7 +68,15 @@ namespace DeathDebt.Editor
             var src = source;
             var res = src?.Preview;
             var session = src?.Session;
-            if (session == null || res?.wave == null) return;
+            if (session == null) return;
+            if (res?.wave == null)
+            {
+                // TNC-ENV-01: a level with no previewable wave (e.g. the sandbox objective levels) still shows and edits its
+                // objective markers and placed cannons, which live only in the Level Definition. The wave overlays need a preview.
+                DrawMarkers(src);
+                DrawCannons(src);
+                return;
+            }
 
             float y = res.eyeHeight;
             float entryR = SpawnGeometry.EntryRadius(res.arenaRadius, PreviewSimulator.EntryInset);

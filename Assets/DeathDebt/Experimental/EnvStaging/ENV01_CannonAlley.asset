@@ -1,0 +1,189 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: ENV01_CannonAlley
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: f27e0929c83d495c9d8828ab9e2a4a30
+    enabled: 1
+    label: C1 Lane Cannon (Cube)
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 0.5, y: 0, z: 4}
+    mountEuler: {x: 0, y: 0, z: 0}
+  - cannonId: a9ef75ad56444e5388ecff9481238a07
+    enabled: 1
+    label: C2 Vault Watch (Half-Moon)
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 0
+    position: {x: 12.8, y: 0, z: -3}
+    mountEuler: {x: 0, y: 0, z: 0}
+  - cannonId: dd0e23f4e9e04c07b14a829b355d8dd4
+    enabled: 0
+    label: C3 Lane Cannon (Cone)
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 0
+    position: {x: -6.5, y: 0, z: 1.5}
+    mountEuler: {x: 0, y: 0, z: 0}
+  levelId: a325257f26b64fc08188483a973658c7
+  displayName: 'TNC-ENV-01: Cannon Alley (TEMP)'
+  formatVersion: 2
+  arena: {fileID: 0}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 3
+    timeLimitSeconds: 16
+    requiredCount: 1
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 1
+    components:
+    - type: 1
+      timeLimitSeconds: 0
+      requiredCount: 3
+      requiredSeconds: 5
+      areaMode: 0
+      markerLabels:
+      - Cash D1
+      - Cash D2
+      - Cash D3
+      - Cash S1
+      - Cash S2
+      - Cash S3
+    - type: 2
+      timeLimitSeconds: 0
+      requiredCount: 1
+      requiredSeconds: 2
+      areaMode: 0
+      markerLabels:
+      - Prize Podium
+  markers:
+  - markerId: 23d31e83de1e4ab0822ad25509a2f7b7
+    label: Cash D1
+    kind: 0
+    position: {x: -3, y: -3.2}
+    radius: 1
+  - markerId: 68b97ad1e52e4b229a22ea0bfe249b80
+    label: Cash D2
+    kind: 0
+    position: {x: 0.5, y: -3.4}
+    radius: 1
+  - markerId: f2f1db762d75493385b3650976361c25
+    label: Cash D3
+    kind: 0
+    position: {x: 4, y: -3.2}
+    radius: 1
+  - markerId: e0f20b423bf846a0a4cacbd34d6a22e2
+    label: Cash S1
+    kind: 0
+    position: {x: -7.3, y: -13.5}
+    radius: 1
+  - markerId: 1b092c6d5cda4c5ebe808213e26d44dd
+    label: Cash S2
+    kind: 0
+    position: {x: 3, y: -7.4}
+    radius: 1
+  - markerId: af9a91b484f8446081c504ad03a706e3
+    label: Cash S3
+    kind: 0
+    position: {x: 11.5, y: -6.5}
+    radius: 1
+  - markerId: a3eb9b945947493db61a50ab65c29f49
+    label: Prize Podium
+    kind: 1
+    position: {x: 8.3, y: -3}
+    radius: 1
+  damageOverrides: []
+  economy:
+    payout: 20000
+    penalty: 1
+    financialPenalty: 10000
+    healthPenalty: 10
+    briefing: 'Grab 3 of the 6 cash, then hold the Prize Podium for 2 s. Red lane:
+      fast, under fire. Green route: longer, safer.'
+  hazards:
+    waves:
+    - label: Cannon Alley
+      activeSeconds: 16
+      maxActive: 3
+      spawnInterval: 2
+      firstSpawnDelay: 1
+      families: []
+      waveId: 63bbadd9f60f48b697608dc753cf7c76
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: 227727f25a184896a7f9c80e1b4a4ea8
+        name: Lane fire
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: d61734f0ee7c42aca396478a050b47f3
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: f27e0929c83d495c9d8828ab9e2a4a30
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 0.6
+          interval: 1.6
+          count: 0
+          duration: 15.4
+          speed: 9
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+        - spawnerId: ff989f6451844fc5afab6e5e7f84fb65
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: a9ef75ad56444e5388ecff9481238a07
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 0.8
+          interval: 2.2
+          count: 0
+          duration: 15.2
+          speed: 8
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+        - spawnerId: fa68ef9e69564815b258fd3f583cd728
+          enabled: 0
+          hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+          cannonId: dd0e23f4e9e04c07b14a829b355d8dd4
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 3.5
+          interval: 5
+          count: 0
+          duration: 15
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 0
+          seed: 0
+  powerUps:
+    events: []
