@@ -117,6 +117,12 @@ namespace DeathDebt
                  "The view is also never placed closer than 'First Person Eye Top Clearance' to geometry overhead (camera clearance probe).")]
         [Range(0f, 0.5f)] public float stepDownViewMaxOffset = 0.3f;
 
+        [Header("V1 walkable slope (TEMP)")]
+        [Tooltip("TEMP (TNC traversal A, HCD 2026-11-12). Steepest surface (degrees) the player can walk up while this V1 profile is " +
+                 "active. Default 45 = the controller's original limit, so profiles that keep 45 behave exactly as before. Slides still end on " +
+                 "ground steeper than 45. The ramp ground snap and the slide step-down use the same limit. Live in Play Mode.")]
+        [Range(10f, 85f)] public float walkableSlopeLimit = 45f;
+
         [Header("V1 ground snap (TEMP)")]
         [Tooltip("TEMP. Keeps you on a descending ramp at speed (0 = off). Never applies to flat step-offs, stairs or ledges, " +
                  "so coyote time, the jump buffer and normal falls are unchanged.")]

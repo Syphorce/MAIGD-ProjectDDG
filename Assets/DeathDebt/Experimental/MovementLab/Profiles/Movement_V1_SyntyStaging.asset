@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4692a46a2d79bb047a1d99b2d6786fed, type: 3}
+  m_Name: Movement_V1_SyntyStaging
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.MovementFeelProfile
+  overrideMovement: 1
+  moveSpeed: 6.5
+  jumpHeight: 1.4
+  gravity: -20
+  jumpForgiveness: 1
+  coyoteTime: 0.1
+  jumpBufferTime: 0.12
+  locomotionV1: 1
+  groundAccel: 60
+  groundBrake: 70
+  reverseBrake: 90
+  airAccel: 20
+  sprintEnabled: 1
+  sprintSpeed: 9
+  sprintMaxAngle: 50
+  sprintAngleHysteresis: 10
+  sprintStartMagnitude: 0.5
+  sprintStopMagnitude: 0.3
+  sprintCancelDelay: 0.15
+  crouchEnabled: 1
+  crouchToggleMode: 0
+  crouchHeight: 1.2
+  crouchEyeHeight: 1.05
+  crouchSpeed: 2
+  postureEaseTime: 0.12
+  firstPersonStandEye: 1.76
+  firstPersonCrouchEye: 0.95
+  firstPersonSlideEye: 0.85
+  capFirstPersonEyeInCapsule: 1
+  firstPersonEyeTopClearance: 0.05
+  stepDownViewSmoothing: 1
+  stepDownViewSmoothTime: 0.07
+  stepDownViewMaxOffset: 0.3
+  walkableSlopeLimit: 72
+  groundSnapDistance: 0.3
+  snapMinSlope: 2
+  snapJumpGrace: 0.1
+  slideEnabled: 1
+  slideHeight: 0.9
+  slideEyeHeight: 0.75
+  slideEntryMinSpeed: 5
+  slideMaxEntryAngle: 50
+  slideBoost: 1.3
+  slideMaxSpeed: 12
+  slideFriction: 0.85
+  slideExitSpeed: 3
+  slideMinDuration: 0.25
+  slideMaxDuration: 1
+  slideCooldown: 0.4
+  slideSteerRate: 90
+  slideJumpAllowed: 1

@@ -80,6 +80,7 @@ namespace DeathDebt
         {
             controller = GetComponent<CharacterController>();
             ConfigureController(controller, tuning);
+            baseSlopeLimit = controller.slopeLimit;
             Yaw = transform.eulerAngles.y;
         }
 
@@ -250,6 +251,8 @@ namespace DeathDebt
         float takeoffPlanarSpeed, sinceTakeoff = float.PositiveInfinity, stanceEye, stancePivot;
         bool groundedLastFrame, hitWallLastFrame;
         float baseStepOffset = 0.3f;
+        /// <summary>The controller's configured slope limit (45°), restored when V1 is left. TNC traversal A.</summary>
+        float baseSlopeLimit = 45f;
         /// <summary>TEMP: CharacterController step offset while sliding (m). Below the 0.13 m slide-bar margin.</summary>
         const float SlideStepOffset = 0.05f;
         MotionDecision decision;
@@ -487,6 +490,7 @@ namespace DeathDebt
         {
             SetCapsuleHeight(StandHeight);
             controller.stepOffset = baseStepOffset;
+            controller.slopeLimit = baseSlopeLimit;
             cameraRig.EyeHeightOffset = 0f;
             stepViewOffset = 0f;
             coordinator.Reset();
@@ -529,6 +533,8 @@ namespace DeathDebt
         {
             float dt = Time.deltaTime;
             if (!v1Active || v1Profile != feel) { if (v1Active) coordinator.Reset(); EnterV1(); }
+            // TNC traversal A: the profile's walkable slope (45 = original). Read every frame so Inspector edits apply live.
+            controller.slopeLimit = Mathf.Clamp(feel.walkableSlopeLimit, 0f, 89f);
             if (InputEnabled) Look(dt);
             if (knockdownReported && !IsKnockedDown) { knockdownReported = false; KnockdownEnded?.Invoke(); }
             bool steer = InputEnabled && !IsKnockedDown;
