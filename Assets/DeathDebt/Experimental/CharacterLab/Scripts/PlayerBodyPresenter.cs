@@ -95,6 +95,18 @@ namespace DeathDebt.Experimental
         /// <summary>True while the body is held in place in the world (standing, view turning).</summary>
         public bool Planted => planted;
 
+        /// <summary>
+        /// TNC-HAZLAB-02 (Character Lab Hazard Lab): forgets the standing plant and puts the body at its home offset under the
+        /// player now. Used when something else (the get-up hand-off) has just placed the player root under the body, so the
+        /// body must not slide back to a plant position recorded before the hit.
+        /// </summary>
+        public void SnapHome()
+        {
+            planted = false;
+            var home = thirdPerson ? Vector3.zero : new Vector3(0f, 0f, -bodyBackOffset - leanBack);
+            transform.SetLocalPositionAndRotation(home, Quaternion.identity);
+        }
+
         // After animation (and the locomotion adapter's spine twist): the pose is final, so place the body, then the arm copy.
         void LateUpdate()
         {

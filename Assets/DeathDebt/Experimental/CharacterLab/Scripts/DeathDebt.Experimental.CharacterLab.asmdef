@@ -2,6 +2,7 @@
     "name": "DeathDebt.Experimental.CharacterLab",
     "rootNamespace": "DeathDebt.Experimental",
     "references": [
+        "DeathDebt.Core",
         "DeathDebt.Runtime",
         "Unity.InputSystem",
         "DeathDebt.Experimental.CharacterVariations"

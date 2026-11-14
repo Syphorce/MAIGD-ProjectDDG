@@ -17,17 +17,24 @@ namespace DeathDebt.Experimental
         public string[] candidateIds;
         [Tooltip("Candidate worn on Play (the HCD-selected one).")]
         public int startIndex;
+        [Tooltip("TNC-HAZLAB-01: on (default) = the player wears an R01–R10 candidate (F1/F2/F3 here). Off = another rig dresses the " +
+                 "player (the Hazard Lab's PlayerCharacterRig wears a CV outfit), so this controller never fills Player/PlayerBody and " +
+                 "leaves F1–F3 to that rig. The lineup is unaffected either way.")]
+        public bool wearOnPlayer = true;
 
         public int Index { get; private set; }
         public PlayerBodyPresenter Current { get; private set; }
         int stateIndex;
 
-        void Start() => Wear(startIndex);
+        void Start()
+        {
+            if (wearOnPlayer) Wear(startIndex);
+        }
 
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb == null || candidates == null || candidates.Length == 0) return;
+            if (!wearOnPlayer || kb == null || candidates == null || candidates.Length == 0) return;
             if (kb.f1Key.wasPressedThisFrame) Wear((Index + candidates.Length - 1) % candidates.Length);
             if (kb.f2Key.wasPressedThisFrame) Wear((Index + 1) % candidates.Length);
             if (kb.f3Key.wasPressedThisFrame && Current != null)
@@ -56,6 +63,11 @@ namespace DeathDebt.Experimental
         void OnGUI()
         {
             if (candidates == null || candidates.Length == 0) return;
+            if (!wearOnPlayer)
+            {
+                GUI.Label(new Rect(10, 10, 900, 22), "Character Lab — lineup R01–R10 on display; the player wears a CV outfit (Hazard Lab panel on the right)");
+                return;
+            }
             string id = candidateIds != null && Index < candidateIds.Length ? candidateIds[Index] : candidates[Index].name;
             GUI.Label(new Rect(10, 10, 700, 22), $"Character Lab — {id}   [F1/F2 candidate, F3 clip: {PreviewStates[stateIndex]}]");
         }

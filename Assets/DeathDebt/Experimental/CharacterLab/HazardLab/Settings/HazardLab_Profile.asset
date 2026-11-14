@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef4ada96bb54bde4b95f4b3627eb5fd4, type: 3}
+  m_Name: HazardLab_Profile
+  m_EditorClassIdentifier: DeathDebt.Experimental.CharacterLab::DeathDebt.Experimental.HazardLabProfile
+  preset: 0
+  blockedShots: 0
+  hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+  projectileSpeed: 8
+  fireDistance: 6
+  fireHeight: 1.1
+  fireBearing: 0
+  impact: 0
+  light:
+    contactImpulse: 60
+    bodyImpulse: 40
+    upwardShare: 0.05
+    hipSpring: 450
+    kneeSpring: 600
+    legDamper: 30
+    legMaxTorque: 1500
+  heavy:
+    contactImpulse: 170
+    bodyImpulse: 130
+    upwardShare: 0.2
+    hipSpring: 40
+    kneeSpring: 60
+    legDamper: 6
+    legMaxTorque: 400
+  kneeMinBend: 0
+  kneeMaxBend: 110
+  hipFlexMax: 95
+  hipExtendMax: 20
+  hipSideSwing: 30
+  hipRoll: 10
+  referenceSpeed: 8
+  maxBodySpeed: 15
+  maxBodyAngularSpeed: 25
+  totalMass: 70
+  solverIterations: 12
+  solverVelocityIterations: 4
+  linearDamping: 0.05
+  angularDamping: 0.6
+  minRagdollSeconds: 1.2
+  settleSpeed: 0.25
+  settleHoldSeconds: 0.5
+  maxRagdollSeconds: 6
+  blendSeconds: 0.7
+  searchRadius: 1.6
+  recoveryMode: 0
+  faceUpClips:
+  - {fileID: -203655887218126122, guid: ed7205b6b61fc39429a74ee46abe346a, type: 3}
+  - {fileID: -203655887218126122, guid: 9efad4136c8e5074ea1ceca56e922e45, type: 3}
+  faceDownClips:
+  - {fileID: -203655887218126122, guid: 66164880a82c2ae4d8eb58e7191ee62b, type: 3}
+  - {fileID: -203655887218126122, guid: 1a0ca24d88a4c564aac5f1b751c2c8c7, type: 3}
+  faceUpVariant: 0
+  faceDownVariant: 0
+  getUpSpeed: 1
+  getUpBlendIn: 0.8
+  getUpBlendOut: 0.6
+  getUpExit: 0
+  getUpSettleSeconds: 0.15
+  sideThreshold: 0.35
+  getUpMaxSlope: 12
+  getUpClearanceSkin: 0.02
+  getUpPenetrationTolerance: 0.07
+  getUpFootIK: 1

@@ -46,3 +46,28 @@ Do not delete, merge or rewrite either scene without an HCD decision. `TNC_Synty
 The superseded ENV-01 QA suite (`EnvStagingQATests`) is archived outside the repo. Restore it on demand with `closure\tools\ddg-archive.ps1 -Action restore -Suite env01-qa`, and unload it with `-Action unload`.
 
 All values are TEMP. None is production-integrated.
+
+## Hazard Lab in `CharacterLab` (TNC-HAZLAB-01 → UX-01, experimental)
+
+`Experimental Scenes/CharacterLab.unity` holds the Hazard Lab: real production Cube hazards hit the worn CV character, Health decides damage, and an accepted hit turns the body into a runtime ragdoll. After a knockdown hold, the body gets up with an animated face-up or face-down clip.
+
+**How to run it:**
+
+1. Press Play, click the Game view, then press Tab to free the mouse for the panel on the right.
+2. Use FIRE [1], REPLAY [2] and RESET [R]. Quick set **400** gives the HCD's preferred push.
+3. **Use repeat-hit setup** then **FIRE ×3** [=] runs the three-projectile test. The RECOVERY tab shows the knockdown hold and the get-up clocks.
+4. Press 0 to hide the panel. If the lab is missing, use `Death Debt ▸ Character Lab ▸ Add or Update Hazard Lab In Active Scene`.
+
+**Where things live:**
+
+| What | Where |
+|---|---|
+| Lab code | `Assets/DeathDebt/Experimental/CharacterLab/Scripts/HazardLab/` (`HazardLabController` + `.Panel`, `HazardLabReactionController`, `RuntimeRagdollRig`, `HazardLabGetUp`, `RecoveryPlacement`, `HazardLabObserverCamera`, `HazardLabProfile`) |
+| TEMP values | `Experimental/CharacterLab/HazardLab/Settings/HazardLab_Profile.asset` (panel ▸ Save to profile) |
+| Get-up clips | `Experimental/CharacterLab/HazardLab/Animation/GetUp/` |
+| Active tests | `Experimental/CharacterLab/Tests/HazardLab/`, categories `HazardLabA`–`HazardLabH` |
+| Evidence, usage guide and handoffs | `D:\3 - MAIGD\MAIGD-ProjectDDG-logs\TNC-HAZLAB-*` (outside the repo); closure index in `TNC-HAZLAB-UX-01_2026-11-13\closure\` |
+
+The QA suites `QA_HZL_Tests` and `QA_HZL02_Tests` are archived outside the repo. Restore them with `closure\tools\ddg-archive.ps1 -Action restore -Suite hazlab-qa`, and unload them with `-Action unload`.
+
+Health's 0.5 s i-frames are unchanged. All lab values are TEMP. Nothing here is production-integrated.

@@ -131,6 +131,8 @@ namespace DeathDebt.Experimental.Editor
             lab.candidates = prefabs;
             lab.candidateIds = Candidates.Select(c => $"{c.id} {c.label}").ToArray();
             lab.startIndex = System.Array.FindIndex(Candidates, c => c.id == SelectedId);
+            // TNC-HAZLAB-01: a rebuild recreates the Hazard Lab (its saved profile lives in HazardLab/Settings and is never overwritten).
+            Debug.Log("[CharacterLabBuilder] " + HazardLabBuilder.AddOrUpdate(scene));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log($"[CharacterLabBuilder] Saved {ScenePath} with {prefabs.Length} candidates.");
