@@ -46,6 +46,15 @@ namespace DeathDebt
         public MountState State { get; private set; } = MountState.Hidden;
         public bool IsArmed => State == MountState.Armed;
         public bool IsDeployScheduled => !double.IsPositiveInfinity(deployAt);
+        /// <summary>Hidden with a deploy scheduled: seconds (scaled time) until it starts emerging; +Infinity when none is scheduled; 0 otherwise.</summary>
+        public float DeployLeadRemaining =>
+            State != MountState.Hidden ? 0f : IsDeployScheduled ? Mathf.Max(0f, (float)(deployAt - Time.timeAsDouble)) : float.PositiveInfinity;
+        /// <summary>Deploying/Retracting: seconds left in that motion; 0 when Hidden or Armed (TNC-INTEG-003 cue timing, read-only).</summary>
+        public float StateSecondsRemaining =>
+            profile == null ? 0f
+            : State == MountState.Deploying ? Mathf.Max(0f, profile.deploySeconds - stateTime)
+            : State == MountState.Retracting ? Mathf.Max(0f, profile.retractSeconds - stateTime)
+            : 0f;
         public int ActivationCount { get; private set; }
         public int ImpactsThisActivation => hitsThisActivation;
         public int MuzzleCount => muzzles.Count;
@@ -197,7 +206,10 @@ namespace DeathDebt
 
         public void BeginRetract()
         {
-            if (State == MountState.Hidden || State == MountState.Retracting) return;
+            // TNC-INTEG-003 D1: a retract while still Hidden (wave end / defeat inside the cue lead) must also cancel the
+            // pending deploy, else the cannon would emerge later with no warning showing.
+            if (State == MountState.Hidden) { deployAt = double.PositiveInfinity; return; }
+            if (State == MountState.Retracting) return;
             deployAt = double.PositiveInfinity;
             State = MountState.Retracting;
             stateTime = 0f;

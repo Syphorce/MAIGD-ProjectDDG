@@ -110,7 +110,7 @@ namespace DeathDebt.Core.Run
     /// request never repeats its effect: one payout or penalty per minigame, one primary choice and one Heal per
     /// intermission, and exactly one terminal commit per run. After the terminal commit every request is refused.
     /// </summary>
-    public sealed class RunSession
+    public sealed partial class RunSession
     {
         readonly EconomyService eco;
         readonly EconomyConfig config;
@@ -188,6 +188,7 @@ namespace DeathDebt.Core.Run
             var r = eco.StartRun(RunId);
             if (!r.IsApplied) return r;
             HealPrice = balance.HealPrice;
+            MultiPurchase = balance.IntermissionMultiPurchase; // TEMP opt-in (F05); fixed for the whole run
             Stats.DebtAtStart = eco.Debt;
             Index = 0;
             Phase = RunPhase.MinigameIntro;
@@ -291,6 +292,7 @@ namespace DeathDebt.Core.Run
             Phase = RunPhase.Intermission;
             Choice = PrimaryChoice.None;
             HealBoughtThisIntermission = false;
+            ResetVisit();
             return null;
         }
 
@@ -429,6 +431,7 @@ namespace DeathDebt.Core.Run
         /// <summary>BUY (primary choice): pays <paramref name="price"/> from carried cash. The caller applies the card only when Applied.</summary>
         public TransactionResult Buy(string cardId, long price)
         {
+            if (MultiPurchase) return BuyMulti(cardId, price);
             var bad = RequireChoiceOpen("buy");
             if (bad != null) return bad;
             var r = eco.Spend(PrimaryTx(), price);
@@ -445,6 +448,7 @@ namespace DeathDebt.Core.Run
         /// <summary>REPAY (primary choice): moves up to <paramref name="amount"/> of carried cash to the debt; grants run Luck.</summary>
         public TransactionResult Repay(long amount)
         {
+            if (MultiPurchase) return RepayMulti(amount);
             var bad = RequireChoiceOpen("repay");
             if (bad != null) return bad;
             var r = eco.Repay(PrimaryTx(), amount);
@@ -460,6 +464,7 @@ namespace DeathDebt.Core.Run
         /// <summary>SAVE (primary choice): keeps the carried cash.</summary>
         public TransactionResult Save()
         {
+            if (MultiPurchase) return SaveMulti();
             var bad = RequireChoiceOpen("save");
             if (bad != null) return bad;
             string tx = PrimaryTx();
@@ -488,14 +493,18 @@ namespace DeathDebt.Core.Run
             return r;
         }
 
-        /// <summary>Intermission → next minigame's intro. Requires the primary choice (SAVE counts). False otherwise.</summary>
+        /// <summary>
+        /// Intermission → next minigame's intro. Requires the primary choice (SAVE counts). False otherwise.
+        /// With the TEMP <see cref="MultiPurchase"/> opt-in, Continue is always allowed (a no-purchase exit keeps the cash).
+        /// </summary>
         public bool ContinueToNext()
         {
-            if (Phase != RunPhase.Intermission || IsTerminal || Choice == PrimaryChoice.None) return false;
+            if (Phase != RunPhase.Intermission || IsTerminal || Choice == PrimaryChoice.None && !MultiPurchase) return false;
             Index++;
             Phase = RunPhase.MinigameIntro;
             Choice = PrimaryChoice.None;
             HealBoughtThisIntermission = false;
+            ResetVisit();
             return true;
         }
 

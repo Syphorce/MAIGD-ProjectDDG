@@ -143,7 +143,7 @@ namespace DeathDebt
             var sb = new StringBuilder();
             ValidateObjective(sb);
             var waves = EnabledWaves();
-            if (waves.Count == 0) sb.AppendLine("No enabled waves.");
+            if (waves.Count == 0 && !UsesExternalRuleset) sb.AppendLine("No enabled waves."); // TNC-INTEG-003: a race stage's hazards are its course pieces
             var ids = new HashSet<string>();
             void CheckId(string id, string what) { if (!string.IsNullOrEmpty(id) && !ids.Add(id)) sb.AppendLine($"Duplicate ID on {what}."); }
             CheckId(levelId, "level");

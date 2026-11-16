@@ -212,6 +212,7 @@ namespace DeathDebt
             var progress = run != null && run.Objective != null ? run.Objective.Progress : null;
             ObjectiveMapState.CollectCurrent(objectives.Spec, progress, currentItems, currentZones);
             ActiveTaskText = ObjectiveMapState.ActiveTaskText(objectives.Spec, progress);
+            if (run != null && run.ExternalObjective != null) ActiveTaskText = ObjectiveMapState.ExternalTaskText(run.ExternalObjective); // TNC-INTEG-003: never "SURVIVE" for a race
             objectives.GetMarkers(markerBuffer);
             float pxPerMetre = sceneMap != null ? MapSize.x / sceneMap.worldBounds.width : MapRadius / tuning.arenaRadius;
             foreach (var m in markerBuffer)

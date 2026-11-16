@@ -1,0 +1,16 @@
+{
+    "name": "DeathDebt.Experimental.CourseKit.Logic",
+    "rootNamespace": "DeathDebt.Experimental.CourseKit",
+    "references": [
+        "DeathDebt.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

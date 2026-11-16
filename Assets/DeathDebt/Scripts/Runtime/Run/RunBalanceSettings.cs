@@ -36,6 +36,12 @@ namespace DeathDebt
         [Tooltip("Provisional: weight multiplier gained per Luck point: weight × (1 + bonus × Luck).")]
         [Min(0f)] public float uncommonLuckBonus = 0.15f, rareLuckBonus = 0.25f;
 
+        [Header("Intermission shop (TNC-INTEG-003 F05, TEMP opt-in)")]
+        [Tooltip("TEMP / provisional, not HCD-approved. Off (default) = the approved rule: ONE primary choice per intermission " +
+                 "(BUY or REPAY or SAVE) and Continue needs that choice. On = several purchases (each offer once), any number of " +
+                 "repayments, Heal once, any order, Continue always allowed. Turn on only in the integration candidate's own asset.")]
+        public bool intermissionMultiPurchase = false;
+
         [Header("Pacing (seconds)")]
         [Tooltip("Minigame intro / prewarning: the objective is shown, nothing spawns, timers don't run.")]
         [Min(0f)] public float introSeconds = 3f;
@@ -64,6 +70,7 @@ namespace DeathDebt
             HealBaseAmount = healBaseAmount,
             HealLuckBonusPerLuck = healLuckBonusPerLuck,
             OffersPerIntermission = offersPerIntermission,
+            IntermissionMultiPurchase = intermissionMultiPurchase,
             Rarity = new RarityTable
             {
                 CommonWeight = commonWeight,

@@ -1,0 +1,20 @@
+{
+    "name": "DeathDebt.Integration",
+    "rootNamespace": "DeathDebt.Integration",
+    "references": [
+        "DeathDebt.Core",
+        "DeathDebt.Runtime",
+        "DeathDebt.Experimental.CourseKit",
+        "DeathDebt.Experimental.CourseKit.Logic",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -55,6 +55,93 @@ namespace DeathDebt
 
         float EntryRadius => tuning.arenaRadius - entryInset;
 
+        // ---- TNC-INTEG-003 F03: truthful cannon cues (raised from the real simulation, never from a separate timer) ----
+
+        /// <summary>
+        /// One event per cannon-shot phase: Warn (StartCannonShot), Fire (+Lock for TargetSnapshot / +Homing for BoundedHoming)
+        /// from <see cref="HazardRegistry.HazardLaunched"/>, End on HazardFinished/Blocked, on a warning released without a launch
+        /// (ClearAll, restart, abandoned) or on disable. Raised only while this spawner is enabled. Listener exceptions are
+        /// logged and never interrupt the simulation.
+        /// </summary>
+        public event System.Action<CannonCue> CannonCueRaised;
+
+        CannonCueTracker cueTracker;
+        HazardRegistry cueRegistry;          // the registry whose events we are subscribed to (symmetric unsubscribe)
+        CannonLaunchContext pendingLaunch;   // set only for the duration of registry.Launch in TryFireCannon
+        System.Func<object, float?> homingAgeOf;
+        System.Func<object, Vector3> homingPositionOf;
+
+        sealed class CannonLaunchContext
+        {
+            public int shotId;
+            public HazardSteering steering;
+            public float homingSeconds;
+            public bool homingIsTimed;
+        }
+
+        CannonCueTracker Cues => cueTracker ??= new CannonCueTracker(RaiseCue);
+
+        /// <summary>Cannon shots whose cue has not ended (QA/diagnostics).</summary>
+        public int OpenCannonCues => cueTracker != null ? cueTracker.OpenShots : 0;
+
+        void OnEnable() => EnsureCueSubscription();
+
+        void OnDisable()
+        {
+            if (cueRegistry != null)
+            {
+                cueRegistry.HazardLaunched -= OnCueHazardLaunched;
+                cueRegistry.HazardFinished -= OnCueHazardFinished;
+                cueRegistry = null;
+            }
+            pendingLaunch = null;
+            cueTracker?.EndAll(CannonCueEndReason.Reset); // no listener keeps a stale marker
+        }
+
+        /// <summary>Subscribes once to the current registry (also lazily, for spawners whose registry is wired after OnEnable).</summary>
+        void EnsureCueSubscription()
+        {
+            if (cueRegistry != null || registry == null || !isActiveAndEnabled) return;
+            cueRegistry = registry;
+            cueRegistry.HazardLaunched += OnCueHazardLaunched;
+            cueRegistry.HazardFinished += OnCueHazardFinished;
+        }
+
+        void Update()
+        {
+            if (cueTracker == null || !cueTracker.HasTimedHoming) return;
+            homingAgeOf ??= p => p is Hazard h && h != null && h.IsActive && h.Flight != null ? h.Flight.Age : (float?)null;
+            homingPositionOf ??= p => p is Hazard h && h != null ? h.transform.position : Vector3.zero;
+            cueTracker.TickHoming(homingAgeOf, homingPositionOf);
+        }
+
+        void OnCueHazardLaunched(Hazard h)
+        {
+            var ctx = pendingLaunch;
+            if (ctx == null || h == null || h.Flight == null) return; // not a cannon shot of ours (wall shot, Hazard Lab, ...)
+            pendingLaunch = null; // exactly one Fire per launch
+            var f = h.Flight;
+            Cues.Launched(ctx.shotId, h, f.Position, ctx.steering == HazardSteering.TargetSnapshot ? f.SnapshotTarget : null,
+                          ctx.homingSeconds, ctx.homingIsTimed);
+        }
+
+        void OnCueHazardFinished(Hazard h)
+        {
+            if (cueTracker == null || h == null) return;
+            cueTracker.ProjectileFinished(h, h.BlockedBy != null ? h.BlockPoint : h.transform.position, h.BlockedBy != null);
+        }
+
+        void RaiseCue(CannonCue cue)
+        {
+            var handler = CannonCueRaised;
+            if (handler == null) return;
+            try { handler(cue); }
+            catch (System.Exception e) { Debug.LogException(e, this); } // presentation must never break the simulation
+        }
+
+        /// <summary>D2: a cannon that is inactive in the hierarchy never runs Update, so it can never deploy: its pending shot is abandoned.</summary>
+        public static bool CanEverFire(CannonMount cannon) => cannon != null && cannon.gameObject.activeInHierarchy;
+
         /// <summary>Starts a warning for one hazard. Returns false if no valid entry exists right now.</summary>
         public bool RequestSpawn(HazardDefinition def)
         {
@@ -129,6 +216,12 @@ namespace DeathDebt
             if (!string.IsNullOrEmpty(s.cannonId))
             {
                 var bound = cannons != null ? cannons.Find(s.cannonId) : null;
+                if (bound == null && cannons != null && cannons.IsDisabled(s.cannonId))
+                {
+                    // D2: bound to a cannon that is placed but disabled: nothing is launched (no endless warning).
+                    cannons.ReportDisabledBindingOnce(s.cannonId);
+                    return false;
+                }
                 if (bound == null)
                 {
                     Debug.LogError($"[HazardSpawner] Authored emission is bound to cannon '{s.cannonId}', which is not in the scene; nothing is launched.", this);
@@ -173,8 +266,11 @@ namespace DeathDebt
             var warning = registry.TakeWarning(def);
             var pos = cannon.transform.position;
             warning.EntryBearing = Mathf.Repeat(Mathf.Atan2(pos.x, pos.z) * Mathf.Rad2Deg, 360f);
+            var releaseTo = registry;
+            int shotId = 0; // cue id, assigned below once the warning is set up; the closures read it when they run
             warning.Begin(def, cannon.CuePosition, cannon.CueRotation, warn, null,
-                          () => TryFireCannon(def, warning, cannon, ov, authored), registry.ReleaseWarning);
+                          () => TryFireCannon(def, warning, cannon, ov, authored, shotId),
+                          w => { releaseTo.ReleaseWarning(w); if (shotId != 0) cueTracker?.WarningReleased(shotId); });
 
             // Truthful 3D warning: the line and the barrel follow exactly what TryFireCannon will launch at, until launch.
             bool flat = def.steering == HazardSteering.Linear;
@@ -183,6 +279,16 @@ namespace DeathDebt
             cannon.TrackAim(target, flat);
             warning.SetLiveAim(() => cannon != null ? cannon.PredictedMuzzle : warning.transform.position,
                                () => AimEnd(cannon != null ? cannon.PredictedMuzzle : warning.transform.position, target(), flat));
+
+            // F03 Warn cue: the real warning just started; WarnSeconds is the true time to launch incl. the deploy lead.
+            EnsureCueSubscription();
+            if (cueRegistry != null)
+            {
+                float launchIn = CannonCueTiming.PredictLaunchSeconds(warn, activationRetrySeconds, cannon.State, cannon.StateSecondsRemaining,
+                                                                      cannon.DeployLeadRemaining, cannon.profile.deploySeconds);
+                shotId = Cues.BeginShot(def.steering, def.kind, cannon.Record != null ? cannon.Record.cannonId : cannon.name, def,
+                                        cannon.CuePosition, launchIn, warn);
+            }
             return true;
         }
 
@@ -190,9 +296,16 @@ namespace DeathDebt
         public static Vector3 AimEnd(Vector3 muzzle, Vector3 target, bool flat) =>
             flat ? new Vector3(target.x, muzzle.y, target.z) : target;
 
-        bool TryFireCannon(HazardDefinition def, HazardWarning warning, CannonMount cannon, SpawnOverrides ov, AuthoredSpawn authored)
+        bool TryFireCannon(HazardDefinition def, HazardWarning warning, CannonMount cannon, SpawnOverrides ov, AuthoredSpawn authored, int shotId)
         {
             if (cannon == null) return true; // the level was rebuilt under this warning: drop it
+            if (!CanEverFire(cannon))
+            {
+                // D2: an inactive cannon never deploys; abandon instead of extending the warning forever.
+                Debug.LogWarning($"[HazardSpawner] Cannon '{(cannon.Record != null ? cannon.Record.label : cannon.name)}' is inactive; its pending shot is abandoned.", this);
+                authored?.onAbandoned?.Invoke();
+                return true; // releases the warning (cue: End/Cancelled)
+            }
             if (!cannon.IsArmed)
             {
                 // Waiting for the cannon's own deployment (bounded by its deploy time), never for the player.
@@ -205,8 +318,26 @@ namespace DeathDebt
             Vector3 rough = aimPoint - cannon.Body.position;
             var muzzle = cannon.TakeMuzzle(rough);
             Vector3 dir = aimPoint - muzzle.position;
-            var h = registry.Launch(def, def.LaunchFromMuzzle(muzzle.position, dir, aimPoint, ov), player.transform, tuning.arenaRadius,
+            // F03: the Fire (+Lock/Homing) cue is raised from HazardRegistry.HazardLaunched inside this call (same instant).
+            if (shotId != 0 && cueRegistry != null && cueRegistry == registry)
+            {
+                float life = ov.lifetime > 0f ? ov.lifetime : def.lifetime;
+                bool timed = def.homingSeconds > 0f && def.homingSeconds < life;
+                pendingLaunch = new CannonLaunchContext
+                {
+                    shotId = shotId,
+                    steering = def.steering,
+                    homingSeconds = timed ? def.homingSeconds : life,
+                    homingIsTimed = timed,
+                };
+            }
+            Hazard h;
+            try
+            {
+                h = registry.Launch(def, def.LaunchFromMuzzle(muzzle.position, dir, aimPoint, ov), player.transform, tuning.arenaRadius,
                                     Vector3.up * profile.aimHeight, cannon.transform);
+            }
+            finally { pendingLaunch = null; }
             authored?.onLaunched?.Invoke(h);
             return true;
         }

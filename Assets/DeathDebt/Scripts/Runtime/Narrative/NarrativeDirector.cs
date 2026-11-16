@@ -24,6 +24,20 @@ namespace DeathDebt
         public MetaFlowView view;
         public NarrativeBeatSet beats;
 
+        [Header("TNC-INTEG-003 F05: gameplay HUD while a beat is open (TEMP)")]
+        [Tooltip("TEMP (TNC-INTEG-003 F05): the gameplay HUD document (the LoopHudView's UIDocument). Empty = taken at Start from the scene's LoopHudView.")]
+        public UIDocument gameplayHud;
+        [Tooltip("TEMP (TNC-INTEG-003 F05, not HCD-approved): hide the listed gameplay HUD elements while a beat is open and restore exactly their previous visibility when it closes. Off = pre-F05 behaviour (HUD stays, dimmed, under the card).")]
+        public bool hideGameplayHudDuringBeats = true;
+        [Tooltip("TEMP (TNC-INTEG-003 F05): gameplay HUD element names hidden while a beat is open; names not found are ignored. Health and the Resolve banner stay visible (TEMP default, HCD to confirm). Add the Contract tracker container's name here if it differs.")]
+        public string[] hudElementsHiddenDuringBeats = { "objective-panel", "money-panel", "map-root", "intro-panel", "objective-review", "contract-tracker" };
+
+        // Visibility (not display) is used so this never fights LoopHudView / TacticalMapPresenter, which own display.
+        readonly VisibilityLatch<VisualElement, StyleEnum<Visibility>> hudLatch = new VisibilityLatch<VisualElement, StyleEnum<Visibility>>();
+
+        /// <summary>QA: the gameplay HUD elements are currently hidden by an open beat.</summary>
+        public bool GameplayHudHidden => hudLatch.IsHidden;
+
         sealed class Pending
         {
             public NarrativeBeatSet.Beat beat;
@@ -60,12 +74,20 @@ namespace DeathDebt
         {
             if (MetaFlowView.SuppressFrontEnd || beats == null || run == null || view == null) { enabled = false; return; }
             BuildView(GetComponent<UIDocument>().rootVisualElement);
+            if (gameplayHud == null)
+            {
+                var hud = FindFirstObjectByType<LoopHudView>();
+                if (hud != null) gameplayHud = hud.GetComponent<UIDocument>();
+            }
             run.StateChanged += OnState;
             run.RunStarted += OnRunStarted;
         }
 
+        void OnDisable() => RestoreGameplayHud();
+
         void OnDestroy()
         {
+            RestoreGameplayHud();
             if (run == null) return;
             run.StateChanged -= OnState;
             run.RunStarted -= OnRunStarted;
@@ -146,6 +168,7 @@ namespace DeathDebt
             focusBefore = overlay.panel?.focusController?.focusedElement;
             overlay.style.display = DisplayStyle.Flex;
             overlay.BringToFront();
+            HideGameplayHud();
             var cold = p.beat.face == HostFace.Private;
             box.style.borderTopColor = cold ? new Color(0.45f, 0.62f, 0.78f, 0.8f) : new Color(0.79f, 0.64f, 0.29f, 0.8f);
             overlay.style.backgroundColor = cold ? new Color(0.02f, 0.03f, 0.06f, 0.72f) : new Color(0.06f, 0.03f, 0.02f, 0.55f);
@@ -190,6 +213,7 @@ namespace DeathDebt
             var p = current;
             current = null;
             overlay.style.display = DisplayStyle.None;
+            RestoreGameplayHud();
             if (next.focusController?.focusedElement == next || skip.focusController?.focusedElement == skip) next.Blur();
             History.Add(p.beat.id + ":" + outcome);
             Debug.Log($"[Narrative] {p.beat.id} {outcome}");
@@ -207,6 +231,63 @@ namespace DeathDebt
             if (!sameState) return;
             if (p.title) { if (view.IsTitleOpen) view.ShowTitle(); } // re-arms the Title and puts focus back on START RUN
             else if (focusBefore is VisualElement fe && fe.panel != null && fe.enabledInHierarchy) fe.Focus();
+        }
+
+        // ---------------- TNC-INTEG-003 F05: gameplay HUD hidden while a beat is open ----------------
+        // A beat only opens through run.HoldForPresentation(), which refuses Wave / Ending / Cards, so a card never appears
+        // over live hazards or their warnings; hiding the HUD therefore never hides an active gameplay warning.
+
+        void HideGameplayHud()
+        {
+            if (!hideGameplayHudDuringBeats || gameplayHud == null || hudLatch.IsHidden || hudElementsHiddenDuringBeats == null) return;
+            var root = gameplayHud.rootVisualElement;
+            if (root == null) return;
+            var targets = new List<VisualElement>();
+            foreach (var n in hudElementsHiddenDuringBeats)
+            {
+                if (string.IsNullOrEmpty(n)) continue;
+                var e = root.Q(n);
+                if (e != null && !targets.Contains(e)) targets.Add(e);
+            }
+            hudLatch.Hide(targets, e => e.style.visibility, (e, v) => e.style.visibility = v, new StyleEnum<Visibility>(Visibility.Hidden));
+        }
+
+        void RestoreGameplayHud()
+        {
+            hudLatch.Restore((e, v) => { if (e != null) e.style.visibility = v; });
+        }
+
+        /// <summary>
+        /// Pure bookkeeping for "hide, then restore exactly what was there": <see cref="Hide"/> reads and remembers each target's
+        /// current value, then writes the hidden value; <see cref="Restore"/> writes the remembered values back (in reverse, so a
+        /// target listed twice ends at its original value) and forgets them. A second Hide while hidden is ignored, so remembered
+        /// values are never overwritten by the hidden value. No Unity calls (EditMode-testable).
+        /// </summary>
+        public sealed class VisibilityLatch<TTarget, TValue>
+        {
+            readonly List<KeyValuePair<TTarget, TValue>> saved = new List<KeyValuePair<TTarget, TValue>>();
+
+            public bool IsHidden { get; private set; }
+            public int Count => saved.Count;
+
+            public void Hide(IEnumerable<TTarget> targets, System.Func<TTarget, TValue> read, System.Action<TTarget, TValue> write, TValue hidden)
+            {
+                if (IsHidden) return;
+                IsHidden = true;
+                foreach (var t in targets)
+                {
+                    saved.Add(new KeyValuePair<TTarget, TValue>(t, read(t)));
+                    write(t, hidden);
+                }
+            }
+
+            public void Restore(System.Action<TTarget, TValue> write)
+            {
+                if (!IsHidden) return;
+                for (int i = saved.Count - 1; i >= 0; i--) write(saved[i].Key, saved[i].Value);
+                saved.Clear();
+                IsHidden = false;
+            }
         }
 
         string Fill(string text)

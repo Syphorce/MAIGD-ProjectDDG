@@ -1,0 +1,28 @@
+{
+    "name": "DeathDebt.Integration.Tests.EditMode",
+    "rootNamespace": "DeathDebt.Integration.Tests",
+    "references": [
+        "DeathDebt.Core",
+        "DeathDebt.Runtime",
+        "DeathDebt.Integration",
+        "DeathDebt.Experimental.CourseKit",
+        "DeathDebt.Experimental.CourseKit.Logic",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,27 @@
+{
+    "name": "DeathDebt.Integration.Editor",
+    "rootNamespace": "DeathDebt.Integration.Editor",
+    "references": [
+        "DeathDebt.Core",
+        "DeathDebt.Runtime",
+        "DeathDebt.Editor",
+        "DeathDebt.Integration",
+        "DeathDebt.Experimental.CourseKit",
+        "DeathDebt.Experimental.CourseKit.Logic",
+        "DeathDebt.Experimental.CourseKit.Character",
+        "DeathDebt.Experimental.CharacterLab",
+        "DeathDebt.Experimental.CharacterVariations",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

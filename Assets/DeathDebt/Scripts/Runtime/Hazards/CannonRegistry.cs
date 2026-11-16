@@ -17,6 +17,7 @@ namespace DeathDebt
 
         readonly List<CannonMount> mounts = new List<CannonMount>();
         readonly HashSet<HazardDefinition> reportedMissing = new HashSet<HazardDefinition>();
+        readonly HashSet<string> reportedDisabled = new HashSet<string>();
 
         public IReadOnlyList<CannonMount> Mounts => mounts;
         public bool HasAny => mounts.Count > 0;
@@ -29,6 +30,7 @@ namespace DeathDebt
         {
             Clear();
             reportedMissing.Clear();
+            reportedDisabled.Clear();
             if (level == null || level.cannons == null || profile == null) return;
             foreach (var rec in level.cannons)
             {
@@ -58,11 +60,30 @@ namespace DeathDebt
             foreach (var m in mounts) if (m != null && m.gameObject.activeSelf) m.BeginRetract();
         }
 
+        /// <summary>
+        /// The ENABLED placed cannon with this ID, or null. TNC-INTEG-003 D2: a disabled (inactive) cannon is skipped like in
+        /// <see cref="PickRandom"/>; it never runs Update, so a shot bound to it would never deploy and its warning would extend forever.
+        /// </summary>
         public CannonMount Find(string id)
         {
             if (string.IsNullOrEmpty(id)) return null;
-            foreach (var m in mounts) if (m != null && m.Record.cannonId == id) return m;
+            foreach (var m in mounts) if (m != null && m.gameObject.activeSelf && m.Record.cannonId == id) return m;
             return null;
+        }
+
+        /// <summary>True when a cannon with this ID exists in the level but is disabled (so <see cref="Find"/> skips it).</summary>
+        public bool IsDisabled(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            foreach (var m in mounts) if (m != null && !m.gameObject.activeSelf && m.Record.cannonId == id) return true;
+            return false;
+        }
+
+        /// <summary>Logs once per cannon ID per <see cref="Build"/> that an emission is bound to a disabled cannon (a warning, not an error).</summary>
+        public void ReportDisabledBindingOnce(string id)
+        {
+            if (string.IsNullOrEmpty(id) || !reportedDisabled.Add(id)) return;
+            Debug.LogWarning($"[CannonRegistry] An emission is bound to cannon '{id}', which is disabled in this level; its shots are not fired.", this);
         }
 
         /// <summary>

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44b00b88f1283ae4496bd191a7a99e99, type: 3}
+  m_Name: INTEG003_Path_FullRoute_TEMP
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.NormalPathDefinition
+  displayName: 'INTEG-003 full route (TEMP): MG1 Survival, M2 Long Run, M3 High Stakes,
+    M1 Cannon Alley, MG5 Race + Finale'
+  minigames:
+  - {fileID: 11400000, guid: 9328832ace2573749aca56b6502f23a0, type: 2}
+  - {fileID: 11400000, guid: 2b36b5d40ee3713438b9554605edfc7f, type: 2}
+  - {fileID: 11400000, guid: 99a519c5700ce9b4589948a26b00b0ea, type: 2}
+  - {fileID: 11400000, guid: e18db77b77d49c64c9870c8095c72795, type: 2}
+  - {fileID: 11400000, guid: d78a0c476041023479abead71eb57eeb, type: 2}
+  balance: {fileID: 11400000, guid: 9fd3a74174f8cae459360f57151f6bf2, type: 2}
+  rewardChest:
+    enabled: 0
+    chestId: chest_mid_run
+    minigameNumber: 3
+    position: {x: 4, y: 0}
+    interactRadius: 1.75
+    extraIntroSeconds: 0
+    cardPool: []
+  finale: {fileID: 11400000, guid: 7ecaefdfd957afd4f914b17f14e5fbec, type: 2}
+  finaleIntroSeconds: 4
+  ending: {fileID: 11400000, guid: 9e5c6bdb7709c524e8a6daa645162ff9, type: 2}

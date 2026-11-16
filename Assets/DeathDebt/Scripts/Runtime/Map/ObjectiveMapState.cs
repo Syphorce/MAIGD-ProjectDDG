@@ -81,6 +81,17 @@ namespace DeathDebt
             return text;
         }
 
+        /// <summary>
+        /// TNC-INTEG-003 (E1, TEMP copy): map task line for a stage decided by an external ruleset (the race). It has no markers;
+        /// the line is the driver's status while the stage is previewed or running, empty once it has resolved.
+        /// </summary>
+        public static string ExternalTaskText(ExternalObjectiveEvaluator ext)
+        {
+            if (ext == null) return "";
+            if (ext.Status != ObjectiveStatus.Running && ext.Status != ObjectiveStatus.NotStarted) return "";
+            return string.IsNullOrWhiteSpace(ext.StatusText) ? "" : "NOW: " + ext.StatusText;
+        }
+
         static string Leaf(ObjectiveSpec s, ObjectiveProgress p)
         {
             var ci = CultureInfo.InvariantCulture;

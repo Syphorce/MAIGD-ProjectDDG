@@ -51,6 +51,12 @@ namespace DeathDebt.Core.Run
         /// <summary>Distinct card offers per intermission (GDD §5.4: two).</summary>
         public int OffersPerIntermission = 2;
         public RarityTable Rarity = new RarityTable();
+        /// <summary>
+        /// TEMP / provisional opt-in (TNC-INTEG-003 F05, not HCD-approved; default false = the approved one-primary-choice
+        /// rule, GDD §5.4). When true, one intermission visit allows several purchases (each offer at most once), any number
+        /// of repayments, Heal once, in any order, and Continue without a purchase. Read by <see cref="RunSession.Start"/>.
+        /// </summary>
+        public bool IntermissionMultiPurchase = false;
 
         /// <summary>Heal amount for <paramref name="effectiveLuck"/>: base × (1 + bonus × Luck), rounded, at least 1.</summary>
         public int HealAmount(long effectiveLuck)

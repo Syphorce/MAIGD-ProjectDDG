@@ -46,7 +46,7 @@ namespace DeathDebt
     /// any wave. Kept unchanged for the M1/G1 regression tests (<see cref="UseLegacyWaveLoop"/>).</para>
     /// Transitions are guarded by the current state, so they are idempotent, and death and victory are mutually exclusive.
     /// </summary>
-    public class RunStateMachine : MonoBehaviour
+    public partial class RunStateMachine : MonoBehaviour
     {
         [Tooltip("Legacy wave source; used when no level is assigned (rollback path).")]
         public WaveSchedule schedule;
@@ -292,6 +292,7 @@ namespace DeathDebt
                     break;
                 case RunState.Intro:
                     if (PresentationHeld) break; // a narrative beat (episode open) holds the countdown; nothing spawns in Intro
+                    if (TickContractOfferHold()) break; // TNC-INTEG-003 F04: an undecided Contract offer holds (waitForDecision only; RunStateMachine.ContractHold.cs)
                     IntroRemaining -= Time.deltaTime; // scaled: pause stops the countdown
                     if (IntroRemaining <= 0f) BeginLive();
                     break;
@@ -561,7 +562,8 @@ namespace DeathDebt
             WaveElapsed = 0f;
             wavesExhausted = false;
             ObjectiveSpec spec = currentMinigame.ToObjectiveSpec();
-            try { Objective = ObjectiveFactory.Create(spec); }
+            // TNC-INTEG-003: an external-ruleset level (race) never throws here and never falls back to Survival.
+            try { Objective = currentMinigame.UsesExternalRuleset ? CreateExternalObjective(currentMinigame, spec) : ObjectiveFactory.Create(spec); }
             catch (ArgumentException e)
             {
                 // Validation already reported it; play it as Survival over its waves so the run can't stall.
@@ -710,7 +712,8 @@ namespace DeathDebt
             // Freeze the Contract evidence first: before hazards are cleared, any objective penalty is applied, or any transition.
             var contractResult = contractHost != null ? contractHost.Freeze(success) : null;
             StopMinigameWorld();
-            var res = contractResult != null
+            var res = IsExternalStage ? ResolveExternalObjective(success, contractResult) // TNC-INTEG-003: race bonus XOR Contract, one payout
+                : contractResult != null
                 ? Session.ResolveObjective(success, health.Max, health.Current, contractResult.Outcome, contractHost.Multiplier)
                 : Session.ResolveObjective(success, health.Max, health.Current);
             if (res == null) return;
@@ -911,8 +914,20 @@ namespace DeathDebt
             else if (input.MenuChoice4.WasPressedThisFrame()) Repay(IntermissionAction.RepayAll);
             else if (input.MenuChoice5.WasPressedThisFrame()) SaveCash();
             else if (input.MenuHeal.WasPressedThisFrame()) BuyHeal();
-            else if (input.MenuContinue.WasPressedThisFrame() && !(UiOwnsSubmit?.Invoke() ?? false)) ContinueRun();
+            else if (input.MenuContinue.WasPressedThisFrame() && !(UiOwnsSubmit?.Invoke() ?? false))
+            {
+                if (ShopActedThisFrame) ContinueKeySuppressedSameFrame++;
+                else ContinueRun();
+            }
         }
+
+        // TNC-INTEG-004 (D-16): the frame of the last shop action (buy / repay / save / heal, from a key or a UI button). The
+        // Continue KEY ignores a press in that same frame, so one Enter / South press can never both act and leave the shop,
+        // whatever order UI Toolkit, the HUD (which moves focus to CONTINUE after an action) and this Update run in.
+        int lastShopActionFrame = -1;
+        bool ShopActedThisFrame => lastShopActionFrame == Time.frameCount;
+        /// <summary>QA: Continue key presses ignored because a shop action used the same press (D-16 guard).</summary>
+        public int ContinueKeySuppressedSameFrame { get; private set; }
 
         /// <summary>Set by the HUD: true when a focused UI button owns Enter (the Continue key must not also fire).</summary>
         public Func<bool> UiOwnsSubmit { get; set; }
@@ -931,7 +946,7 @@ namespace DeathDebt
             if (!IntermissionOpen(IntermissionAction.Buy) || index < 0 || index >= offers.Count) return null;
             var card = offers[index];
             TransactionResult r;
-            if (Session.Choice == PrimaryChoice.None && !cards.IsEligible(card))
+            if (BuyRequiresEligibilityCheck(Session, card.id) && !cards.IsEligible(card)) // F05: every purchase when multi-purchase is on
                 r = new TransactionResult(card.id, TransactionStatus.Rejected, RejectReason.NotEligible);
             else
             {
@@ -951,7 +966,7 @@ namespace DeathDebt
             long amount = which == IntermissionAction.RepayAll ? cash : cash / 2;
             var r = amount > 0
                 ? Session.Repay(amount)
-                : Session.Choice != PrimaryChoice.None
+                : Session.Choice != PrimaryChoice.None && !Session.MultiPurchase
                     ? Session.Repay(1) // reports ChoiceAlreadyMade
                     : new TransactionResult("repay", TransactionStatus.Rejected, RejectReason.NothingToRepay);
             Feedback(which, r, null);
@@ -994,6 +1009,7 @@ namespace DeathDebt
 
         void Feedback(IntermissionAction action, TransactionResult r, CardDefinition card, string note = "")
         {
+            if (action != IntermissionAction.None && r != null) lastShopActionFrame = Time.frameCount; // D-16 (INTEG-004)
             LastFeedback = new IntermissionFeedback { action = action, result = r, card = card, healed = LastHealed, note = note };
             IntermissionChanged?.Invoke();
         }

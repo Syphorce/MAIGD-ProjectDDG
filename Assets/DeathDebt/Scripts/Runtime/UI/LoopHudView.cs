@@ -18,7 +18,7 @@ namespace DeathDebt
     /// economy. Hidden entirely on the legacy wave loop.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public class LoopHudView : MonoBehaviour
+    public partial class LoopHudView : MonoBehaviour
     {
         public RunStateMachine run;
         public PlayerHealth health;
@@ -111,6 +111,7 @@ namespace DeathDebt
             continueButton.clicked += () => run.ContinueRun();
             newRun.clicked += () => { if (run.IsShowingResults && run.ResultDismissable && !run.FinaleOffered) run.Retry(); };
             BuildFinaleOffer();
+            BuildContractTracker(root); // TNC-INTEG-003 F04 (LoopHudView.ContractTracker.cs)
 
             // Back (Escape / East-B) inside the intermission moves focus to Continue (G3_UX_Spec §9.1); never leaves.
             intermission.RegisterCallback<NavigationCancelEvent>(_ => { if (continueButton.enabledInHierarchy) continueButton.Focus(); });
@@ -121,11 +122,13 @@ namespace DeathDebt
             run.CommitStatusChanged += OnCommitStatusChanged;
             run.FinaleChanged += OnFinaleChanged;
             run.UiOwnsSubmit = UiOwnsSubmit;
+            BriefingStart(root); // TNC-INTEG-003 F05 objective review overlay + key (LoopHudView.Briefing.cs)
             OnStateChanged(run.State);
         }
 
         void OnDestroy()
         {
+            BriefingDestroy(); // TNC-INTEG-003 F05
             if (run == null) return;
             if (run.contractHost != null) run.contractHost.Changed -= OnContractChanged;
             run.StateChanged -= OnStateChanged;
@@ -196,6 +199,7 @@ namespace DeathDebt
 
         void Update()
         {
+            BriefingUpdate(); // TNC-INTEG-003 F05 review toggle (closes itself outside live play)
             if (!run.IsPathMode) return;
             RefreshMoney();
             switch (run.State)
@@ -244,6 +248,7 @@ namespace DeathDebt
                     }
                     break;
             }
+            RefreshContractTracker(); // TNC-INTEG-003 F04 (LoopHudView.ContractTracker.cs)
         }
 
         // ---------------- live ----------------
@@ -262,7 +267,7 @@ namespace DeathDebt
         }
 
         string Header() => run.InFinale ? "FINAL GAUNTLET"
-            : $"MINIGAME {run.MinigameIndex + 1} / {run.MinigameCount} · {TypeName(run.CurrentMinigame.objective.type)}";
+            : $"MINIGAME {run.MinigameIndex + 1} / {run.MinigameCount} · {StageTypeName(run.CurrentMinigame)}"; // TNC-INTEG-003: race shows TIMED RACE
 
         void FillIntro()
         {
@@ -276,7 +281,7 @@ namespace DeathDebt
                 introTerms.text = $"You enter at HP {health.Current} / {health.Max} · Your banked money is safe";
                 return;
             }
-            introText.text = !string.IsNullOrWhiteSpace(m.economy.briefing) ? m.economy.briefing : IntroText(m);
+            introText.text = !string.IsNullOrWhiteSpace(m.economy.briefing) ? m.economy.briefing : BriefingIntroText(m); // F05: full Combination instruction
             string fail = t.Penalty == PenaltyKind.Financial ? $"Failure: -{Money(t.FinancialPenalty)}"
                 : t.Penalty == PenaltyKind.Health ? $"Failure: -{t.HealthPenalty} HP"
                 : "Stay alive to collect";
@@ -307,6 +312,7 @@ namespace DeathDebt
             objectivePanel.EnableInClassList("objective-panel--low-time", p.HasTimeLimit && p.TimeRemaining <= lowTimeSeconds);
             progressFill.style.width = Length.Percent((float)p.Progress01 * 100f);
             objectiveSub.Clear();
+            if (!FillExternalObjectiveText(o)) // TNC-INTEG-003: an external ruleset (race) shows its own status line, never a Survival line
             switch (p.Type)
             {
                 case ObjectiveType.Collection:
@@ -322,11 +328,11 @@ namespace DeathDebt
                     foreach (var c in p.Children)
                     {
                         if (c.Status == ObjectiveStatus.Succeeded) done++;
-                        var line = new Label(SubLine(c)) { pickingMode = PickingMode.Ignore };
+                        var line = new Label(BriefingSubLine(p.Children.IndexOf(c), c)) { pickingMode = PickingMode.Ignore }; // F05: + component limit
                         line.AddToClassList("objective-sub-line");
                         objectiveSub.Add(line);
                     }
-                    objectiveText.text = "COMPLETE EVERY TASK";
+                    objectiveText.text = BriefingHeadline(); // F05: IN ORDER / ALL AT ONCE + review hint
                     progressText.text = $"{done} / {p.Children.Count} tasks done";
                     break;
                 default:
@@ -337,7 +343,7 @@ namespace DeathDebt
             }
             string contractLine = run.contractHost != null ? run.contractHost.LiveText() : "";
             contractCounter.text = contractLine;
-            contractCounter.style.display = contractLine.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            contractCounter.style.display = contractLine.Length > 0 && !ContractTrackerReplacesCounter ? DisplayStyle.Flex : DisplayStyle.None; // F04: one Contract display when the tracker is on
         }
 
         static string SubLine(ObjectiveProgress c)
@@ -428,7 +434,8 @@ namespace DeathDebt
         {
             string house = r.Deduction > 0 ? $"The House took {Money(r.Deduction)} toward your debt" : "Debt is cleared - all of it is yours";
             string unlocked = r.Deduction > 0 && run.Session.Debt <= 0 ? "\nDEBT PAID IN FULL - FINAL GAUNTLET UNLOCKED" : "";
-            string contract = r.ContractOutcome == ContractOutcome.Earned ? (r.ContractBonus > 0 ? $"CONTRACT COMPLETE - bonus +{Money(r.ContractBonus)} (total {Money(r.Payout)})\n" : "CONTRACT COMPLETE - no bonus, this payout was $0\n")
+            string contract = run.IsRaceBonusResolution(r) ? RaceBonusLine(r) // TNC-INTEG-003: sphere bonus, not a Contract
+                : r.ContractOutcome == ContractOutcome.Earned ? (r.ContractBonus > 0 ? $"CONTRACT COMPLETE - bonus +{Money(r.ContractBonus)} (total {Money(r.Payout)})\n" : "CONTRACT COMPLETE - no bonus, this payout was $0\n")
                 : r.ContractOutcome == ContractOutcome.Forfeited ? "Contract forfeited - normal payout\n" : "";
             return $"{contract}Payout {Money(r.Payout)}\n{house}\n+{Money(r.CashToCarried)} to your cash{unlocked}";
         }
@@ -455,7 +462,7 @@ namespace DeathDebt
             receiptResult.text = $"MINIGAME {s.Index + 1} · {TypeName(m.objective.type)} · {(r != null && r.Success ? "COMPLETE" : "FAILED")}";
             if (r != null && r.Success)
             {
-                receiptPayout.text = $"Payout +{Money(r.Payout)}";
+                receiptPayout.text = ReceiptPayoutText(r); // F05: base vs Contract/race bonus
                 receiptDeduction.text = r.Deduction > 0 ? $"Debt payment (automatic) -{Money(r.Deduction)} [PAID]" : "Debt payment (automatic) $0 · debt cleared";
             }
             else
@@ -471,6 +478,7 @@ namespace DeathDebt
             receiptDebt.text = $"Debt {Money(s.Debt)}";
             receiptHealth.text = $"HP {health.Current} / {health.Max}";
             receiptLuck.text = $"Luck {s.EffectiveLuck}";
+            if (run.IntermissionMultiPurchase) { RefreshShopMulti(); return; } // F05 TEMP opt-in (LoopHudView.Intermission.cs)
 
             bool chosen = s.Choice != PrimaryChoice.None;
             bool debtCleared = s.Debt <= 0;
@@ -552,6 +560,7 @@ namespace DeathDebt
 
         void RefreshArming()
         {
+            if (run.IntermissionMultiPurchase) { RefreshArmingMulti(); return; } // F05 TEMP opt-in
             bool armed = run.ModalInputArmed;
             bool chosen = run.Session != null && run.Session.Choice != PrimaryChoice.None;
             foreach (var b in offerButtons) b.SetEnabled(armed && !chosen);
@@ -573,6 +582,7 @@ namespace DeathDebt
             bool focusUsable = focused is Button fb && fb.enabledInHierarchy && intermission.Contains(fb);
             if (!intermissionFocusPending && focusUsable) return;
             intermissionFocusPending = false;
+            if (run.IntermissionMultiPurchase) { FocusMulti(); return; } // F05 TEMP opt-in
             bool chosen = run.Session != null && run.Session.Choice != PrimaryChoice.None;
             Button target = null;
             if (!chosen)
@@ -606,6 +616,7 @@ namespace DeathDebt
         {
             ok = false;
             var s = run.Session;
+            if (run.IntermissionMultiPurchase) { string multi = FeedbackTextMulti(f, out ok); if (multi != null) return multi; } // F05 TEMP opt-in
             if (f.note == "choose first") return "NO: Make one choice first: BUY, REPAY or SAVE.";
             var r = f.result;
             if (r == null) return "";

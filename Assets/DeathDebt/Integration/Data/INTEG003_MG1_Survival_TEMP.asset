@@ -1,0 +1,129 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: INTEG003_MG1_Survival_TEMP
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: bfc2d7881b81400292f86ee0d6c1539c
+    enabled: 1
+    label: C1 Lane Cannon (Cube)
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 0.5, y: 0, z: 4}
+    mountEuler: {x: 0, y: 0, z: 0}
+  - cannonId: ba3145456481481681759160a3bd9dfc
+    enabled: 1
+    label: C2 Vault Watch (Half-Moon)
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 0
+    position: {x: 12.8, y: 0, z: -3}
+    mountEuler: {x: 0, y: 0, z: 0}
+  - cannonId: 89a2750ecac344aebe1047558b25ffef
+    enabled: 0
+    label: C3 Lane Cannon (Cone)
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 0
+    position: {x: -6.5, y: 0, z: 1.5}
+    mountEuler: {x: 0, y: 0, z: 0}
+  externalRulesetId: 
+  levelId: 3ef23b24de094f8e8f95a84c5e314bdd
+  displayName: The Sweep
+  formatVersion: 2
+  arena: {fileID: 11400000, guid: 44ac2fba80320704b9a17a0c67030745, type: 2}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 0
+    timeLimitSeconds: 20
+    requiredCount: 1
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers: []
+  damageOverrides: []
+  economy:
+    payout: 15000
+    penalty: 0
+    financialPenalty: 5000
+    healthPenalty: 10
+    briefing: 
+  hazards:
+    waves:
+    - label: Warm-up
+      activeSeconds: 30
+      maxActive: 3
+      spawnInterval: 1.8
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 1
+        maxActive: 0
+      waveId: 6e5bf9997d594d6b9738b94d45ac241e
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: Sweep
+      activeSeconds: 30
+      maxActive: 4
+      spawnInterval: 1.5
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 70
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 30
+        maxActive: 0
+      waveId: 2bebc9a9ed8a474c839e1ec43545eb7d
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: 'Spike: Crossfire'
+      activeSeconds: 12
+      maxActive: 6
+      spawnInterval: 0.9
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 55
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 45
+        maxActive: 0
+      waveId: 0e9d146a7f50461fb10ffacf6df3805d
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: Breather
+      activeSeconds: 48
+      maxActive: 4
+      spawnInterval: 1.5
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 60
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 40
+        maxActive: 0
+      waveId: 9d8eac7ff82d40d985fa14282b5f8dc9
+      enabled: 1
+      mode: 0
+      groups: []
+  powerUps:
+    events: []
