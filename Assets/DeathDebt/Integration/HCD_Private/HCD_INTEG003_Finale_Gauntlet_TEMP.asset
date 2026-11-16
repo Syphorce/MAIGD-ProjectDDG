@@ -1,0 +1,145 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: HCD_INTEG003_Finale_Gauntlet_TEMP
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: f5fbe4f53d7b4eaeab97f70027bc116f
+    enabled: 1
+    label: C1 Lane Cannon (Cube)
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 0.5, y: 0, z: 4}
+    mountEuler: {x: 0, y: 0, z: 0}
+  - cannonId: 0aace218bff74f6d8da4d8bea7fb9463
+    enabled: 1
+    label: C2 Vault Watch (Half-Moon)
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 0
+    position: {x: 12.8, y: 0, z: -3}
+    mountEuler: {x: 0, y: 0, z: 0}
+  - cannonId: b4b6e4a39df7439792d34481059c22b8
+    enabled: 1
+    label: C3 Lane Cannon (Cone)
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 0
+    position: {x: -6.5, y: 0, z: 1.5}
+    mountEuler: {x: 0, y: 0, z: 0}
+  externalRulesetId: 
+  levelId: 833230f2e9fb446599e009ac3644b266
+  displayName: The Final Gauntlet
+  formatVersion: 2
+  arena: {fileID: 11400000, guid: 44ac2fba80320704b9a17a0c67030745, type: 2}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 0
+    timeLimitSeconds: 100
+    requiredCount: 1
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers: []
+  damageOverrides: []
+  economy:
+    payout: 0
+    penalty: 0
+    financialPenalty: 5000
+    healthPenalty: 10
+    briefing: No cards. No cash. No second chances. Outlast every hazard for 100
+      seconds.
+  hazards:
+    waves:
+    - label: Overture
+      activeSeconds: 20
+      maxActive: 7
+      spawnInterval: 0.9
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 40
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 40
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 20
+        maxActive: 2
+      waveId: 6bf7ce56d1414eb09d2fd79ae6f3b78f
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: Crossfire
+      activeSeconds: 25
+      maxActive: 8
+      spawnInterval: 0.75
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 35
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 40
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 25
+        maxActive: 3
+      waveId: f57d0756d3514dd6b74e65c684a8a8fb
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: 'Spike: The Hunt'
+      activeSeconds: 15
+      maxActive: 10
+      spawnInterval: 0.6
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 25
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 30
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 45
+        maxActive: 5
+      waveId: 86f33af98cda4ef1bc76cd1e3927d13e
+      enabled: 1
+      mode: 0
+      groups: []
+    - label: Curtain Call
+      activeSeconds: 40
+      maxActive: 9
+      spawnInterval: 0.7
+      firstSpawnDelay: 1
+      families:
+      - hazard: {fileID: 11400000, guid: 4ca8caf2ae82e2a438e6eb7a7f14bd27, type: 2}
+        weight: 30
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: 9f74053b2b5bb97498431eea07afcb80, type: 2}
+        weight: 35
+        maxActive: 0
+      - hazard: {fileID: 11400000, guid: dbdd977fd6d175a4eaa2a12d174655ff, type: 2}
+        weight: 35
+        maxActive: 4
+      waveId: abb4735eca104c9fb63d969f4413fae5
+      enabled: 1
+      mode: 0
+      groups: []
+  powerUps:
+    events: []

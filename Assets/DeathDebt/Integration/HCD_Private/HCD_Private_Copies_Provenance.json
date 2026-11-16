@@ -1,0 +1,65 @@
+{
+    "tool": "HcdPrivateAuthoringCopies (TNC-POLISH-005)",
+    "scene": "Assets/DeathDebt/Scenes/Experimental Scenes/TNC_INTEG004_HCD_Working.unity",
+    "lastRun": "2026-11-15 22:09:38",
+    "lastSceneBackup": "Library/HCD_PrivateCopies_Backups/20261115_220935_TNC_INTEG004_HCD_Working.unity",
+    "lastSceneBackupSha256": "332015e07f1a60874916eee9ec1d5bfd5739bdc611fe412d889a9bcb33a88cbe",
+    "entries": [
+        {
+            "sourcePath": "Assets/DeathDebt/Integration/Data/INTEG003_Path_FullRoute_TEMP.asset",
+            "sourceGuid": "78903f46b4cc33e4fb79150157c71a4c",
+            "copyPath": "Assets/DeathDebt/Integration/HCD_Private/HCD_INTEG003_Path_FullRoute_TEMP.asset",
+            "copyGuid": "0386204257433764b8f2582cbaff5903",
+            "created": "2026-11-15 22:09:37"
+        },
+        {
+            "sourcePath": "Assets/DeathDebt/Integration/Data/INTEG003_MG1_Survival_TEMP.asset",
+            "sourceGuid": "9328832ace2573749aca56b6502f23a0",
+            "copyPath": "Assets/DeathDebt/Integration/HCD_Private/HCD_INTEG003_MG1_Survival_TEMP.asset",
+            "copyGuid": "62a1cbd6e3b95f04ebaf9a616d95be15",
+            "created": "2026-11-15 22:09:37"
+        },
+        {
+            "sourcePath": "Assets/DeathDebt/Experimental/EnvStaging/ENV02/ENV02_M02_LongRun.asset",
+            "sourceGuid": "2b36b5d40ee3713438b9554605edfc7f",
+            "copyPath": "Assets/DeathDebt/Integration/HCD_Private/HCD_ENV02_M02_LongRun.asset",
+            "copyGuid": "4541f33bb65696148822537423ae4fec",
+            "created": "2026-11-15 22:09:37"
+        },
+        {
+            "sourcePath": "Assets/DeathDebt/Experimental/EnvStaging/ENV02/ENV02_M03_HighStakes.asset",
+            "sourceGuid": "99a519c5700ce9b4589948a26b00b0ea",
+            "copyPath": "Assets/DeathDebt/Integration/HCD_Private/HCD_ENV02_M03_HighStakes.asset",
+            "copyGuid": "a6acf7ff1a0992345849d48ef7941808",
+            "created": "2026-11-15 22:09:37"
+        },
+        {
+            "sourcePath": "Assets/DeathDebt/Experimental/EnvStaging/ENV01_CannonAlley.asset",
+            "sourceGuid": "e18db77b77d49c64c9870c8095c72795",
+            "copyPath": "Assets/DeathDebt/Integration/HCD_Private/HCD_ENV01_CannonAlley.asset",
+            "copyGuid": "ee9cbfdde9d253f4faf1b737a9ab665d",
+            "created": "2026-11-15 22:09:37"
+        },
+        {
+            "sourcePath": "Assets/DeathDebt/Integration/Data/INTEG003_MG5_Race_TEMP.asset",
+            "sourceGuid": "d78a0c476041023479abead71eb57eeb",
+            "copyPath": "Assets/DeathDebt/Integration/HCD_Private/HCD_INTEG003_MG5_Race_TEMP.asset",
+            "copyGuid": "84401efb8fe123e41ad251f663426097",
+            "created": "2026-11-15 22:09:37"
+        },
+        {
+            "sourcePath": "Assets/DeathDebt/Integration/Data/INTEG003_Finale_Gauntlet_TEMP.asset",
+            "sourceGuid": "7ecaefdfd957afd4f914b17f14e5fbec",
+            "copyPath": "Assets/DeathDebt/Integration/HCD_Private/HCD_INTEG003_Finale_Gauntlet_TEMP.asset",
+            "copyGuid": "e8fb6850465425d43b4c6bd90e4e65ed",
+            "created": "2026-11-15 22:09:37"
+        },
+        {
+            "sourcePath": "Assets/DeathDebt/Experimental/CourseKit/Data/HCDLevel01_CourseRuleset.asset",
+            "sourceGuid": "99062fa31d23eb947a39da3c67e01e4a",
+            "copyPath": "Assets/DeathDebt/Integration/HCD_Private/HCD_HCDLevel01_CourseRuleset.asset",
+            "copyGuid": "6f85b6b650a730b4881286c2e687cb0c",
+            "created": "2026-11-15 22:09:37"
+        }
+    ]
+}

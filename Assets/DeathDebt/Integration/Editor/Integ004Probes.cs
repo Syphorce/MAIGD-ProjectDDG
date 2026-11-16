@@ -47,7 +47,7 @@ namespace DeathDebt.Integration.Editor
                 case "shop": s.slot = SlotPrefix + "i4shop"; s.fresh = true; s.budget = 220f; return true;
                 case "motion": s.slot = SlotPrefix + "i4motion"; s.fresh = true; s.budget = 240f; return true;
                 case "captures4": s.slot = SlotPrefix + "i4cap"; s.fresh = true; s.budget = 200f; return true;
-                default: return false;
+                default: return Polish005Spec(s); // TNC-POLISH-005 probes (Polish005Probes.cs)
             }
         }
 
@@ -60,7 +60,7 @@ namespace DeathDebt.Integration.Editor
                 case "shop": return ShopProbe(x);
                 case "motion": return MotionProbe(x);
                 case "captures4": return Captures4Probe(x);
-                default: return null;
+                default: return Polish005Root(x); // TNC-POLISH-005 probes (Polish005Probes.cs)
             }
         }
 

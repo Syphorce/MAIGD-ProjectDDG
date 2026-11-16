@@ -177,6 +177,29 @@ namespace DeathDebt
 
         static bool ShopUsable(Button b) => b != null && b.enabledInHierarchy && IsDisplayed(b);
 
+        // ---------------- L-27 (TNC-POLISH-005): the pointer's selection is the focus in the multi-purchase shop ----------------
+        // Hover (grey) and focus (white border) stay distinct styles. In the opt-in multi-purchase shop only, a REAL pointer
+        // movement over an enabled shop button moves the keyboard/gamepad focus onto it, so the button that Enter / South submits
+        // is always the one the player last pointed at or navigated to. Only movement counts: a button appearing under a resting
+        // pointer (offer row rebuilt after a purchase) never takes focus. Disabled buttons never take it. Arrow keys / d-pad move
+        // on from wherever the focus is. The one-choice shop (Exp1B, ART03, G2-G4 paths) is unchanged.
+        UnityEngine.Vector2 lastShopPointer = new UnityEngine.Vector2(float.NaN, float.NaN);
+
+        void RegisterShopPointerFocus() => intermission.RegisterCallback<PointerMoveEvent>(OnShopPointerMove, TrickleDown.TrickleDown);
+
+        void OnShopPointerMove(PointerMoveEvent evt)
+        {
+            var p = (UnityEngine.Vector2)evt.position;
+            bool moved = !(p.x == lastShopPointer.x && p.y == lastShopPointer.y); // the first event (NaN) counts as movement
+            lastShopPointer = p;
+            if (!moved || run == null || !run.IntermissionMultiPurchase || !run.ModalInputArmed || run.State != RunState.Intermission) return;
+            Button target = null;
+            for (var e = evt.target as VisualElement; e != null && e != intermission; e = e.parent)
+                if (e is Button b) { target = b; break; }
+            if (target == null || !target.enabledInHierarchy || !IsDisplayed(target)) return;
+            if (target.panel?.focusController?.focusedElement != target) target.Focus();
+        }
+
         /// <summary>Multi-purchase-specific acknowledgments; null falls through to the shared texts in FeedbackText.</summary>
         string FeedbackTextMulti(IntermissionFeedback f, out bool ok)
         {

@@ -491,7 +491,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.RunStateMachine
   schedule: {fileID: 11400000, guid: c8c2ec4dfefe2a540b854891659aff6d, type: 2}
   level: {fileID: 0}
-  path: {fileID: 11400000, guid: 78903f46b4cc33e4fb79150157c71a4c, type: 2}
+  path: {fileID: 11400000, guid: 0386204257433764b8f2582cbaff5903, type: 2}
   contractHost: {fileID: 5731376}
   scheduler: {fileID: 5731371}
   spawner: {fileID: 281512117}
@@ -53066,17 +53066,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: DeathDebt.Integration::DeathDebt.Integration.StageSpawnRouter
   entries:
-  - level: {fileID: 11400000, guid: 9328832ace2573749aca56b6502f23a0, type: 2}
+  - level: {fileID: 11400000, guid: 62a1cbd6e3b95f04ebaf9a616d95be15, type: 2}
     spawn: {fileID: 1190415644}
-  - level: {fileID: 11400000, guid: 2b36b5d40ee3713438b9554605edfc7f, type: 2}
+  - level: {fileID: 11400000, guid: 4541f33bb65696148822537423ae4fec, type: 2}
     spawn: {fileID: 801096240}
-  - level: {fileID: 11400000, guid: 99a519c5700ce9b4589948a26b00b0ea, type: 2}
+  - level: {fileID: 11400000, guid: a6acf7ff1a0992345849d48ef7941808, type: 2}
     spawn: {fileID: 1449558427}
-  - level: {fileID: 11400000, guid: e18db77b77d49c64c9870c8095c72795, type: 2}
+  - level: {fileID: 11400000, guid: ee9cbfdde9d253f4faf1b737a9ab665d, type: 2}
     spawn: {fileID: 1190415644}
-  - level: {fileID: 11400000, guid: d78a0c476041023479abead71eb57eeb, type: 2}
+  - level: {fileID: 11400000, guid: 84401efb8fe123e41ad251f663426097, type: 2}
     spawn: {fileID: 1566521235}
-  - level: {fileID: 11400000, guid: 7ecaefdfd957afd4f914b17f14e5fbec, type: 2}
+  - level: {fileID: 11400000, guid: e8fb6850465425d43b4c6bd90e4e65ed, type: 2}
     spawn: {fileID: 1190415644}
   run: {fileID: 5731374}
   restart: {fileID: 565554867}
@@ -59640,7 +59640,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22f182d77e8a32f48a395e1db20b2f2a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DeathDebt.Experimental.CourseKit::DeathDebt.Experimental.CourseKit.CourseRun
-  ruleset: {fileID: 11400000, guid: 99062fa31d23eb947a39da3c67e01e4a, type: 2}
+  ruleset: {fileID: 11400000, guid: 6f85b6b650a730b4881286c2e687cb0c, type: 2}
   actor: {fileID: 1162719130}
   health: {fileID: 1270348889}
   input: {fileID: 565554868}
@@ -71730,7 +71730,7 @@ MonoBehaviour:
   motor: {fileID: 1162719126}
   health: {fileID: 1270348889}
   pause: {fileID: 565554871}
-  ruleset: {fileID: 11400000, guid: 99062fa31d23eb947a39da3c67e01e4a, type: 2}
+  ruleset: {fileID: 11400000, guid: 6f85b6b650a730b4881286c2e687cb0c, type: 2}
   fallbackKnockbackSpeed: 7
   fallbackKnockdownImmunity: 1
 --- !u!114 &1162719131
@@ -73150,14 +73150,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: DeathDebt.Integration::DeathDebt.Integration.StageHeightRules
   entries:
-  - level: {fileID: 11400000, guid: 2b36b5d40ee3713438b9554605edfc7f, type: 2}
+  - level: {fileID: 11400000, guid: 4541f33bb65696148822537423ae4fec, type: 2}
     objectiveMinFeetY: -1000
     objectiveMaxFeetY: 10000
     fallResetBelowY: -1.6
     objectiveDisplayY: -1000
     note: 'INTEG-004: copied from ENV02_MissionHub mission ''The Long Run'' (objectiveMinY
       -1000, fallResetBelowY -1.6)'
-  - level: {fileID: 11400000, guid: 99a519c5700ce9b4589948a26b00b0ea, type: 2}
+  - level: {fileID: 11400000, guid: a6acf7ff1a0992345849d48ef7941808, type: 2}
     objectiveMinFeetY: 4
     objectiveMaxFeetY: 10000
     fallResetBelowY: -10

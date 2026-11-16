@@ -115,6 +115,7 @@ namespace DeathDebt
 
             // Back (Escape / East-B) inside the intermission moves focus to Continue (G3_UX_Spec §9.1); never leaves.
             intermission.RegisterCallback<NavigationCancelEvent>(_ => { if (continueButton.enabledInHierarchy) continueButton.Focus(); });
+            RegisterShopPointerFocus(); // TNC-POLISH-005 L-27: pointer movement selects (multi-purchase shop only; LoopHudView.Intermission.cs)
 
             if (run.contractHost != null) run.contractHost.Changed += OnContractChanged;
             run.StateChanged += OnStateChanged;

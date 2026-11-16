@@ -458,6 +458,8 @@ namespace DeathDebt.Integration.Editor
             public readonly List<StageReport> stages = new List<StageReport>();
             public StageReport stage;
             public bool stageAborted, timescaleAllowed, logCues, inPauseWindow;
+            /// <summary>TNC-POLISH-005: true = the monitor does NOT auto-advance narrative beats (the probe presses confirm itself).</summary>
+            public bool manualNarrative;
             public Ledger lastLive, runStart;
             public long deductions, repaid;
             public int framesSinceChange, armedOutsideRace, unarmedDuringRace, cueEvents, cuesDuringPause;
@@ -662,7 +664,7 @@ namespace DeathDebt.Integration.Editor
             x.dwell[bucket] = d + Time.unscaledDeltaTime;
 
             // Narrative beats hold the run (PresentationHeld): advance them once armed, like a confirm press.
-            if (x.narrative != null && x.narrative.IsOpen && x.narrative.IsArmed)
+            if (!x.manualNarrative && x.narrative != null && x.narrative.IsOpen && x.narrative.IsArmed)
             {
                 string id = x.narrative.CurrentBeatId + "#" + x.narrative.Card;
                 if (x.narrative.Advance() && id != x.lastNarrativeCard)
