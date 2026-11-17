@@ -223,6 +223,18 @@ namespace DeathDebt
         /// </summary>
         public void Unseal() => Sealed = false;
 
+        /// <summary>
+        /// TNC-F06-007 (HCD, Hazard Lab only): sets THIS instance's post-hit window for hits from now on (it also survives
+        /// <see cref="ResetForAttempt"/>). A window already running keeps its end time. No production code calls this: scenes
+        /// author <see cref="invulnerabilitySeconds"/> (APPROVED 0.5 s) and <see cref="HealthModel.BaseInvulnerabilitySeconds"/> is
+        /// unchanged. The Hazard Lab applies its lab-profile window to its own PlayerHealth and restores the recorded value on disable.
+        /// </summary>
+        public void SetInvulnerabilitySeconds(float seconds)
+        {
+            invulnerabilitySeconds = Mathf.Max(0f, seconds);
+            Model.InvulnerabilitySeconds = invulnerabilitySeconds;
+        }
+
         /// <summary>New run: full Health at the upgraded maximum; Guard, second life and the window cleared.</summary>
         public void ResetForAttempt()
         {

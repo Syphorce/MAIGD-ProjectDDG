@@ -14,7 +14,7 @@ namespace DeathDebt.Experimental
     /// </summary>
     public partial class HazardLabController
     {
-        public enum PanelTab { ImpactTest, Recovery, Advanced }
+        public enum PanelTab { ImpactTest, Recovery, Advanced, Cannons }   // Cannons: TNC-F06-006 (appended; ordinals kept)
 
         /// <summary>The visible tab (Impact Test by default).</summary>
         public PanelTab Tab { get; private set; }
@@ -48,7 +48,7 @@ namespace DeathDebt.Experimental
         static bool InsideTabBody(string key) => !(key == "panel" || key == "badge" || key == "save" || key == "viewport" || key.StartsWith("tab_"));
         static bool Contains(Rect outer, Rect r) => r.xMin >= outer.xMin - 0.5f && r.yMin >= outer.yMin - 0.5f && r.xMax <= outer.xMax + 0.5f && r.yMax <= outer.yMax + 0.5f;
 
-        readonly Vector2[] scrolls = new Vector2[3];
+        readonly Vector2[] scrolls = new Vector2[System.Enum.GetValues(typeof(PanelTab)).Length];   // one scroll position per tab
         readonly Dictionary<string, string> numBuf = new Dictionary<string, string>();
         bool foldTools = true, foldTune, foldLegs, foldTiming, foldVolley, foldStats = true, foldLedger, foldTrace, foldPanel;
 
@@ -82,6 +82,7 @@ namespace DeathDebt.Experimental
             {
                 case PanelTab.ImpactTest: ImpactTab(p); break;
                 case PanelTab.Recovery: RecoveryTab(p); break;
+                case PanelTab.Cannons: CannonsTab(p); break;
                 default: AdvancedTab(p); break;
             }
             GUILayout.Label(GUIContent.none, GUIStyle.none, GUILayout.Height(1f));
@@ -137,7 +138,7 @@ namespace DeathDebt.Experimental
             GUILayout.BeginHorizontal(bg);
             GUILayout.Label(new GUIContent(main, "Lab state of the worn body. Control (movement) returns only when the get-up and its blend-out have finished."), sk.badgeText);
             GUILayout.FlexibleSpace();
-            GUILayout.Label(new GUIContent(hp, "Health is the only damage authority (production PlayerHealth: 0.5 s i-frames after each accepted hit)."), sk.badgeText);
+            GUILayout.Label(new GUIContent(hp, $"Health is the only damage authority. Lab i-frame window {IFrameWindow:0.00} s after each accepted hit (production: 0.5 s)."), sk.badgeText);
             GUILayout.EndHorizontal();
             Mark("badge");
             if (Event.current.type == EventType.Repaint && LayoutRects.TryGetValue("badge", out var br))
@@ -155,6 +156,11 @@ namespace DeathDebt.Experimental
             Mark("tab_recovery");
             if (GUILayout.Button(new GUIContent("ADVANCED", "Lab tools, expert tuning, statistics, ledger, trace and panel size"), Tab == PanelTab.Advanced ? sk.tabOn : sk.tab)) Tab = PanelTab.Advanced;
             Mark("tab_advanced");
+            if (Families != null)
+            {
+                if (GUILayout.Button(new GUIContent("CANNONS", "F06-006: Linear / Half-Moon / Cone families, per-family damage and push, distinct-hit rule"), Tab == PanelTab.Cannons ? sk.tabOn : sk.tab)) Tab = PanelTab.Cannons;
+                Mark("tab_cannons");
+            }
             GUILayout.EndHorizontal();
             GUILayout.Space(S(4f));
         }
@@ -164,8 +170,8 @@ namespace DeathDebt.Experimental
             GUILayout.Space(S(4f));
             string tip = GUI.tooltip;
             GUILayout.Label(string.IsNullOrEmpty(tip)
-                ? (panelMode ? "Mouse FREE for the panel (movement paused) · Tab: back to play · 0: hide panel"
-                             : "Tab: free the mouse to use the panel · 0: hide panel · hover a control for help")
+                ? (panelMode ? "Mouse FREE for the panel (movement paused) · Tab: back to play · F6: camera · 0: hide panel"
+                             : "Tab: free the mouse to use the panel · F6: camera · 0: hide panel · hover a control for help")
                 : "ⓘ " + tip, sk.help);
             GUILayout.BeginHorizontal();
 #if UNITY_EDITOR
@@ -175,7 +181,8 @@ namespace DeathDebt.Experimental
                 Mark("save");
             }
 #endif
-            GUILayout.Label($"View [4] {View} · Station [8] {StationName}", sk.dimRight);
+            GUILayout.Label($"Camera [F6] {View} · i-frames {IFrameWindow:0.00} s · Station [8] {StationName}", sk.dimRight);
+            Mark("footer_status");
             GUILayout.EndHorizontal();
         }
 
@@ -184,6 +191,7 @@ namespace DeathDebt.Experimental
         void ImpactTab(HazardLabProfile p)
         {
             // ---- impulse ----
+            if (p.FamilyActive) GUILayout.Label("Cannon family ON (CANNONS tab): each hit uses its family's Push; this card applies with the family Off.", sk.warn);
             GUILayout.BeginVertical(sk.card);
             GUILayout.BeginHorizontal();
             GUILayout.Label("IMPACT IMPULSE", sk.h);
@@ -269,20 +277,26 @@ namespace DeathDebt.Experimental
             // ---- repeat-hit volley ----
             GUILayout.BeginVertical(sk.card);
             GUILayout.BeginHorizontal();
-            GUILayout.Label(new GUIContent("REPEAT-HIT TEST", "Several real projectiles at a knocked-down body (lab only). Health decides damage with its own 0.5 s i-frames."), sk.h);
+            GUILayout.Label(new GUIContent("REPEAT-HIT TEST", $"Several real projectiles at a knocked-down body (lab only). Health decides damage with the lab i-frame window ({IFrameWindow:0.00} s)."), sk.h);
             GUILayout.FlexibleSpace();
             if (GUILayout.Button(new GUIContent($"FIRE ×{Mathf.Clamp(p.volleyShots, 1, 5)}  [=]", "Shot 1 now; the rest launch after the knockdown, aimed at the downed body"), sk.accentBtn, GUILayout.Width(S(170f)))) FireVolley();
             Mark("volley");
             GUILayout.EndHorizontal();
             p.volleyShots = Mathf.RoundToInt(SliderRow("shots", "Shots", "Projectiles in one volley (each is a distinct real hazard)", p.volleyShots, 1f, 5f, 1f, "0", ""));
-            p.volleySpacing = SliderRow("spacing", "Spacing", "Seconds between follow-up launches. Under 0.5 s, Health's i-frames reject some shots (no damage).", p.volleySpacing, 0.1f, 2f, 0.05f, "0.00", "s");
-            if (p.volleySpacing < 0.5f) GUILayout.Label("Spacing under Health's 0.5 s i-frames: some shots will be rejected (no damage).", sk.warn);
+            p.volleySpacing = SliderRow("spacing", "Spacing", "Seconds between follow-up LAUNCHES. Shots arriving inside Health's i-frame window (row below) are rejected (no damage), unless the Distinct hits rule applies. Physics checks hits every 0.02 s, so a hit right at the window's end can still be rejected; the note below gives the first gap that always counts. Arrival gaps differ a little from launch spacing.", p.volleySpacing, 0.05f, 2f, 0.01f, "0.00", "s");
+            // TNC-F06-007: the lab-only post-hit window (HCD: 0.10 s for testing). Production stays 0.5 s.
+            float win = SliderRow("iframes", "I-frame window (lab)", "Health's post-hit invulnerability in this lab only (TEMP, default 0.10 s; production 0.5 s is unchanged). Applies from the next hit. Kept after Play only with 'Save to profile'.", p.iFrameSeconds, 0f, 1f, 0.01f, "0.00", "s");
+            if (!Mathf.Approximately(win, p.iFrameSeconds)) SetIFrameWindow(win);
+            string note = SpacingNote(out bool noteIsWarning);
+            if (note != null) { GUILayout.Label(note, noteIsWarning ? sk.warn : sk.dim); Mark("spacing_note"); }   // TNC-F06-007A: mark for the UI test
+            else LayoutRects.Remove("spacing_note");
             GUILayout.BeginHorizontal();
             GUILayout.Label(new GUIContent("Policy [3]", "What happens to hits while the body is not in control"), sk.btnLabel, GUILayout.Width(S(110f)));
             PresetButton("Protected", HazardLabProfile.HitPreset.Protected);
             PresetButton("Unprotected", HazardLabProfile.HitPreset.Unprotected);
             PresetButton("Immune", HazardLabProfile.HitPreset.Immune);
             PresetButton("Lethal", HazardLabProfile.HitPreset.Lethal);
+            PresetButton("Distinct", HazardLabProfile.HitPreset.DistinctHits);
             GUILayout.EndHorizontal();
             GUILayout.Label(PresetShort, sk.dim);
             if (p.preset == HazardLabProfile.HitPreset.Protected)
@@ -329,13 +343,61 @@ namespace DeathDebt.Experimental
             Mark("preset_" + preset);
         }
 
-        static string PresetTip(HazardLabProfile.HitPreset p)
+        /// <summary>TNC-F06-006 CANNONS tab: family card, the shot settings, Fire / Reset, and the last-hit readout.</summary>
+        void CannonsTab(HazardLabProfile p)
+        {
+            CannonFamiliesCard(p);
+            GUILayout.BeginVertical(sk.card);
+            p.fireDistance = SliderRow("c_dist", "Launch distance", "Distance from the body at launch (m)", p.fireDistance, 2f, 12f, 0.1f, "0.0", "m");
+            p.fireHeight = SliderRow("c_height", "Launch height", "Height above the feet (m)", p.fireHeight, 0.3f, 1.9f, 0.05f, "0.00", "m");
+            p.projectileSpeed = SliderRow("c_speed", "Shot speed", "m/s; 0 = the family's own speed (Linear 4, Half-Moon 5, Cone 2.8). Changes the push only with × speed ON.", p.projectileSpeed, 0f, 20f, 0.5f, "0.0", "m/s");
+            GUILayout.EndVertical();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(new GUIContent("FIRE  [1]", "Fire one real projectile of the selected family"), sk.fire, GUILayout.Width(S(220f)))) Fire();
+            if (GUILayout.Button(new GUIContent("RESET  [R]", "Reset the character, Health and the test cycle"), sk.big)) ResetLab("panel");
+            GUILayout.EndHorizontal();
+            GUILayout.Label($"This cycle: {CycleAccepted} accepted ({CycleDistinctHits} by the distinct-hit rule), {CycleDamageHp} HP lost, {CycleIFrameRejected} window-rejected, {CycleBlocked} blocked", sk.dim);
+            GUILayout.Label(new GUIContent(LastHitText()), sk.lastHit);
+        }
+
+        /// <summary>TNC-F06-006: compact cannon-family card (family, damage, push, bias, distinct-hit rule, reset to original).</summary>
+        void CannonFamiliesCard(HazardLabProfile p)
+        {
+            if (Families == null) return;
+            GUILayout.BeginVertical(sk.card);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(new GUIContent("CANNON FAMILY", "F06-006: fire the real Linear / Half-Moon / Cone cannon hazards; each accepted hit uses its own family's damage and push."), sk.h);
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(new GUIContent("Off", "Back to the pre-F06 lab (profile hazard, Light/Heavy or override push)"), !Families.enabled ? sk.btnOn : sk.btn)) DisableFamilies();
+            foreach (var k in new[] { HazardKind.Cube, HazardKind.HalfMoon, HazardKind.Cone })
+            {
+                var f = Families.For(k);
+                if (GUILayout.Button(f.label, Families.enabled && SelectedFamily == k ? sk.btnOn : sk.btn)) SelectFamily(k);
+            }
+            GUILayout.EndHorizontal();
+            if (Families.enabled)
+            {
+                var f = Families.For(SelectedFamily);
+                f.damage = Mathf.RoundToInt(SliderRow("fam_damage", "Damage", "Health removed by one accepted hit of this family (HP). The hazard asset keeps its own value.", f.damage, 1f, 100f, 1f, "0", "HP"));
+                f.impulse = SliderRow("fam_impulse", "Push", "Ragdoll push of one hit (N·s) — the ONLY force setting. Damage never changes it; speed changes it only with × speed ON.", f.impulse, 0f, 600f, 5f, "0", "N·s");
+                f.upwardBias = SliderRow("fam_bias", "Upward bias", "0 = flat along the shot, 1 = 45° up", f.upwardBias, 0f, 1f, 0.05f, "0.00", "");
+                GUILayout.Label("Speed: Shot speed below. Size and mass are fixed by the projectile (not modelled as settings).", sk.dim);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button(new GUIContent("Distinct hits rule", "Down: each distinct projectile damages once, even inside the i-frame window"), p.preset == HazardLabProfile.HitPreset.DistinctHits ? sk.btnOn : sk.btn)) SetPreset(HazardLabProfile.HitPreset.DistinctHits);
+                if (GUILayout.Button(new GUIContent("Reset tuning to original", "Restore the saved profile and family values (does not reset the body; use RESET)"), sk.btn)) ResetTuningToOriginal();
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.EndVertical();
+        }
+
+        string PresetTip(HazardLabProfile.HitPreset p)
         {
             switch (p)
             {
-                case HazardLabProfile.HitPreset.Unprotected: return "Hits while knocked down reach Health (0.5 s i-frames apply) and push again";
+                case HazardLabProfile.HitPreset.Unprotected: return $"Hits while knocked down reach Health ({IFrameWindow:0.00} s i-frames apply) and push again";
                 case HazardLabProfile.HitPreset.Immune: return "Health QA immunity: every hit rejected, no damage, no ragdoll";
                 case HazardLabProfile.HitPreset.Lethal: return "Next accepted hit takes all Health: ragdoll, then Dead until Reset";
+                case HazardLabProfile.HitPreset.DistinctHits: return "F06: every distinct shot hits a downed body once, even inside the i-frame window";
                 default: return "Default: hits while knocked down never reach Health";
             }
         }
@@ -347,9 +409,10 @@ namespace DeathDebt.Experimental
             {
                 switch (Profile.preset)
                 {
-                    case HazardLabProfile.HitPreset.Unprotected: return "Hits while down reach Health (0.5 s i-frames apply) and push again.";
+                    case HazardLabProfile.HitPreset.Unprotected: return $"Hits while down reach Health ({IFrameWindow:0.00} s i-frames apply) and push again.";
                     case HazardLabProfile.HitPreset.Immune: return "Health rejects every hit: no damage, no knockdown; shots fly on.";
                     case HazardLabProfile.HitPreset.Lethal: return "The next accepted hit takes all Health; Dead until Reset.";
+                    case HazardLabProfile.HitPreset.DistinctHits: return "Down: each distinct shot damages once, even inside the i-frame window. Upright: normal rules.";
                     default: return "Hits while down are blocked before Health (no damage, no push).";
                 }
             }
@@ -514,7 +577,10 @@ namespace DeathDebt.Experimental
             if (Fold(ref foldTools, "LAB TOOLS  (hotkeys 3–9, −, =)"))
             {
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button($"View [4]: {View}", sk.btn)) SetView((ViewMode)(((int)View + 1) % 4));
+                if (GUILayout.Button(new GUIContent($"Camera [F6]: {View}", "Main (full-screen) camera: Follow → Orbit → Fixed → First person. 4 does the same."), sk.btn)) CycleView();
+                Mark("view_button");
+                if (GUILayout.Button(new GUIContent($"Inset [Shift+F6]: {InsetView}", "Optional corner view of the character rig, drawn lower-left so it never sits under this panel. Off by default."), sk.btn)) CycleInset();
+                Mark("inset_button");
                 if (GUILayout.Button($"Clip [5]: {(reaction != null && reaction.PreviewActive ? reaction.PreviewState : "off")}", sk.btn)) NextClip();
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
@@ -524,12 +590,12 @@ namespace DeathDebt.Experimental
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button($"Blocked shots [9]: {p.blockedShots}", sk.btn)) SetBlockedShots(p.blockedShots == HazardLabProfile.BlockedShotPolicy.Remove ? HazardLabProfile.BlockedShotPolicy.FlyOn : HazardLabProfile.BlockedShotPolicy.Remove);
-                if (GUILayout.Button($"Preset [3]: {p.preset}", sk.btn)) SetPreset((HazardLabProfile.HitPreset)(((int)p.preset + 1) % 4));
+                if (GUILayout.Button($"Preset [3]: {p.preset}", sk.btn)) SetPreset((HazardLabProfile.HitPreset)(((int)p.preset + 1) % 5));
                 GUILayout.EndHorizontal();
-                if (View == ViewMode.Orbit) GUILayout.Label("Orbit: hold right mouse + drag, wheel to zoom", sk.dim);
+                GUILayout.Label($"{View}: {ViewHelp(View)}. Mouse free (Tab): right-drag outside the panel orbits.", sk.dim);
                 GUILayout.Label(PresetText, sk.dim);
                 p.fireBearing = SliderRow("bearing", "Bearing", "Shot origin in degrees (0 front, 90 right, 180 back, −90 left)", p.fireBearing, -180f, 180f, 1f, "0", "°");
-                GUILayout.Label("F1–F6 change outfit / head / inspection on the character rig.", sk.dim);
+                GUILayout.Label("F1–F5 change outfit / head on the character rig. In this lab F6 is the main camera; the rig's inset is Shift+F6.", sk.dim);
             }
             if (Fold(ref foldTune, $"IMPACT PRESET FINE-TUNING ({p.impact})"))
             {

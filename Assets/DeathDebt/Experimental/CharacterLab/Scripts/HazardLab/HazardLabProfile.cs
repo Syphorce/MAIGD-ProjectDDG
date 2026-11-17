@@ -23,6 +23,10 @@ namespace DeathDebt.Experimental
             Immune,
             /// <summary>The next accepted hit removes all remaining Health: ragdoll, then Dead until Reset.</summary>
             Lethal,
+            /// <summary>TNC-F06-006 (HCD L-03/L-04): while the body is down (ragdolled or getting up), every DISTINCT projectile reaches
+            /// Health once and may damage it, even inside the 0.5 s post-hit window; one projectile can never damage twice. Upright hits
+            /// and Dead follow the normal rules. Appended last so existing preset ordinals and saved assets keep their meaning.</summary>
+            DistinctHits,
         }
 
         /// <summary>What happens to a shot the lab blocks (Ragdolled under Protected/Lethal, or Dead in any preset).</summary>
@@ -122,8 +126,15 @@ namespace DeathDebt.Experimental
         public bool impulseScalesWithSpeed;
 
         /// <summary>Total impulse (N·s) and upward bias the next hit uses, before any speed scaling.</summary>
-        public float EffectiveImpulse => impulseOverride ? impactImpulse : Active.contactImpulse + Active.bodyImpulse;
-        public float EffectiveUpwardBias => impulseOverride ? impactUpwardBias : Active.upwardShare;
+        public float EffectiveImpulse => FamilyActive ? Families.For(ImpulseFamily).impulse : impulseOverride ? impactImpulse : Active.contactImpulse + Active.bodyImpulse;
+        public float EffectiveUpwardBias => FamilyActive ? Families.For(ImpulseFamily).upwardBias : impulseOverride ? impactUpwardBias : Active.upwardShare;
+
+        /// <summary>TNC-F06-006: per-family cannon tuning, set ONLY on the Hazard Lab's runtime copy (never serialized). Null or disabled =
+        /// the behaviour above is unchanged (this is the case for the course's CourseRagdollBridge profile).</summary>
+        [System.NonSerialized] public HazardLabCannonFamilies Families;
+        /// <summary>TNC-F06-006: family of the most recent accepted hit, stamped by the lab before the reaction applies its push.</summary>
+        [System.NonSerialized] public HazardKind ImpulseFamily;
+        public bool FamilyActive => Families != null && Families.enabled;
         /// <summary>Share of the impulse applied at the struck body part (the rest goes to hips + torso): the active preset's ratio.</summary>
         public float ContactShare { get { float t = Active.contactImpulse + Active.bodyImpulse; return t > 1e-3f ? Active.contactImpulse / t : 0.5f; } }
 
@@ -218,9 +229,10 @@ namespace DeathDebt.Experimental
         [Tooltip("Real projectiles fired by 'Fire ×N' (hotkey =). Shot 1 fires at once; the rest launch after the knockdown, aimed " +
                  "at the downed body. When the body is already down, every shot aims at it.")]
         [Range(1, 5)] public int volleyShots = 3;
-        [Tooltip("Time between follow-up shot launches (s). Health's production i-frames last 0.5 s: shots arriving closer together " +
-                 "than that are rejected by Health (no damage).")]
-        [Range(0.1f, 2f)] public float volleySpacing = 0.6f;
+        [Tooltip("Time between follow-up shot LAUNCHES (s). Shots ARRIVING closer together than Health's window (iFrameSeconds below; " +
+                 "production 0.5 s) are rejected by Health (no damage) unless the Distinct hits rule applies. Arrival gaps differ from " +
+                 "launch spacing because the body moves and each flight takes a different time.")]
+        [Range(0.05f, 2f)] public float volleySpacing = 0.6f;
         [Tooltip("Launch distance of the follow-up shots (m). Shorter = less flight time, so the moving body is easier to hit.")]
         [Range(1.5f, 12f)] public float volleyDistance = 3f;
         [Tooltip("Delay from the knockdown to the first follow-up launch (s).")]
@@ -231,6 +243,15 @@ namespace DeathDebt.Experimental
                  "body is knocked down still pushes the ragdoll with the impulse (once per shot; the shot is then removed). Health is " +
                  "not changed: no damage, the i-frames stay. Making this the default needs HCD approval.")]
         public bool pushOnIFrameRejected;
+
+        // ------------------------------------------------------------------ TNC-F06-007: lab-only post-hit window
+        [Header("Hit protection (TNC-F06-007, lab only, TEMP)")]
+        [Tooltip("LAB ONLY (HCD 2026-11-16, TEMP): post-hit i-frame window, in seconds, applied to the Hazard Lab's own PlayerHealth " +
+                 "while the lab runs (restored when the lab is disabled). Production stays 0.5 s (APPROVED, GDD §4.3.1) and is not " +
+                 "changed by this field. Ordinary hits arriving inside it are rejected (no damage); the Distinct hits rule skips it " +
+                 "only for distinct projectiles while the body is down or getting up. Runtime edits are lost on Play exit unless " +
+                 "'Save to profile' is pressed.")]
+        [Range(0f, 1f)] public float iFrameSeconds = 0.10f;
 
         [Header("Panel layout (lab UI, TNC-HAZLAB-UX-01)")]
         [Tooltip("Panel size multiplier on top of the automatic screen-height scaling (1 = designed for 1080p).")]

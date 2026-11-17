@@ -24,10 +24,77 @@ namespace DeathDebt.Experimental
         [Tooltip("How quickly the camera catches up with the body (1/s).")]
         public float followSharpness = 6f;
 
+        [Header("Look input (TNC-F06-007, lab only, TEMP)")]
+        [Tooltip("Set by the Hazard Lab: true while this camera owns mouse / right-stick look (a camera view is active). The player " +
+                 "motor's look actions are switched off meanwhile, so the character does not turn.")]
+        public bool lookInput;
+        [Tooltip("Degrees of orbit per mouse count while the cursor is captured (TEMP).")]
+        public float mouseDegreesPerCount = 0.12f;
+        [Tooltip("Degrees of orbit per second at full right-stick deflection (TEMP).")]
+        public float stickDegreesPerSecond = 140f;
+
+        /// <summary>Set by the lab: the cursor is captured for play, so plain mouse movement orbits.</summary>
+        public bool MouseLookCaptured { get; set; }
+        /// <summary>Set by the lab: the right stick may orbit (play, or the panel has the mouse; not while paused).</summary>
+        public bool StickLookAllowed { get; set; } = true;
+        /// <summary>Set by the lab: the panel's screen rect (GUI coordinates, top-left origin). A free mouse over it never moves the camera.</summary>
+        public Rect PanelScreenRect { get; set; }
+        /// <summary>Set by the lab: horizontal screen position (0–1) where the body is framed, the middle of the area left of the
+        /// panel, so the panel never covers the body (0.5 = screen centre, no panel).</summary>
+        public float ScreenCenterX { get; set; } = 0.5f;
+        /// <summary>QA hook: frames in which look input changed this camera's angle or zoom.</summary>
+        public int LookInputFrames { get; private set; }
+        /// <summary>QA hook: last frame's look change (degrees yaw, pitch).</summary>
+        public Vector2 LastLookDelta { get; private set; }
+
         Vector3 smoothed;
         bool hasTarget;
 
         public Camera Camera => GetComponent<Camera>();
+
+        /// <summary>True when a free (uncaptured) mouse is over the lab panel.</summary>
+        public bool PointerOverPanel(Vector2 mouseScreen)
+        {
+            if (PanelScreenRect.width <= 0f) return false;
+            var gui = new Vector2(mouseScreen.x, Screen.height - mouseScreen.y);   // Input System: bottom-left origin; IMGUI: top-left
+            return PanelScreenRect.Contains(gui);
+        }
+
+        /// <summary>
+        /// Mouse and right stick → yaw / pitch / zoom (TNC-F06-007). Captured cursor: plain mouse movement orbits. Free cursor (panel
+        /// open): only a right-drag outside the panel orbits and the wheel zooms only outside it, so slider drags (left button) and
+        /// panel scrolling never move the camera. Fixed mode ignores look input.
+        /// </summary>
+        void ApplyLook()
+        {
+            LastLookDelta = Vector2.zero;
+            if (mode == Mode.Fixed) return;
+            // Without the lab (lookInput false) Orbit keeps its original right-drag + wheel controls.
+            bool owns = lookInput || mode == Mode.Orbit;
+            if (!owns) return;
+            Vector2 look = Vector2.zero;
+            float zoom = 0f;
+            var m = Mouse.current;
+            if (m != null)
+            {
+                bool over = !MouseLookCaptured && PointerOverPanel(m.position.ReadValue());
+                var delta = m.delta.ReadValue();
+                if (lookInput && MouseLookCaptured) look += delta * mouseDegreesPerCount;
+                else if (m.rightButton.isPressed && !over) look += delta * 0.25f;
+                float wheel = m.scroll.ReadValue().y;
+                if (Mathf.Abs(wheel) > 0.01f && !over) zoom = -Mathf.Sign(wheel) * 0.4f;
+            }
+            var g = Gamepad.current;
+            if (g != null && lookInput && StickLookAllowed)
+                look += g.rightStick.ReadValue() * (stickDegreesPerSecond * Time.unscaledDeltaTime);
+            if (look.sqrMagnitude < 1e-8f && zoom == 0f) return;
+            float p0 = pitch;
+            yaw += look.x;
+            pitch = Mathf.Clamp(pitch - look.y, -10f, 70f);
+            if (zoom != 0f) distance = Mathf.Clamp(distance + zoom, 1.5f, 12f);
+            LastLookDelta = new Vector2(look.x, pitch - p0);
+            LookInputFrames++;
+        }
 
         /// <summary>Follow mode looks across the shot's path from the side (called when the lab fires).</summary>
         public void LookAcross(Vector3 shotDirection)
@@ -47,26 +114,12 @@ namespace DeathDebt.Experimental
             smoothed = hasTarget ? Vector3.Lerp(smoothed, target, k) : target;
             hasTarget = true;
 
-            if (mode == Mode.Orbit)
-            {
-                var m = Mouse.current;
-                if (m != null)
-                {
-                    if (m.rightButton.isPressed)
-                    {
-                        var drag = m.delta.ReadValue();
-                        yaw += drag.x * 0.25f;
-                        pitch = Mathf.Clamp(pitch - drag.y * 0.25f, -10f, 70f);
-                    }
-                    float wheel = m.scroll.ReadValue().y;
-                    if (Mathf.Abs(wheel) > 0.01f) distance = Mathf.Clamp(distance - Mathf.Sign(wheel) * 0.4f, 1.5f, 12f);
-                }
-            }
+            ApplyLook();
 
             if (mode == Mode.Fixed && fixedAnchor != null)
             {
                 transform.position = fixedAnchor.position;
-                transform.rotation = Quaternion.LookRotation(smoothed - transform.position, Vector3.up);
+                transform.rotation = Framed(Quaternion.LookRotation(smoothed - transform.position, Vector3.up));
                 return;
             }
             // Readability (QA D-QA-02): when level geometry blocks the Follow view, look for the nearest clear angle around the
@@ -93,7 +146,18 @@ namespace DeathDebt.Experimental
             var want = smoothed - rot * Vector3.forward * d;
             camPos = hasCam ? Vector3.Lerp(camPos, want, 1f - Mathf.Exp(-8f * Time.unscaledDeltaTime)) : want;
             hasCam = true;
-            transform.SetPositionAndRotation(camPos, Quaternion.LookRotation(smoothed - camPos, Vector3.up));
+            transform.SetPositionAndRotation(camPos, Framed(Quaternion.LookRotation(smoothed - camPos, Vector3.up)));
+        }
+
+        /// <summary>Turns the camera about world up so the body sits at <see cref="ScreenCenterX"/> instead of the screen centre.</summary>
+        Quaternion Framed(Quaternion look)
+        {
+            float cx = Mathf.Clamp(ScreenCenterX, 0.15f, 0.5f);
+            if (cx >= 0.499f) return look;
+            var cam = Camera;
+            float halfH = Camera.VerticalToHorizontalFieldOfView(cam.fieldOfView, cam.aspect) * 0.5f * Mathf.Deg2Rad;
+            float off = Mathf.Atan((0.5f - cx) * 2f * Mathf.Tan(halfH)) * Mathf.Rad2Deg;
+            return Quaternion.AngleAxis(off, Vector3.up) * look;
         }
 
         const float LowPitch = 4f;

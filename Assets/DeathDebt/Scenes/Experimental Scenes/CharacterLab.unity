@@ -1310,6 +1310,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: DeathDebt.Experimental.CharacterLab::DeathDebt.Experimental.HazardLabController
   profile: {fileID: 11400000, guid: 22490d8d48aff4f4a94d05efd7dfe322, type: 2}
+  cannonFamilies: {fileID: 11400000, guid: 9674edc39091bca44940e8ff05fb2eae, type: 2}
   registry: {fileID: 406440822}
   health: {fileID: 1744725677}
   restart: {fileID: 574179846}
@@ -1347,6 +1348,12 @@ MonoBehaviour:
   CycleRejected: 0
   CycleBlocked: 0
   CycleDeductions: 0
+  PhysicalContacts: 0
+  IFrameRejected: 0
+  PushOnlyImpacts: 0
+  CyclePhysicalContacts: 0
+  CycleIFrameRejected: 0
+  CyclePushOnly: 0
 --- !u!4 &1206462873
 Transform:
   m_ObjectHideFlags: 0

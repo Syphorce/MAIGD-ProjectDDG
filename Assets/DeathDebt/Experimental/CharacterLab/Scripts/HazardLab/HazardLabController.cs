@@ -28,6 +28,8 @@ namespace DeathDebt.Experimental
 
         [Header("Saved profile (runtime edits go to a copy)")]
         public HazardLabProfile profile;
+        [Tooltip("TNC-F06-006: per-family cannon tuning (Linear / Half-Moon / Cone). Optional; empty = the lab behaves as before.")]
+        public HazardLabCannonFamilies cannonFamilies;
         [Header("Scene wiring (set by Death Debt ▸ Character Lab ▸ Add or Update Hazard Lab)")]
         public HazardRegistry registry;
         public PlayerHealth health;
@@ -82,6 +84,14 @@ namespace DeathDebt.Experimental
             public bool healthAccepted, impulse;
             public int damage;
             public string result = "in flight";
+            // TNC-F06-007: measured Health times (Time.timeAsDouble, the clock Health uses) for boundary checks.
+            /// <summary>When Health accepted this projectile (−1 = never).</summary>
+            public double acceptedAt = -1;
+            /// <summary>When Health first rejected it inside the window (−1 = never), and the window time left then (s).</summary>
+            public double firstWindowRejectAt = -1;
+            public float windowLeftAtReject;
+            /// <summary>Accepted under the Distinct hits rule (window skipped).</summary>
+            public bool distinctRule;
         }
         public readonly List<ShotRecord> Ledger = new List<ShotRecord>();
         readonly Dictionary<int, ShotRecord> ledgerBySerial = new Dictionary<int, ShotRecord>();
@@ -92,6 +102,11 @@ namespace DeathDebt.Experimental
         struct Baseline
         {
             public bool valid, invulnerable, restartKey, gameplayCameraEnabled, observerEnabled;
+            // TNC-F06-007: Health's window and the character rig's inset camera, given back exactly as found on disable.
+            public float iFrameSeconds;
+            public bool rigHotkey, rigRectValid;
+            public Rect rigRect;
+            public PlayerCharacterRig.InspectionView rigView;
             public Func<HazardDefinition, int> resolver;
             public Transform viewer;
             public InputRouter.Mode inputMode;
@@ -121,6 +136,16 @@ namespace DeathDebt.Experimental
             Profile = profile != null ? Instantiate(profile) : ScriptableObject.CreateInstance<HazardLabProfile>();
             Profile.name = (profile != null ? profile.name : "HazardLab_Profile") + " (runtime copy)";
             Profile.hideFlags = HideFlags.DontSave;
+            familyResolver = FamilyDamage;
+            if (cannonFamilies != null)
+            {
+                Families = Instantiate(cannonFamilies);
+                Families.name = cannonFamilies.name + " (runtime copy)";
+                Families.hideFlags = HideFlags.DontSave;
+                Profile.Families = Families;
+                originalHazard = Profile.hazard;
+                if (Families.enabled) SelectFamily(SelectedFamily);
+            }
             if (reaction != null)
             {
                 reaction.Profile = Profile;
@@ -141,7 +166,12 @@ namespace DeathDebt.Experimental
                 observerEnabled = observer != null && observer.Camera.enabled,
                 viewer = registry != null ? registry.viewer : null,
                 inputMode = input != null ? input.CurrentMode : InputRouter.Mode.Gameplay,
+                iFrameSeconds = health != null ? health.invulnerabilitySeconds : (float)HealthModel.BaseInvulnerabilitySeconds,
+                rigHotkey = characterRig == null || characterRig.inspectionHotkey,
             };
+            // TNC-F06-007: in the lab F6 changes the MAIN camera; the rig's inset leaves F6 (Shift+F6 / panel button instead).
+            if (characterRig != null) characterRig.inspectionHotkey = false;
+            TakeInset();
             if (!subscribed)
             {
                 if (health != null) { health.HitResolved += OnHitResolved; health.Damaged += OnDamaged; }
@@ -162,6 +192,7 @@ namespace DeathDebt.Experimental
         void Start()
         {
             EnsureHandler();
+            TakeInset();   // the rig creates its inset camera in its own Start (earlier execution order)
             ReportProgressionWriters();
         }
 
@@ -186,9 +217,16 @@ namespace DeathDebt.Experimental
                 if (observer != null) observer.Camera.enabled = baseline.observerEnabled;
                 if (registry != null) registry.viewer = baseline.viewer;
                 if (input != null && panelMode) input.SetMode(baseline.inputMode);
+                if (health != null) health.SetInvulnerabilitySeconds(baseline.iFrameSeconds);
+                if (characterRig != null)
+                {
+                    characterRig.inspectionHotkey = baseline.rigHotkey;
+                    if (baseline.rigRectValid && characterRig.InspectionCamera != null) { characterRig.InspectionCamera.rect = baseline.rigRect; characterRig.SetView(baseline.rigView); }
+                }
                 baseline.valid = false;
             }
             panelMode = false;
+            RouteLook(false);
             foreach (var v in vfxPool) if (v != null) v.SetActive(false);
             Trace("lab disabled; hit handler, Health overrides, R key, cameras and input mode restored");
         }
@@ -197,6 +235,7 @@ namespace DeathDebt.Experimental
         {
             foreach (var v in vfxPool) if (v != null) Destroy(v);
             if (Profile != null) Destroy(Profile);
+            if (Families != null) Destroy(Families);
             DestroySkin();
         }
 
@@ -256,7 +295,19 @@ namespace DeathDebt.Experimental
             // TNC-HAZLAB-02-R1: Recovering is no longer protected. A hit during the get-up goes to Health like a hit in control
             // (Immune still rejects it there) and, if accepted, interrupts the get-up. Ragdolled and Dead keep their policy.
             bool blocked = st == HazardLabReactionController.State.Dead ||
-                           (st == HazardLabReactionController.State.Ragdolled && Profile.preset != HazardLabProfile.HitPreset.Unprotected);
+                           (st == HazardLabReactionController.State.Ragdolled && Profile.preset != HazardLabProfile.HitPreset.Unprotected
+                                                                               && Profile.preset != HazardLabProfile.HitPreset.DistinctHits);
+            // TNC-F06-006: while down, a DISTINCT projectile may damage even inside the post-hit window; one projectile damages once.
+            // Not while Controlled: a second hit before the knockdown handoff stays under the production same-step / window rules.
+            bool distinct = Profile.preset == HazardLabProfile.HitPreset.DistinctHits &&
+                            (st == HazardLabReactionController.State.Ragdolled || st == HazardLabReactionController.State.Recovering);
+            int damageKey = info.serial != 0 ? info.serial : -h.GetInstanceID();
+            if (!blocked && damagedSerials.Contains(damageKey))
+            {
+                DuplicateContactsIgnored++;
+                Trace($"contact #{info.serial}: this projectile already damaged the body; second touch ignored (one damage per projectile)");
+                return true;   // already accepted earlier, so it was already consumed; never a second damage
+            }
             if (blocked)
             {
                 Blocked++; CycleBlocked++;
@@ -268,7 +319,13 @@ namespace DeathDebt.Experimental
                 return remove;
             }
             lastResolved = null;
-            bool accepted = health.TryHit(h);
+            bool accepted = distinct ? health.TryHitDistinct(h) : health.TryHit(h);
+            if (accepted)
+            {
+                damagedSerials.Add(damageKey);
+                if (distinct) { DistinctWindowHits++; CycleDistinctHits++; }
+                if (h.definition != null) Profile.ImpulseFamily = h.definition.kind;   // the reaction pushes with THIS hit's family
+            }
             info.resolved = lastResolved.HasValue;
             if (lastResolved.HasValue)
             {
@@ -288,6 +345,8 @@ namespace DeathDebt.Experimental
                 {
                     rec.healthAccepted = true;
                     rec.damage = info.damage;
+                    rec.acceptedAt = Time.timeAsDouble;
+                    rec.distinctRule = distinct;
                     rec.impulse = reaction != null && reaction.Ready;
                     rec.result = $"Health accepted −{info.damage} HP → " + (st == HazardLabReactionController.State.Controlled ? "knockdown"
                         : st == HazardLabReactionController.State.Recovering ? "get-up interrupted, back to ragdoll" : "re-hit push on the ragdoll") +
@@ -300,6 +359,7 @@ namespace DeathDebt.Experimental
                 Rejected++; CycleRejected++;
                 bool iframes = info.resolved && info.outcome == HitOutcome.IgnoredInvulnerable;
                 if (iframes && iframeSerials.Add(info.serial)) { IFrameRejected++; CycleIFrameRejected++; }
+                if (iframes && rec != null && rec.firstWindowRejectAt < 0) { rec.firstWindowRejectAt = Time.timeAsDouble; rec.windowLeftAtReject = health.ImmuneRemaining; }
                 if (blockedLogged.Add(info.serial))
                     Trace($"contact #{info.serial} rejected by Health ({(info.resolved ? info.outcome.ToString() : health.Invulnerable ? "QA immunity" : "gated")}): shot flies on (production rule)");
                 if (rec != null && !rec.healthAccepted)
@@ -394,7 +454,137 @@ namespace DeathDebt.Experimental
         {
             if (health == null || !baseline.valid) return;
             health.Invulnerable = baseline.invulnerable || Profile.preset == HazardLabProfile.HitPreset.Immune;
-            health.DamageResolver = Profile.preset == HazardLabProfile.HitPreset.Lethal ? lethalResolver : baseline.resolver;
+            health.DamageResolver = Profile.preset == HazardLabProfile.HitPreset.Lethal ? lethalResolver
+                : Profile.FamilyActive ? familyResolver : baseline.resolver;
+            // TNC-F06-007: the lab's own window on the lab's own PlayerHealth (restored on disable). Applies from the next hit.
+            health.SetInvulnerabilitySeconds(Profile.iFrameSeconds);
+        }
+
+        // ======================= TNC-F06-007: lab i-frame window =======================
+
+        /// <summary>The post-hit window Health is using now (s): the lab value while the lab runs.</summary>
+        public float IFrameWindow => health != null ? health.invulnerabilitySeconds : Profile != null ? Profile.iFrameSeconds : 0.5f;
+
+        /// <summary>Lab-only window (0–1 s). Applies from the next hit; a window already running keeps its end. Not saved unless 'Save to profile'.</summary>
+        public void SetIFrameWindow(float seconds)
+        {
+            Profile.iFrameSeconds = Mathf.Clamp(seconds, 0f, 1f);
+            ApplyPreset();
+            Trace($"lab i-frame window {Profile.iFrameSeconds:0.00} s (production 0.5 s unchanged; applies from the next hit)");
+        }
+
+        /// <summary>
+        /// TNC-F06-007A (D-QA-F07-01): rounding allowance used when a re-hit lands on (or within float rounding of) the window's end.
+        /// Health compares <c>now &lt; hitTime + window</c> on a clock that moves in whole physics steps, so a gap that equals the window
+        /// on paper can fall either side of it. Far smaller than one physics step.
+        /// </summary>
+        public const double BoundaryTolerance = 1e-6;
+
+        /// <summary>
+        /// TNC-F06-007A: the fewest whole physics steps after an accepted hit at which Health ALWAYS accepts an ordinary re-hit under
+        /// <paramref name="window"/> (s), for a fixed step <paramref name="step"/> (s). Pure arithmetic that mirrors HealthModel's
+        /// unchanged rule (a hit is rejected while now &lt; hitTime + window) with the float values Unity stores, treating a gap
+        /// within <see cref="BoundaryTolerance"/> of the window's end as "may be rejected". 0.10 s at 0.02 s → 6 steps (0.12 s): five
+        /// float steps are 0.0999999978 s, just short of the float window 0.1000000015 s. 0.50 s → 26 steps (0.52 s); 0.15 s → 8 (0.16 s).
+        /// Returns 0 when there is no window.
+        /// </summary>
+        public static int FirstSafeRehitSteps(float window, float step)
+        {
+            if (window <= 0f || step <= 0f) return 0;
+            double w = window, dt = step;
+            int n = System.Math.Max(1, (int)System.Math.Floor(w / dt) - 1);
+            while (n * dt <= w + BoundaryTolerance) n++;
+            return n;
+        }
+
+        /// <summary>TNC-F06-007A: <see cref="FirstSafeRehitSteps"/> as seconds (the gap the spacing note recommends).</summary>
+        public static float FirstSafeRehitGap(float window, float step) => FirstSafeRehitSteps(window, step) * step;
+
+        /// <summary>
+        /// The Repeat-hit spacing note for the current preset, or null when none is needed. Ordinary hits arriving closer than the
+        /// window are rejected; the Distinct hits rule skips the window for distinct shots at a downed body, so it gets no warning.
+        /// TNC-F06-007A (D-QA-F07-01): Unprotected also warns from the window up to the first gap Health always accepts (0.10 s
+        /// window: 0.10–0.11 s), because a re-hit landing right on the window's end can still be rejected (physics-step rounding).
+        /// Health's own rule is unchanged.
+        /// </summary>
+        public string SpacingNote(out bool isWarning)
+        {
+            isWarning = false;
+            float w = IFrameWindow, s = Profile.volleySpacing;
+            switch (Profile.preset)
+            {
+                case HazardLabProfile.HitPreset.Unprotected:
+                {
+                    float dt = Time.fixedDeltaTime;
+                    float safe = FirstSafeRehitGap(w, dt);
+                    if (s >= safe - 1e-4f) return null;
+                    isWarning = true;
+                    if (s < w - 1e-4f)
+                        return $"Spacing {s:0.00} s is under the {w:0.00} s i-frame window: shots arriving inside it are rejected (no damage). Use {safe:0.00} s or more for repeat hits that always count.";
+                    string where = Mathf.Abs(s - w) <= 1e-4f ? "equals" : "is only just above";
+                    return $"Spacing {s:0.00} s {where} the {w:0.00} s i-frame window, so repeat hits may still be rejected (no damage). " +
+                           $"Physics checks hits only every {dt:0.00} s, and a hit landing right at the window's end can still count as inside it. " +
+                           $"Use {safe:0.00} s or more for repeat hits that always count.";
+                }
+                case HazardLabProfile.HitPreset.DistinctHits:
+                    return s < w - 1e-4f ? $"Distinct hits: follow-ups at the downed body skip the {w:0.00} s window (each shot damages once)." : null;
+                default:
+                    return null;   // Protected blocks, Immune rejects and Lethal ends the volley regardless of spacing (see the preset line)
+            }
+        }
+
+        // ======================= TNC-F06-006: cannon families =======================
+
+        /// <summary>Runtime copy of the per-family tuning (null when the lab has no families asset).</summary>
+        public HazardLabCannonFamilies Families { get; private set; }
+        public HazardKind SelectedFamily { get; private set; }
+        /// <summary>Accepted hits that used the distinct-projectile rule (body down) since start / since Reset.</summary>
+        public int DistinctWindowHits { get; private set; }
+        public int CycleDistinctHits { get; private set; }
+        /// <summary>Second touches of a projectile that had already damaged the body (ignored).</summary>
+        public int DuplicateContactsIgnored { get; private set; }
+        readonly HashSet<int> damagedSerials = new HashSet<int>();
+        Func<HazardDefinition, int> familyResolver;
+        HazardDefinition originalHazard;
+
+        int FamilyDamage(HazardDefinition def)
+        {
+            if (def == null || Families == null) return baseline.resolver != null ? baseline.resolver(def) : (def != null ? def.damage : 1);
+            return Mathf.Max(1, Families.For(def.kind).damage);
+        }
+
+        /// <summary>Fire this family from now on (its real cannon definition, 3D muzzle launch) and use per-family damage and push.</summary>
+        public void SelectFamily(HazardKind kind)
+        {
+            if (Families == null) { Trace("family select refused: no cannon families asset"); return; }
+            var f = Families.For(kind);
+            if (f.definition == null) { Trace($"family {kind}: no definition assigned"); return; }
+            Families.enabled = true;
+            SelectedFamily = kind;
+            Profile.hazard = f.definition;
+            Profile.ImpulseFamily = kind;
+            ApplyPreset();
+            Trace($"family {f.label}: {f.definition.displayName}, damage {f.damage} HP, push {f.impulse:F0} N·s, bias {f.upwardBias:F2}");
+        }
+
+        /// <summary>Back to the pre-F06 lab: the profile's own hazard and push; Health's own damage.</summary>
+        public void DisableFamilies()
+        {
+            if (Families == null) return;
+            Families.enabled = false;
+            if (originalHazard != null) Profile.hazard = originalHazard;
+            ApplyPreset();
+            Trace("cannon families OFF: profile hazard, Light/Heavy or override push, definition damage");
+        }
+
+        /// <summary>Restore the saved asset values (profile + families). The lab state is not reset; use Reset for that.</summary>
+        public void ResetTuningToOriginal()
+        {
+            if (profile != null) { JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(profile), Profile); Profile.name = profile.name + " (runtime copy)"; }
+            if (Families != null && cannonFamilies != null) JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(cannonFamilies), Families);
+            originalHazard = Profile.hazard;
+            if (Families != null && Families.enabled) SelectFamily(SelectedFamily); else ApplyPreset();
+            Trace("tuning reset to the saved original (profile + cannon families)");
         }
 
         public void SetPreset(HazardLabProfile.HitPreset p)
@@ -431,11 +621,13 @@ namespace DeathDebt.Experimental
                 switch (Profile.preset)
                 {
                     case HazardLabProfile.HitPreset.Unprotected:
-                        return "hits while ragdolled reach Health (0.5 s i-frames apply; rejected shots fly on and can hit after them) and push the ragdoll again; " + getUp + "; dead: " + fate;
+                        return $"hits while ragdolled reach Health ({IFrameWindow:0.00} s lab i-frames apply; rejected shots fly on and can hit after them) and push the ragdoll again; " + getUp + "; dead: " + fate;
                     case HazardLabProfile.HitPreset.Immune:
                         return "Health QA immunity ON: every hit rejected (also during the get-up), no damage, no ragdoll, the shot flies on (production rule)";
                     case HazardLabProfile.HitPreset.Lethal:
                         return "the next accepted hit (also during the get-up) takes all Health: ragdoll, then Dead until Reset; while ragdolled or dead " + fate;
+                    case HazardLabProfile.HitPreset.DistinctHits:
+                        return $"while knocked down or getting up, every DISTINCT projectile reaches Health once and damages it, even inside the {IFrameWindow:0.00} s window (one projectile never damages twice); upright hits follow the normal rules; dead: " + fate;
                     default:
                         return "hits while ragdolled or dead never reach Health; " + getUp + "; " + fate;
                 }
@@ -461,9 +653,14 @@ namespace DeathDebt.Experimental
             Vector3 start, dir, target;
             if (atDownedBody) FollowUpPose(speed, out start, out dir, out target);
             else LaunchPose(out start, out dir, out target);
-            var flight = def.Launch(start, dir, target, new SpawnOverrides(speed, 0f, 0f));
+            // TNC-F06-006: with cannon families on, launch like a cannon (full 3D for Half-Moon / Cone) at the body point.
+            var flight = Profile.FamilyActive ? def.LaunchFromMuzzle(start, dir, target, new SpawnOverrides(speed, 0f, 0f))
+                                              : def.Launch(start, dir, target, new SpawnOverrides(speed, 0f, 0f));
             firing = true;
-            var h = registry.Launch(def, flight, motor.transform, 1000f);
+            // TNC-F06-006: like a cannon (HazardSpawner aimHeight), steering aims at the body point, not the actor's feet; otherwise a
+            // homing Cone dives into the floor and the geometry check stops it before it can reach the body.
+            var h = Profile.FamilyActive ? registry.Launch(def, flight, motor.transform, 1000f, target - motor.transform.position)
+                                         : registry.Launch(def, flight, motor.transform, 1000f);
             firing = false;
             shots[h] = new Shot { serial = ++shotSerial, speed = speed, start = start, dir = dir, time = Time.time };
             var rec = new ShotRecord { serial = shotSerial, volleyIndex = volleyIndex, launchTime = Time.time };
@@ -492,7 +689,7 @@ namespace DeathDebt.Experimental
         /// Fire xN (hotkey =): N distinct real projectiles. Shot 1 fires now at the profile's launch pose; when the body is standing,
         /// the follow-ups wait for the knockdown (+ first delay) and then launch every 'spacing' seconds, each aimed at the downed
         /// body. If shot 1 causes no knockdown (Immune, a miss) the follow-ups fire anyway once it should have arrived. Each shot is
-        /// an ordinary production hazard: Health resolves it under the current preset and its own 0.5 s i-frames.
+        /// an ordinary production hazard: Health resolves it under the current preset and its own i-frame window (in the lab: IFrameWindow, TNC-F06-007).
         /// </summary>
         public Hazard FireVolley()
         {
@@ -727,6 +924,7 @@ namespace DeathDebt.Experimental
             CycleDamageHp = 0;
             cycleImpulseBase = reaction != null ? reaction.ImpulsesApplied : 0;
             Ledger.Clear(); ledgerBySerial.Clear(); touchedSerials.Clear(); iframeSerials.Clear();
+            damagedSerials.Clear(); CycleDistinctHits = 0;
             Trace($"RESET ({why}) #{Resets}: state {reaction?.Current}, Health {health?.Current}/{health?.Max}, live hazards {registry?.ActiveHazards.Count}, station {StationName}");
         }
 
@@ -760,6 +958,90 @@ namespace DeathDebt.Experimental
             }
             if (gameplayCamera != null) gameplayCamera.enabled = obs ? false : baseline.gameplayCameraEnabled || !baseline.valid;
             if (registry != null) registry.viewer = obs ? observer.transform : baseline.viewer;
+            RouteLook(isActiveAndEnabled);
+        }
+
+        /// <summary>F6 (and 4): the next MAIN (full-screen) camera view: Follow → Orbit → Fixed → First person → Follow.</summary>
+        public void CycleView()
+        {
+            SetView((ViewMode)(((int)View + 1) % 4));
+            Trace($"main camera: {View} ({ViewHelp(View)})");
+        }
+
+        public static string ViewHelp(ViewMode v)
+        {
+            switch (v)
+            {
+                case ViewMode.Follow: return "side-on to the last shot, tracks the body; mouse / right stick orbit, the next shot re-aims it";
+                case ViewMode.Orbit: return "your angle only; mouse / right stick orbit, wheel zooms";
+                case ViewMode.Fixed: return "wide shot from the fixed anchor, always centred on the body; look input does nothing";
+                default: return "the player's own first-person camera; mouse / right stick turn the character";
+            }
+        }
+
+        // TNC-F06-007: who receives mouse / right-stick look. First person: the player motor (unchanged production behaviour).
+        // Camera views: the observer camera; the motor's two look actions are switched off so the character no longer turns.
+        // InputRouter.SetMode re-enables the whole gameplay map, so Update re-asserts this every frame.
+        bool lookSuppressed;
+
+        /// <summary>True while the lab has taken mouse / right-stick look away from the player motor (a camera view is active).</summary>
+        public bool MotorLookSuppressed => lookSuppressed;
+
+        void RouteLook(bool labActive)
+        {
+            bool suppress = labActive && View != ViewMode.FirstPerson && observer != null && input != null;
+            if (input != null && input.LookMouse != null && input.LookStick != null)
+            {
+                if (suppress)
+                {
+                    if (input.LookMouse.enabled) input.LookMouse.Disable();
+                    if (input.LookStick.enabled) input.LookStick.Disable();
+                }
+                else if (lookSuppressed && input.CurrentMode == InputRouter.Mode.Gameplay)
+                {
+                    input.LookMouse.Enable();
+                    input.LookStick.Enable();
+                }
+            }
+            lookSuppressed = suppress;
+            if (observer != null)
+            {
+                // The mouse orbits only while the cursor is captured for play; with the mouse free (Tab) only a right-drag outside the
+                // panel orbits, so dragging a slider or scrolling the panel never moves the camera. The stick works in both.
+                bool playing = input == null || input.CurrentMode == InputRouter.Mode.Gameplay;
+                observer.lookInput = suppress || (observer.Camera.enabled && input == null);
+                observer.MouseLookCaptured = playing;   // InputRouter locks the cursor in Gameplay mode
+                observer.StickLookAllowed = playing || panelMode;
+                observer.PanelScreenRect = showPanel && LayoutRects.TryGetValue("panel", out var pr) ? pr : Rect.zero;
+                // Frame the body in the middle of the free area left of the panel, so the panel never covers it.
+                observer.ScreenCenterX = observer.PanelScreenRect.width > 0f && Screen.width > 0 ? 0.5f * observer.PanelScreenRect.xMin / Screen.width : 0.5f;
+            }
+        }
+
+        // ---- the character rig's inspection inset (its F6 view) ----
+        /// <summary>Lower-left corner used by the rig's inset while the lab runs, so it never sits under the panel (right half).</summary>
+        public static readonly Rect LabInsetViewport = new Rect(0.015f, 0.03f, 0.30f, 0.40f);
+
+        public PlayerCharacterRig.InspectionView InsetView => characterRig != null ? characterRig.View : PlayerCharacterRig.InspectionView.Off;
+
+        void TakeInset()
+        {
+            if (characterRig == null || characterRig.InspectionCamera == null || !baseline.valid) return;
+            if (!baseline.rigRectValid) { baseline.rigRect = characterRig.InspectionCamera.rect; baseline.rigView = characterRig.View; baseline.rigRectValid = true; }
+            characterRig.InspectionCamera.rect = LabInsetViewport;
+            if (!insetChosen) characterRig.SetView(PlayerCharacterRig.InspectionView.Off);   // off during lab testing unless asked for
+        }
+        bool insetChosen;
+
+        /// <summary>Shift+F6 / panel: optional rig inset (off → rear ¾ → side → front), drawn lower-left, clear of the panel.</summary>
+        public void CycleInset()
+        {
+            if (characterRig == null) return;
+            TakeInset();
+            var values = (PlayerCharacterRig.InspectionView[])Enum.GetValues(typeof(PlayerCharacterRig.InspectionView));
+            characterRig.SetView(values[((int)characterRig.View + 1) % values.Length]);
+            insetChosen = characterRig.View != PlayerCharacterRig.InspectionView.Off;
+            Trace($"inspection inset: {characterRig.View} (lower left; Shift+F6)");
         }
 
         // ======================= previews =======================
@@ -816,16 +1098,22 @@ namespace DeathDebt.Experimental
                 LaunchPose(out var start, out _, out _);
                 launchMarker.position = start;
             }
+            RouteLook(true);
             var kb = Keyboard.current;
             if (kb == null) return;
             // TNC-HAZLAB-UX-01: while a number box on the panel has the keyboard, digits/Backspace/Tab are typing, not lab hotkeys.
             if (TypingInPanel) return;
+            // TNC-F06-007: F6 = main camera view (the rig's F6 inset is disabled while the lab runs); Shift+F6 = optional inset.
+            if (kb.f6Key.wasPressedThisFrame)
+            {
+                if (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed) CycleInset(); else CycleView();
+            }
             bool gameplay = input == null || input.CurrentMode == InputRouter.Mode.Gameplay;
             if ((gameplay && input != null && input.Restart != null && input.Restart.WasPressedThisFrame()) || kb.backspaceKey.wasPressedThisFrame) ResetLab("R");
             if (kb.digit1Key.wasPressedThisFrame) Fire();
             if (kb.digit2Key.wasPressedThisFrame) Replay();
-            if (kb.digit3Key.wasPressedThisFrame) SetPreset((HazardLabProfile.HitPreset)(((int)Profile.preset + 1) % 4));
-            if (kb.digit4Key.wasPressedThisFrame) SetView((ViewMode)(((int)View + 1) % 4));
+            if (kb.digit3Key.wasPressedThisFrame) SetPreset((HazardLabProfile.HitPreset)(((int)Profile.preset + 1) % 5));   // includes DistinctHits (F06-006)
+            if (kb.digit4Key.wasPressedThisFrame) CycleView();   // former View key, kept as an alias of F6
             if (kb.digit5Key.wasPressedThisFrame) NextClip();
             if (kb.digit6Key.wasPressedThisFrame) PreviewVfx();
             if (kb.digit7Key.wasPressedThisFrame) ClearVfx();
@@ -843,6 +1131,7 @@ namespace DeathDebt.Experimental
             if (input == null) return;
             panelMode = !panelMode;
             input.SetMode(panelMode ? InputRouter.Mode.Menu : baseline.inputMode);
+            RouteLook(true);   // SetMode re-enabled the motor's look actions: take them back at once in a camera view
         }
 
         void ReportProgressionWriters()

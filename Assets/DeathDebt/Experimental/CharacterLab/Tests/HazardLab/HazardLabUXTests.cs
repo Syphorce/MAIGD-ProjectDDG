@@ -135,6 +135,7 @@ namespace DeathDebt.Experimental.Tests
                 yield return Repaints();
 
                 // QA D-UX-QA-02: the longest badge (knocked down + i-frames showing) must fit beside the HP text.
+                lab.SetIFrameWindow(0.5f); // TNC-F06-007 (disclosed): the lab now defaults to the HCD's 0.10 s window; this test keeps its original premise, the production 0.5 s window.
                 lab.ResetLab("badge check");
                 lab.Fire();
                 yield return Until(() => r.Current == S.Ragdolled, 3f, "knockdown");
@@ -197,6 +198,7 @@ namespace DeathDebt.Experimental.Tests
         public IEnumerator HZL33_Volley3_Unprotected_ThreeDistinctShots_CountedSeparately_HoldRestarts_ControlOnce()
         {
             yield return Load();
+            lab.SetIFrameWindow(0.5f); // TNC-F06-007 (disclosed): the lab now defaults to the HCD's 0.10 s window; this test keeps its original premise, the production 0.5 s window.
             lab.ApplyRepeatHitSetup();
             Assert.AreEqual(3, lab.Profile.volleyShots, "default volley size");
             Assert.AreEqual(0.5f, lab.health.invulnerabilitySeconds, 1e-4f, "production i-frames untouched");
@@ -308,6 +310,7 @@ namespace DeathDebt.Experimental.Tests
         public IEnumerator HZL36_IFrames_RespectedByDefault_PushOnlyIsLabOption_NoDamage()
         {
             yield return Load();
+            lab.SetIFrameWindow(0.5f); // TNC-F06-007 (disclosed): the lab now defaults to the HCD's 0.10 s window; this test keeps its original premise, the production 0.5 s window.
             lab.ApplyRepeatHitSetup();
             Assert.IsFalse(lab.Profile.pushOnIFrameRejected, "default: production i-frame rule");
             lab.Profile.volleySpacing = 0.15f; // shot 3 lands inside shot 2's 0.5 s i-frames

@@ -97,7 +97,7 @@ namespace DeathDebt.Experimental.Editor
             rig.motor = motor;
             rig.restart = restart;
             rig.library = AssetDatabase.LoadAssetAtPath<CharacterVariationLibrary>(LibraryPath);
-            rig.startView = PlayerCharacterRig.InspectionView.Off; // F6 still cycles the inspection view
+            rig.startView = PlayerCharacterRig.InspectionView.Off; // F06-007: in the lab F6 = main camera; Shift+F6 cycles this inset
 
             var lab = GetOrAdd<HazardLabController>(root);
             var reaction = GetOrAdd<HazardLabReactionController>(root);

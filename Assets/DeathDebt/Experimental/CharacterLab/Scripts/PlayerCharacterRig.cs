@@ -24,6 +24,9 @@ namespace DeathDebt.Experimental
         [Tooltip("Corner of the screen used by the inspection camera (normalised viewport rect).")]
         public Rect inspectionViewport = new Rect(0.64f, 0.03f, 0.34f, 0.42f);
         public float inspectionDistance = 3.4f;
+        [Tooltip("TNC-F06-007: F6 cycles this inset. The Hazard Lab turns it off while the lab runs (there F6 changes the lab's main camera; " +
+                 "Shift+F6 or the panel button cycles the inset, drawn lower-left) and gives it back on disable. Other scenes keep F6.")]
+        public bool inspectionHotkey = true;
         [Tooltip("How far the body sits behind the camera (m). 0.28 keeps the collar and shoulders out of a downward look and the body inside the 0.35 m capsule. TEMP.")]
         public float firstPersonBackOffset = 0.28f;
         [Tooltip("Height of the worn body, top of the hair (m). Visual only: the player capsule keeps the production values (HCD 2026-10-29: 2.0 m). " +
@@ -113,7 +116,7 @@ namespace DeathDebt.Experimental
             if (kb.f3Key.wasPressedThisFrame) SetHead(Next(Skin), Hair, HairColour);
             if (kb.f4Key.wasPressedThisFrame) SetHead(Skin, Next(Hair), HairColour);
             if (kb.f5Key.wasPressedThisFrame) SetHead(Skin, Hair, Next(HairColour));
-            if (kb.f6Key.wasPressedThisFrame) SetView(Next(View));
+            if (inspectionHotkey && kb.f6Key.wasPressedThisFrame) SetView(Next(View));
             // MOVE-V1-P05: speed-tier comparison for the HCD (V1 only): F7 switches Physical ↔ Tier-mapped clip thresholds.
             if (kb.f7Key.wasPressedThisFrame && motor != null && motor.UsesLocomotionV1)
             {
@@ -312,7 +315,7 @@ namespace DeathDebt.Experimental
             if (!DrawsLegacyOverlay || Appearance == null) return; // P07 R1: never alongside an enabled PlaytestHUD
             GUI.Label(new Rect(12, 52, 1200, 22),
                 $"CHARACTER CV{OutfitId:00} {Appearance.preset.displayName} (F1/F2)  skin {Skin} (F3)  hair {Hair} (F4)  colour {HairColour} (F5)  " +
-                $"inspection [{View}] (F6)  |  anim {Driver?.StateName}  legs {Driver?.LegYaw:0}°{(Driver != null && Driver.Reversed ? " reversed" : "")}");
+                $"inspection [{View}] ({(inspectionHotkey ? "F6" : "Shift+F6")})  |  anim {Driver?.StateName}  legs {Driver?.LegYaw:0}°{(Driver != null && Driver.Reversed ? " reversed" : "")}");
         }
 #endif
     }
