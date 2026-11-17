@@ -1,0 +1,9 @@
+{
+ "note": "Frozen by the Engineering Lead 2026-11-15 before any generation. The agent refuses to run if any hash differs.",
+ "sha256": {
+  "Acc_S1_SweepTiming.cs": "4019be7016645439761addc69b58614c70060c68d40d46e3731a3125aaf7755f",
+  "Program.cs": "4e45a38c09438558a2530a42b7b0dc9f3f15774c34691ab338cff8a719e95ca9",
+  "CourseAcceptanceHarness.csproj": "40eaf531cb71ec19d063c4c7d57c47679b62baa417de61d9bb472df2451e6078",
+  "../compilecheck/CourseKitUnityCompile.csproj": "d68794663c208607505be3d113c3f5696d53a41030864292f0e87333d25c935b"
+ }
+}

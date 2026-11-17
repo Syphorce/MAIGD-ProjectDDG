@@ -2,6 +2,39 @@
 
 `agent.py` reads requirement records, scans the existing code, classifies each feature, gates on prerequisites, scores eligible work, has a model write the code, then recompiles and re-checks after every write, repairing within bounds or rolling back.
 
+## Version 2.1 (2026-11-15 ~20:30): strict runtime receipts, portable paths
+
+- **Receipts.** `verify_receipt()` replaces the 2.0 check, which accepted `{"result":"PASS"}` alone. A receipt must be a JSON object with the expected `requirement` and `result` exactly `"PASS"`. Its `sourceSha256` must cover every generated source of the requirement's writable prerequisites (`required_generated_sources()`, derived from the profile) with matching hashes. Its `scene` and `sceneSha256` must match the record's `externalScene`. Otherwise the requirement stays `blocked`, with the reason.
+- **Paths.** `--repo-root <capstone>` (default: two folders up; the agent refuses non-Unity folders). `--inputs-root <dir>` resolves `{inputs}` in the profile; the submission ships `evidence/inputs/`. Harness paths are passed as MSBuild global properties, so the frozen `.csproj` files are unchanged.
+- **Tests.** `python -I Tools/GoalAgent/tests/test_verify_receipt.py` (10 tests, no Unity).
+- Generation, scoring and the gameplay files are unchanged. The 2.0 run is kept as history (source copy and diff in the evidence folder `TNC-A5_2026-11-15/history_v2.0/`).
+
+```
+python -I Tools/GoalAgent/agent.py --profile course --repo-root <capstone> --inputs-root <dir> --logs-root <dir> --dry-run
+```
+
+## Version 2.0 (2026-11-15): profiles, GDD reading, course case study
+
+What changed from 1.0 (the Contracts run documented further down, which still runs unchanged as the default profile):
+* **Profiles.** `--profile course` loads `profiles/course/{config.json, features.json, acceptance/, compilecheck/}`. With no `--profile` the agent loads this folder's own files (Contracts, 2026-11-06).
+* **Reads the GDD.** `config.json > sources` names the GDD Rev 2 plain-text export (and the MGPS-002 ledger/decision files). Every requirement record cites passages (`sourceRefs`); each scan re-finds them, records line, section and hash, and puts the verbatim text in the writer prompt. A citation that cannot be found makes the record `blocked`. A coverage pass lists the course appendix's must/should statements and marks which ones the manifest cites.
+* **Six statuses.** `verified`, `unverified`, `partial`, `missing`, `blocked`, `out-of-scope`. Existing hand-built requirements (`kind: existing`) count as verified only if prior test results name the required passing tests and the source bytes still match the manifest those tests ran on.
+* **Weighted, transparent scoring.** `score = 3*hcdDirection + 3*playerImpact + 2*assignmentRelevance + 2*unlocks + 2*gap - 2*uncertainty - 2*changeRisk - effortHours`. Eligibility is a gate (authorized, traceable, writable, prerequisites verified). Ties go to lower change risk, then id. Every scan logs the score of every unverified item, including ineligible ones, with the reason it is ineligible.
+* **Unity code check.** `kind: unity-code` features compile offline against the Unity 6000.3.22f1 DLLs (`compilecheck/CourseKitUnityCompile.csproj`) and must satisfy a static contract (required calls into the verified logic, forbidden placeholders). Runtime behaviour is a separate `unity-external` requirement, proven only by an evidence file from the Unity owner that carries the SHA-256 of the generated files it tested.
+* **Stops** on: goal met, nothing eligible, iteration cap, writer-call/cost budget, wall time, or no progress (a repair producing byte-identical files).
+
+Course run (2026-11-15, `D:\3 - MAIGD\MAIGD-ProjectDDG-logs\TNC-A5_2026-11-15\agent_runs\run_20261116T002543Z`): 2 iterations, 2 writer calls (Sonnet), USD 0.28, 47 s. Generated `CourseKit/Scripts/Logic/Generated/CourseSweepWarningRules.cs` (11/11 frozen tests) and `CourseKit/Scripts/Generated/CourseSweeperWarning.cs` (Unity offline compile + contract), each verified on its first attempt. The repair loop and rollback were not exercised in this run either. The Play Mode requirement stayed blocked until the Unity owner supplied evidence.
+
+```
+python -I Tools/GoalAgent/agent.py --profile course --dry-run   # read GDD, scan, classify, score; no writes, no model
+python -I Tools/GoalAgent/agent.py --profile course             # full loop
+python -I Tools/GoalAgent/agent.py --profile course --resume <run_dir>   # rescan after Unity evidence arrives
+```
+
+---
+
+# Version 1.0 record (Contracts, 2026-11-06)
+
 ## Run
 ```
 python -I Tools/GoalAgent/agent.py --dry-run        # scan + score + choose only (no writes, no model calls)

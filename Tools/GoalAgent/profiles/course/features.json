@@ -1,0 +1,113 @@
+{
+  "featuresVersion": "2.1.0-course",
+  "scopeNote": "Scoped requirement records for HCD Level Design #1 (the HCD-authored eleven-section course). Each record cites the GDD/order passage it comes from; the agent re-finds every citation in the GDD export at every scan and blocks any record it cannot trace. 'hcdDirection' scores how directly the HCD-authorized order names the item; numeric warning thresholds are TEMP engineering defaults, not HCD-approved values. Existing records are classified from prior test evidence that applies only if the source bytes still match the CP3 manifest.",
+  "common": {
+    "namespace": "DeathDebt.Experimental.CourseKit",
+    "language": "C# 9 for Unity 6000.3. One public type per file named after the type (a small enum may share the file of the class that uses it). Keep comments short and factual. Mark tuning defaults as TEMP in tooltips. Do not modify or duplicate any existing CourseKit type."
+  },
+  "scoring": {
+    "formula": "score = 3*hcdDirection + 3*playerImpact + 2*assignmentRelevance + 2*unlocks + 2*gap - 2*uncertainty - 2*changeRisk - 1*effortHours. Inputs 0-5 except unlocks (number of records that list this one as a prerequisite), gap (missing 3, partial 2, unverified 1) and effortHours. Eligibility is a gate, not a weight: authorized, traceable, agent-writable, not failed earlier, every prerequisite verified. Ties: lower changeRisk, then id. Scores are planning estimates, not measurements.",
+    "weights": {"hcdDirection": 3, "playerImpact": 3, "assignmentRelevance": 2, "unlocks": 2, "gap": 2, "uncertainty": -2, "changeRisk": -2, "effortHours": -1}
+  },
+  "features": [
+    {
+      "id": "C-START-DWELL", "title": "Start zone: 3 s continuous dwell, leaving resets the dwell", "kind": "existing",
+      "sourceRefs": [{"source": "GDD", "anchor": "Start time: start-zone dwell 3.0 s"}, {"source": "GDD", "anchor": "Glowing starting zone inside approved Starting Lane"}],
+      "expectedSymbols": ["CourseRaceMachine"],
+      "evidence": {"testResultsXml": "{inputs}/INTEG-003/L1_10_FINAL_CourseKit_EditMode.TestResults.xml",
+                   "mustPass": ["Dwell_CompletesAtThreeSeconds_NotBefore", "Dwell_LeavingAtTwoPointNine_ResetsAndNextDwellStartsFromZero", "Dwell_RepeatedEnterExit_NeverStartsCountdown"],
+                   "sourceManifest": "{inputs}/INTEG-003/CP3_MANIFEST_sha256.txt",
+                   "sourceFiles": ["Assets/DeathDebt/Experimental/CourseKit/Scripts/Logic/CourseRaceMachine.cs"]}
+    },
+    {
+      "id": "C-COUNTDOWN-LOCK", "title": "Prestart countdown 5 to 0 with movement locked and hazards paused", "kind": "existing",
+      "sourceRefs": [{"source": "GDD", "anchor": "Visible prestart 5,4,3,2,1,0, movement locked during countdown"}],
+      "expectedSymbols": ["CourseRaceMachine"],
+      "evidence": {"testResultsXml": "{inputs}/INTEG-003/L1_10_FINAL_CourseKit_EditMode.TestResults.xml",
+                   "mustPass": ["Countdown_ShowsFiveToOne_AndReachesZeroExactlyWhenRunningBegins", "Countdown_IgnoresOccupancy_AndIncrementsRunIndexOnce", "PiecesActive_AndMovementLocked_FollowTheHcdRules"],
+                   "sourceManifest": "{inputs}/INTEG-003/CP3_MANIFEST_sha256.txt",
+                   "sourceFiles": ["Assets/DeathDebt/Experimental/CourseKit/Scripts/Logic/CourseRaceMachine.cs"]}
+    },
+    {
+      "id": "C-CLOCK-300", "title": "300 s race clock starts at zero of the countdown and does not run before it", "kind": "existing",
+      "sourceRefs": [{"source": "GDD", "anchor": "Start time: start-zone dwell 3.0 s"}],
+      "expectedSymbols": ["CourseRaceMachine"],
+      "evidence": {"testResultsXml": "{inputs}/INTEG-003/L1_10_FINAL_CourseKit_EditMode.TestResults.xml",
+                   "mustPass": ["RaceClock_GoesFrom300ToZero_ThenTimedOut", "RaceClock_DoesNotMoveDuringDwellOrCountdown"],
+                   "sourceManifest": "{inputs}/INTEG-003/CP3_MANIFEST_sha256.txt",
+                   "sourceFiles": ["Assets/DeathDebt/Experimental/CourseKit/Scripts/Logic/CourseRaceMachine.cs"]}
+    },
+    {
+      "id": "C-FINISH-ONCE", "title": "Valid finish before timeout resolves exactly once", "kind": "existing",
+      "sourceRefs": [{"source": "GDD", "anchor": "End on valid Finish Line trigger before timeout"}],
+      "expectedSymbols": ["CourseRaceMachine"],
+      "evidence": {"testResultsXml": "{inputs}/INTEG-003/L1_10_FINAL_CourseKit_EditMode.TestResults.xml",
+                   "mustPass": ["Finish_WhileRunning_ReturnsTrueOnce", "Finish_OnTheSameTickTheClockExpired_IsRefused", "Finish_OutsideRunning_IsRefused"],
+                   "sourceManifest": "{inputs}/INTEG-003/CP3_MANIFEST_sha256.txt",
+                   "sourceFiles": ["Assets/DeathDebt/Experimental/CourseKit/Scripts/Logic/CourseRaceMachine.cs"]}
+    },
+    {
+      "id": "C-SWEEP-WARN-LOGIC", "title": "Sweeper observable warning: arm-arrival timing rules (pure C#)", "kind": "logic",
+      "sourceRefs": [
+        {"source": "GDD", "anchor": "Sweeping Lane (04): drive central hub clockwise"},
+        {"source": "GDD", "anchor": "Each interactive piece should expose"},
+        {"source": "GDD", "anchor": "Threat readability: environmental traps and moving hazards"},
+        {"source": "MGPS_LEDGER", "anchor": "Sweeper (04): clockwise hub, four arms, Medium on contact, observable warning"}],
+      "prerequisites": [],
+      "scoreInputs": {"hcdDirection": 5, "playerImpact": 4, "assignmentRelevance": 5, "uncertainty": 2, "changeRisk": 1, "effortHours": 1},
+      "ownedPrefix": "Assets/DeathDebt/Experimental/CourseKit/Scripts/Logic/Generated/",
+      "acceptance": "Acc_S1_SweepTiming.cs",
+      "expectedSymbols": ["SweepWarningLevel", "CourseSweepWarningRules"],
+      "language": "C# 9, NO UnityEngine (this folder compiles into an assembly with noEngineReferences=true); use System and System.Math/MathF only. One file is enough.",
+      "spec": "Create in namespace DeathDebt.Experimental.CourseKit:\n- public enum SweepWarningLevel { None = 0, Approaching = 1, Imminent = 2 }\n- public static class CourseSweepWarningRules with:\n  * float ArmSpacingDegrees(int armCount): 360f / armCount; armCount < 1 throws ArgumentOutOfRangeException.\n  * float DegreesUntilNextArm(float degreesFromArmToTarget, int armCount): the input is the angle, measured in the sweeper's direction of travel, from any one arm to the target (any real value, may be negative or exceed 360). Arms are evenly spaced, so return the remaining travel of the nearest arm that has not yet passed the target, i.e. the input wrapped into [0, spacing). The result must never equal or exceed the spacing (guard float rounding: if the wrapped value is >= spacing return 0). Non-finite input (NaN or Infinity) returns float.PositiveInfinity.\n  * float SecondsUntilNextArm(float degreesFromArmToTarget, int armCount, float degreesPerSecond): DegreesUntilNextArm / |degreesPerSecond|; the direction is already contained in the angle, so the sign of the speed is ignored. |degreesPerSecond| < 1e-4 returns float.PositiveInfinity (a stopped sweeper never arrives).\n  * SweepWarningLevel Evaluate(bool sweeperActive, float distanceFromAxis, float sweepRadius, float secondsUntilArm, float approachSeconds, float imminentSeconds): None if the sweeper is not active (countdown or result screen), if distanceFromAxis > sweepRadius (outside the swept disc; equal counts as inside), if secondsUntilArm is NaN, infinite or negative, or if approachSeconds <= 0. A negative imminentSeconds means there is no Imminent stage; an imminentSeconds above approachSeconds is clamped to approachSeconds. Imminent when secondsUntilArm <= imminentSeconds; else Approaching when secondsUntilArm <= approachSeconds; else None (both thresholds inclusive).\n  * bool BlinkOn(float timeSeconds, float blinkHz): steady true when blinkHz <= 0; otherwise a square wave that is on for the first half of every period: floor(timeSeconds * blinkHz * 2) is even.\nUse float arithmetic (MathF / Math) only. These are the rules behind an observable warning that tells the player an arm is about to reach them; the Unity component that shows it is a separate feature."
+    },
+    {
+      "id": "C-SWEEP-WARN-COMPONENT", "title": "Sweeper observable warning: Unity component that tints the arms before an arm reaches the player", "kind": "unity-code",
+      "sourceRefs": [
+        {"source": "GDD", "anchor": "Sweeping Lane (04): drive central hub clockwise"},
+        {"source": "GDD", "anchor": "Every hazard is a concrete 3D object"},
+        {"source": "MGPS_LEDGER", "anchor": "Sweeper (04): clockwise hub, four arms, Medium on contact, observable warning"}],
+      "prerequisites": ["C-SWEEP-WARN-LOGIC"],
+      "scoreInputs": {"hcdDirection": 5, "playerImpact": 5, "assignmentRelevance": 5, "uncertainty": 2, "changeRisk": 2, "effortHours": 1.5},
+      "ownedPrefix": "Assets/DeathDebt/Experimental/CourseKit/Scripts/Generated/",
+      "contextFiles": ["Assets/DeathDebt/Experimental/CourseKit/Scripts/CourseRotator.cs", "Assets/DeathDebt/Experimental/CourseKit/Scripts/CourseContracts.cs"],
+      "expectedSymbols": ["CourseSweeperWarning"],
+      "language": "C# 9 for Unity 6000.3 (UnityEngine available; URP project). This folder compiles into the CourseKit runtime assembly, which references the CourseKit Logic assembly (CourseSweepWarningRules, SweepWarningLevel) and DeathDebt.Runtime. No UnityEditor code, no new packages, no per-frame allocations.",
+      "requiredPatterns": ["class\\s+CourseSweeperWarning\\s*:\\s*MonoBehaviour", "CourseSweepWarningRules\\.SecondsUntilNextArm", "CourseSweepWarningRules\\.Evaluate", "CourseSweepWarningRules\\.BlinkOn", "Vector3\\.SignedAngle", "MaterialPropertyBlock", "PieceActive", "SignedDegreesPerSecond", "void\\s+LateUpdate", "void\\s+OnDisable", "string\\s+ValidateConfiguration", "DefaultExecutionOrder"],
+      "forbiddenPatterns": ["TODO", "NotImplementedException", "FindObjectsOfType", "FindObjectsByType", "UnityEditor", "\\.material\\b", "\\.materials\\b"],
+      "spec": "Create public sealed class CourseSweeperWarning : MonoBehaviour in namespace DeathDebt.Experimental.CourseKit, with [DefaultExecutionOrder(-50)] so it runs after CourseRotator (-60) has posed the arms this frame, and [DisallowMultipleComponent]. Purpose: the observable warning for the Sweeping Lane: while the player stands inside the swept disc, the arms change colour shortly before the next arm reaches the player (steady Approaching colour, blinking Imminent colour), and return to their own look otherwise.\nSerialized fields (Header \"Sweeper warning - TEMP values\", each with a Tooltip):\n  CourseRotator rotator; Transform referenceArm (one arm; its direction from the rotator pivot marks arm 0); int armCount = 4; Transform target (the player; if null at Start, use GameObject.FindWithTag(\"Player\") once, inside try/catch for UnityException); float sweepRadius = 4.5f (horizontal reach of the arms from the axis, metres); float approachSeconds = 1.0f; float imminentSeconds = 0.4f; Renderer[] warningRenderers (renderers tinted while warning; if empty at Awake and rotator is set, use rotator.GetComponentsInChildren<Renderer>(true)); GameObject warningMarker (optional, active only while the level is not None); Color approachingColor = new Color(1f, 0.85f, 0.1f, 1f); Color imminentColor = new Color(1f, 1f, 1f, 1f); float blinkHz = 6f.\nRead-only properties for QA probes: SweepWarningLevel Level; float SecondsUntilArm; float DistanceFromAxis; int WarningsStarted (counts transitions from None to Approaching or Imminent); bool TintShown (true while the tint is currently applied).\nLateUpdate: if rotator or target is null -> level None. Otherwise: axis = rotator.transform.TransformDirection(rotator.localAxis) (fall back to Vector3.up if near zero), normalized; pivot = rotator.transform.position; toTarget = Vector3.ProjectOnPlane(target.position - pivot, axis); toArm = Vector3.ProjectOnPlane((referenceArm != null ? referenceArm.position : pivot + rotator.transform.forward) - pivot, axis); DistanceFromAxis = toTarget.magnitude. Angle convention: Vector3.SignedAngle(toArm, toTarget, axis) is positive when the arm must turn positively about the axis to reach the target, and CourseRotator turns positively when rotator.SignedDegreesPerSecond > 0; so degreesFromArmToTarget = signed angle when SignedDegreesPerSecond >= 0, else its negation. If toArm or toTarget is shorter than 1e-3 m treat the time as 0 when inside the radius. SecondsUntilArm = CourseSweepWarningRules.SecondsUntilNextArm(degreesFromArmToTarget, armCount, rotator.degreesPerSecond); Level = CourseSweepWarningRules.Evaluate(rotator.PieceActive && rotator.isActiveAndEnabled, DistanceFromAxis, sweepRadius, SecondsUntilArm, approachSeconds, imminentSeconds).\nVisuals: Approaching -> tint every warning renderer with approachingColor (steady). Imminent -> imminentColor while CourseSweepWarningRules.BlinkOn(Time.time, blinkHz), otherwise approachingColor. None -> clear the tint. Apply the tint with ONE cached MaterialPropertyBlock setting both \"_BaseColor\" (URP) and \"_Color\" (built-in) and renderer.SetPropertyBlock(block); clear it with renderer.SetPropertyBlock(null). Never touch renderer.material(s) (that would create material instances). Only call SetPropertyBlock when the displayed colour or on/off state changes, not every frame. warningMarker.SetActive(level != None) only when it changes. Skip null renderers.\nOnDisable: clear the tint, hide the marker, Level = None.\npublic string ValidateConfiguration(): null when usable, else a short message (rotator missing, armCount < 1, sweepRadius <= 0, approachSeconds <= 0)."
+    },
+    {
+      "id": "C-SWEEP-WARN-PLAYMODE", "title": "Sweeper observable warning wired into a protected course scene and observed in Play Mode", "kind": "unity-external",
+      "sourceRefs": [{"source": "GDD", "anchor": "Sweeping Lane (04): drive central hub clockwise"}],
+      "prerequisites": ["C-SWEEP-WARN-COMPONENT"],
+      "externalEvidence": "{inputs}/external/C-SWEEP-WARN-PLAYMODE.json",
+      "externalScene": "Assets/DeathDebt/Scenes/Experimental Scenes/TNC_A5_SweeperWarning_Candidate.unity",
+      "scopeNote": "The agent has no Unity Editor. The Unity integration owner wires the component into a protected copy of the course scene, runs a Play Mode probe and writes this evidence file with the SHA-256 of the generated files it tested."
+    },
+    {
+      "id": "C-PIECE-TELEGRAPH-OTHERS", "title": "Warning/telegraph on every other interactive piece (pads, movers, doors)", "kind": "logic", "authorized": false,
+      "sourceRefs": [{"source": "GDD", "anchor": "Each interactive piece should expose"}],
+      "scoreInputs": {"hcdDirection": 2, "playerImpact": 3, "assignmentRelevance": 3, "uncertainty": 4, "changeRisk": 3, "effortHours": 6},
+      "ownedPrefix": "Assets/DeathDebt/Experimental/CourseKit/Scripts/Logic/Generated/", "expectedSymbols": ["CoursePieceTelegraph"],
+      "scopeNote": "Appendix MGPS-V1 is a WORKING DRAFT ('should expose'); the HCD-authorized I4 order names an observable warning only for the sweeper (cube spawners already have one). Telegraphs for the other pieces need an HCD design decision first."
+    },
+    {
+      "id": "C-I7-GENERATOR", "title": "Procedural course generation from modules (I7)", "kind": "logic", "authorized": false,
+      "sourceRefs": [{"source": "GDD", "anchor": "Generation must produce an inspectable layout record"}, {"source": "GDD", "anchor": "Not approved: generator I7"}],
+      "scoreInputs": {"hcdDirection": 0, "playerImpact": 2, "assignmentRelevance": 2, "uncertainty": 5, "changeRisk": 4, "effortHours": 20},
+      "ownedPrefix": "Assets/DeathDebt/Experimental/CourseKit/Scripts/Logic/Generated/", "expectedSymbols": ["CourseGenerator"],
+      "scopeNote": "Explicitly not approved by the HCD (TNC-MGPS-002 approval line)."
+    },
+    {
+      "id": "C-SWEEP-BYPASS", "title": "Close the 1.1 m unswept strip along the sweeper walls", "kind": "blocked",
+      "sourceRefs": [{"source": "GDD", "anchor": "Check optional side bypass"}, {"source": "MGPS_DECISIONS", "anchor": "| 6 | Sweeper wall bypass"}],
+      "blockedReason": "open HCD decision #6 (geometry change to the HCD greybox); not a code gap the agent may decide"
+    },
+    {
+      "id": "C-VICTORY-CLIP", "title": "Real victory emote clip at the finish", "kind": "blocked",
+      "sourceRefs": [{"source": "GDD", "anchor": "11 Finish Line — timer stops and victory emote plays"}, {"source": "MGPS_DECISIONS", "anchor": "| 14 | Victory emote"}],
+      "blockedReason": "needs an animation asset the project does not have (stand-in Dance_Loop in use); asset sourcing is an HCD decision"
+    }
+  ]
+}

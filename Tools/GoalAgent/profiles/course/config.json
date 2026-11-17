@@ -1,0 +1,34 @@
+{
+  "profileNote": "HCD Level Design #1 (eleven-section ProBuilder obstacle course, TNC-MGPS-002 / TNC-INTEG-003). Added 2026-11-15 for MAIGD Assignment #5.",
+  "logsRoot": "D:/3 - MAIGD/MAIGD-ProjectDDG-logs/TNC-A5_2026-11-15/agent_runs",
+  "inputsRoot": "D:/3 - MAIGD/MAIGD-ProjectDDG-logs/TNC-A5_2026-11-15/inputs",
+  "pathsNote": "Author-machine defaults. Elsewhere pass --repo-root <capstone>, --inputs-root <package>/evidence/inputs and --logs-root <writable folder>. {inputs} in this profile resolves to --inputs-root.",
+  "claudeExeEnv": "CLAUDE_CODE_EXECPATH",
+  "writer": {"model": "sonnet", "maxTurns": 1, "timeoutSec": 280, "disallowedTools": "Bash,Edit,Write,Read,Glob,Grep,WebFetch,WebSearch,Task,NotebookEdit"},
+  "dotnet": {"project": "acceptance/CourseAcceptanceHarness.csproj", "timeoutSec": 240},
+  "unityCompile": {"project": "compilecheck/CourseKitUnityCompile.csproj", "timeoutSec": 240},
+  "limits": {"maxRepairsPerFeature": 3, "maxWriterCalls": 8, "maxWallSeconds": 1800, "maxCostUsd": 4.0, "maxIterations": 6},
+  "contextCharLimit": 14000,
+  "goal": ["C-SWEEP-WARN-LOGIC", "C-SWEEP-WARN-COMPONENT", "C-SWEEP-WARN-PLAYMODE"],
+  "scanPaths": ["Assets/DeathDebt/Experimental/CourseKit/Scripts"],
+  "sources": {
+    "GDD": {
+      "path": "{inputs}/GDD_Rev2_export_2026-11-15.txt",
+      "origin": "Google Doc 'Death Debt Rev 2' (1EciKk1gk_G5kyLPdFouI-MjsvnJw9-jpjSoubG5sXzM), plain-text export /export?format=txt fetched 2026-11-15; includes Appendix MGPS-V1 and the embedded TNC-MGPS-002 order",
+      "sectionPattern": "^(APPENDIX |TNC-MGPS-\\d+ \\||I[1-7] — |\\d+(\\.\\d+)+ [A-Z]|\\d+\\. [A-Z][^.]{0,70}$)"
+    },
+    "MGPS_LEDGER": {
+      "path": "{inputs}/MGPS-002/02_Implementation_Ledger.md",
+      "origin": "TNC-MGPS-002 implementation ledger (Engineering record of what was and was not delivered)"
+    },
+    "MGPS_DECISIONS": {
+      "path": "{inputs}/MGPS-002/10_Open_Risks_and_HCD_Decisions.md",
+      "origin": "TNC-MGPS-002 open HCD decisions"
+    }
+  },
+  "coverage": {
+    "source": "GDD",
+    "startAnchor": "APPENDIX MGPS-V1",
+    "note": "Normative statements of the course appendix + embedded order. The profile cites a scoped subset; uncited statements are listed so a reader can see what the manifest leaves out (most are process rules, already-delivered I1-I6 items or out-of-scope I7 generation)."
+  }
+}
