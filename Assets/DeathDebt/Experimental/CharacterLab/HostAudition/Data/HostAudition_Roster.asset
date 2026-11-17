@@ -1,0 +1,991 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de07a069f2f15084bb2abd2f6118fd19, type: 3}
+  m_Name: HostAudition_Roster
+  m_EditorClassIdentifier: DeathDebt.Experimental.HostAudition::DeathDebt.Experimental.HostAudition.HostAuditionRoster
+  candidates:
+  - displayName: SM_Gen_Chr_Business_Female_01
+    prefab: {fileID: 6597860165486235920, guid: 0a84514f554d6724098bbb2bd951d28b, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Business_Female_01.prefab
+    sourceGuid: 0a84514f554d6724098bbb2bd951d28b
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Business_Male_01
+    prefab: {fileID: 6346790247640168239, guid: 34e0c0478273ba845ab029d21cb52a79, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Business_Male_01.prefab
+    sourceGuid: 34e0c0478273ba845ab029d21cb52a79
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Jumpsuit_Female_01
+    prefab: {fileID: 3863946197356255772, guid: e19a6cb628a52034393bc3af10bf0a72, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Jumpsuit_Female_01.prefab
+    sourceGuid: e19a6cb628a52034393bc3af10bf0a72
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 25
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Jumpsuit_Male_01
+    prefab: {fileID: 1237103786066752629, guid: 6b755f2212fb17d4f8d6ee004f322f2c, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Jumpsuit_Male_01.prefab
+    sourceGuid: 6b755f2212fb17d4f8d6ee004f322f2c
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 25
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Peasent_Female_01
+    prefab: {fileID: 3898496384508839527, guid: 3c469630796c82c4387e97ea9923fb5c, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Peasent_Female_01.prefab
+    sourceGuid: 3c469630796c82c4387e97ea9923fb5c
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Peasent_Male_01
+    prefab: {fileID: 3755277747141990492, guid: 89e401adace34884084d47323dfed9fc, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Peasent_Male_01.prefab
+    sourceGuid: 89e401adace34884084d47323dfed9fc
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9775468
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Prisoner_Female_01
+    prefab: {fileID: 2651856903210286764, guid: eb54016f4b8b78e49b46d6ae66b3a976, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Prisoner_Female_01.prefab
+    sourceGuid: eb54016f4b8b78e49b46d6ae66b3a976
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Prisoner_Male_01
+    prefab: {fileID: 7229581758514280130, guid: 2d07864ce16f5e042a9bb64e7d61d8ff, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Prisoner_Male_01.prefab
+    sourceGuid: 2d07864ce16f5e042a9bb64e7d61d8ff
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Space_Male_01
+    prefab: {fileID: 85345772695510664, guid: f17f73fd88e335b499ab14d595ab4540, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Space_Male_01.prefab
+    sourceGuid: f17f73fd88e335b499ab14d595ab4540
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Street_Female_01
+    prefab: {fileID: 3458756976290546274, guid: 7b5fb4afed2fb4d4f8a267687405b11c, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Street_Female_01.prefab
+    sourceGuid: 7b5fb4afed2fb4d4f8a267687405b11c
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9775468
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Street_Female_02
+    prefab: {fileID: 9064580088405009711, guid: 2d9271186b9b6394698643d253e56181, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Street_Female_02.prefab
+    sourceGuid: 2d9271186b9b6394698643d253e56181
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Street_Female_03
+    prefab: {fileID: 3779599460037819802, guid: 078289b95e4329c4698859519204f23e, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Street_Female_03.prefab
+    sourceGuid: 078289b95e4329c4698859519204f23e
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Street_Female_04
+    prefab: {fileID: 3381359940843186067, guid: 415206fdf339ef44cbed508914a9a7e2, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Street_Female_04.prefab
+    sourceGuid: 415206fdf339ef44cbed508914a9a7e2
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9679593
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Street_Male_01
+    prefab: {fileID: 3989931881015276717, guid: 253e338a5c21f2d4691b62c2411dbf0d, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Street_Male_01.prefab
+    sourceGuid: 253e338a5c21f2d4691b62c2411dbf0d
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.984475
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Street_Male_02
+    prefab: {fileID: 2601170466289135297, guid: 0f895ab6fa2a7e9419ef17d25c18bf9c, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Street_Male_02.prefab
+    sourceGuid: 0f895ab6fa2a7e9419ef17d25c18bf9c
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9642495
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Street_Male_03
+    prefab: {fileID: 1315923550000629945, guid: 875a2010d705b604f8a5d36dd1a8b485, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Street_Male_03.prefab
+    sourceGuid: 875a2010d705b604f8a5d36dd1a8b485
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Street_Male_04
+    prefab: {fileID: 1988853622293806244, guid: 56f849b594aff0f429ad26bb10cf911f, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Street_Male_04.prefab
+    sourceGuid: 56f849b594aff0f429ad26bb10cf911f
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Underwear_Female_01
+    prefab: {fileID: 3013489617249285301, guid: 88df0389e96833a4ab4d5a21ed648138, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Underwear_Female_01.prefab
+    sourceGuid: 88df0389e96833a4ab4d5a21ed648138
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 27
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Underwear_Male_01
+    prefab: {fileID: 7179461242735521727, guid: 36763523c31ee7840bfd9fe0473b5259, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Underwear_Male_01.prefab
+    sourceGuid: 36763523c31ee7840bfd9fe0473b5259
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 27
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Doctor_01
+    prefab: {fileID: 543104539662932794, guid: 9b2210cbc5610264285b2b41102818cf, type: 3}
+    avatar: {fileID: 9000000, guid: c76303ec514aa48419a1ce1984875235, type: 3}
+    sourcePack: POLYGON Horror_Asylum_Unit
+    sourcePath: Assets/Synty/PolygonHorrorAsylum/Prefabs/Characters/SM_Chr_Doctor_01.prefab
+    sourceGuid: 7794f795763b29f4db9355bb4810d2fb
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.8866131
+    skinnedRenderers: 2
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Nurse_01
+    prefab: {fileID: 1644825358372291565, guid: 42a39db52be3ac442b8eaadc925be3ad, type: 3}
+    avatar: {fileID: 9000000, guid: c76303ec514aa48419a1ce1984875235, type: 3}
+    sourcePack: POLYGON Horror_Asylum_Unit
+    sourcePath: Assets/Synty/PolygonHorrorAsylum/Prefabs/Characters/SM_Chr_Nurse_01.prefab
+    sourceGuid: 2f8b2626967eb7e438ff581e6f4e727f
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.0393963
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Nurse_02
+    prefab: {fileID: 6826203149058893019, guid: 0a84120c92f67714295cc4efb757492d, type: 3}
+    avatar: {fileID: 9000000, guid: c76303ec514aa48419a1ce1984875235, type: 3}
+    sourcePack: POLYGON Horror_Asylum_Unit
+    sourcePath: Assets/Synty/PolygonHorrorAsylum/Prefabs/Characters/SM_Chr_Nurse_02.prefab
+    sourceGuid: 0a84120c92f67714295cc4efb757492d
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.0393963
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Orderly_01
+    prefab: {fileID: 3515931687270668373, guid: 2dfe02e797dc41a49afe13edfc859736, type: 3}
+    avatar: {fileID: 9000000, guid: c76303ec514aa48419a1ce1984875235, type: 3}
+    sourcePack: POLYGON Horror_Asylum_Unit
+    sourcePath: Assets/Synty/PolygonHorrorAsylum/Prefabs/Characters/SM_Chr_Orderly_01.prefab
+    sourceGuid: 2dfe02e797dc41a49afe13edfc859736
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.0393963
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Patient_Female_01
+    prefab: {fileID: 4845467797649250542, guid: 77306e028bcdef04dbbd18ac1334b8dc, type: 3}
+    avatar: {fileID: 9000000, guid: c76303ec514aa48419a1ce1984875235, type: 3}
+    sourcePack: POLYGON Horror_Asylum_Unit
+    sourcePath: Assets/Synty/PolygonHorrorAsylum/Prefabs/Characters/SM_Chr_Patient_Female_01.prefab
+    sourceGuid: 434f651681573c348876231c36fcc10c
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.0393963
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Patient_Male_01
+    prefab: {fileID: 4281144808632406600, guid: 30f45304c8457494db5ff359a2f4df8c, type: 3}
+    avatar: {fileID: 9000000, guid: c76303ec514aa48419a1ce1984875235, type: 3}
+    sourcePack: POLYGON Horror_Asylum_Unit
+    sourcePath: Assets/Synty/PolygonHorrorAsylum/Prefabs/Characters/SM_Chr_Patient_Male_01.prefab
+    sourceGuid: 4e22d839028495c4a99d34d6aff5c80a
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.0393963
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Patient_Male_02
+    prefab: {fileID: 4846902994553148561, guid: bddd4ca3652efed43a06bb0c35e7451f, type: 3}
+    avatar: {fileID: 9000000, guid: c76303ec514aa48419a1ce1984875235, type: 3}
+    sourcePack: POLYGON Horror_Asylum_Unit
+    sourcePath: Assets/Synty/PolygonHorrorAsylum/Prefabs/Characters/SM_Chr_Patient_Male_02.prefab
+    sourceGuid: 442cf0ea8d4101d41801a5023e445d8f
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1236253
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Patient_Male_03
+    prefab: {fileID: 5343779474004686979, guid: 5c657a9e40412e341bbfee0da29aca45, type: 3}
+    avatar: {fileID: 9000000, guid: c76303ec514aa48419a1ce1984875235, type: 3}
+    sourcePack: POLYGON Horror_Asylum_Unit
+    sourcePath: Assets/Synty/PolygonHorrorAsylum/Prefabs/Characters/SM_Chr_Patient_Male_03.prefab
+    sourceGuid: 3b384f25c861f884eb89aeb46781af72
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.0393963
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Patient_Male_04
+    prefab: {fileID: 9141178682663392212, guid: 5823ff62e73bdf04aab22de3e843f2a8, type: 3}
+    avatar: {fileID: 9000000, guid: c76303ec514aa48419a1ce1984875235, type: 3}
+    sourcePack: POLYGON Horror_Asylum_Unit
+    sourcePath: Assets/Synty/PolygonHorrorAsylum/Prefabs/Characters/SM_Chr_Patient_Male_04.prefab
+    sourceGuid: 5823ff62e73bdf04aab22de3e843f2a8
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.0393963
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Patient_Male_05
+    prefab: {fileID: 5338882974958879267, guid: 9b82dbf97a12cd749baf68459dace833, type: 3}
+    avatar: {fileID: 9000000, guid: e4267c239c86ad64087eb449f5fc4613, type: 3}
+    sourcePack: POLYGON Horror_Asylum_Unit
+    sourcePath: Assets/Synty/PolygonHorrorAsylum/Prefabs/Characters/SM_Chr_Patient_Male_05.prefab
+    sourceGuid: ec0057f9ac5a0c54681c372aa8e897f2
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9886808
+    skinnedRenderers: 1
+    bones: 51
+    scaleCorrection: 1
+  - displayName: SM_Chr_Security_Guard_01
+    prefab: {fileID: 2252839795870879464, guid: c05316cb8cfaedc48977401bd9575f1a, type: 3}
+    avatar: {fileID: 9000000, guid: c76303ec514aa48419a1ce1984875235, type: 3}
+    sourcePack: POLYGON Horror_Asylum_Unit
+    sourcePath: Assets/Synty/PolygonHorrorAsylum/Prefabs/Characters/SM_Chr_Security_Guard_01.prefab
+    sourceGuid: c05316cb8cfaedc48977401bd9575f1a
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.0393963
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Carny_01
+    prefab: {fileID: 2163959641084362884, guid: 16a65878d4f3f8d47bc396ad3a1a7aa6, type: 3}
+    avatar: {fileID: 9000000, guid: e183f672a1e475a4cbf5df478c9ea4aa, type: 3}
+    sourcePack: POLYGON Horror_Carnival_Un
+    sourcePath: Assets/Synty/PolygonHorrorCarnival/Prefabs/Characters/SM_Chr_Carny_01.prefab
+    sourceGuid: 16a65878d4f3f8d47bc396ad3a1a7aa6
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9802817
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Clown_Female_01
+    prefab: {fileID: 721031702024718336, guid: df722efd166709b4098c73b3ce181a87, type: 3}
+    avatar: {fileID: 9000000, guid: e183f672a1e475a4cbf5df478c9ea4aa, type: 3}
+    sourcePack: POLYGON Horror_Carnival_Un
+    sourcePath: Assets/Synty/PolygonHorrorCarnival/Prefabs/Characters/SM_Chr_Clown_Female_01.prefab
+    sourceGuid: df722efd166709b4098c73b3ce181a87
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1006856
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Clown_Male_01
+    prefab: {fileID: 5733646816380412267, guid: 3a82c57e80ca017499194fa67832ccb5, type: 3}
+    avatar: {fileID: 9000000, guid: e183f672a1e475a4cbf5df478c9ea4aa, type: 3}
+    sourcePack: POLYGON Horror_Carnival_Un
+    sourcePath: Assets/Synty/PolygonHorrorCarnival/Prefabs/Characters/SM_Chr_Clown_Male_01.prefab
+    sourceGuid: 3da243a40a44cfa4b8b5b0af6217d7e1
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.0186732
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_FortuneTeller_01
+    prefab: {fileID: 3210310533669580292, guid: 913bbbcbe6ae2a041a8323d759db4cdc, type: 3}
+    avatar: {fileID: 9000000, guid: e183f672a1e475a4cbf5df478c9ea4aa, type: 3}
+    sourcePack: POLYGON Horror_Carnival_Un
+    sourcePath: Assets/Synty/PolygonHorrorCarnival/Prefabs/Characters/SM_Chr_FortuneTeller_01.prefab
+    sourceGuid: 913bbbcbe6ae2a041a8323d759db4cdc
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9714329
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_RingLeader_01
+    prefab: {fileID: 5258448720497721257, guid: 4d9fc1a9b4a7518459a7df723d37d1eb, type: 3}
+    avatar: {fileID: 9000000, guid: e183f672a1e475a4cbf5df478c9ea4aa, type: 3}
+    sourcePack: POLYGON Horror_Carnival_Un
+    sourcePath: Assets/Synty/PolygonHorrorCarnival/Prefabs/Characters/SM_Chr_RingLeader_01.prefab
+    sourceGuid: ae7975e97974de741b158ac4232b47d9
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.033341
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Slim_01
+    prefab: {fileID: 7488393946193183980, guid: 68c0a0b7ca05b074c883f9abcfe82cd2, type: 3}
+    avatar: {fileID: 9000000, guid: e183f672a1e475a4cbf5df478c9ea4aa, type: 3}
+    sourcePack: POLYGON Horror_Carnival_Un
+    sourcePath: Assets/Synty/PolygonHorrorCarnival/Prefabs/Characters/SM_Chr_Slim_01.prefab
+    sourceGuid: b3e309ebb898c8541ab8158a5f13ba9a
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9714329
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Strongman_01
+    prefab: {fileID: 7802576097078662433, guid: 2decf3b46e5fe87498a74a5387aaa48a, type: 3}
+    avatar: {fileID: 9000000, guid: b521cc4599a11134db62464f29418697, type: 3}
+    sourcePack: POLYGON Horror_Carnival_Un
+    sourcePath: Assets/Synty/PolygonHorrorCarnival/Prefabs/Characters/SM_Chr_Strongman_01.prefab
+    sourceGuid: 4a108aec00194ce4ba6a83f7784f2c20
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.0012147
+    skinnedRenderers: 1
+    bones: 51
+    scaleCorrection: 1
+  - displayName: SM_Chr_Visitor_Female_01
+    prefab: {fileID: 4281755683011556810, guid: 56bba060a348c50499f4048f3b760b8a, type: 3}
+    avatar: {fileID: 9000000, guid: e183f672a1e475a4cbf5df478c9ea4aa, type: 3}
+    sourcePack: POLYGON Horror_Carnival_Un
+    sourcePath: Assets/Synty/PolygonHorrorCarnival/Prefabs/Characters/SM_Chr_Visitor_Female_01.prefab
+    sourceGuid: 522dfe1b220799a4999cdf361c79beaf
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9714329
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Visitor_Male_01
+    prefab: {fileID: 8560535545504103098, guid: c4f98ef897921ef4db6377815bde00f5, type: 3}
+    avatar: {fileID: 9000000, guid: e183f672a1e475a4cbf5df478c9ea4aa, type: 3}
+    sourcePack: POLYGON Horror_Carnival_Un
+    sourcePath: Assets/Synty/PolygonHorrorCarnival/Prefabs/Characters/SM_Chr_Visitor_Male_01.prefab
+    sourceGuid: d8b9c9d57787c314bbd09711d52ce127
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9714329
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: Character_Female_Face_01_FixedScale
+    prefab: {fileID: 2151131426784420388, guid: 16d414309aee5534bb9124c86367882c, type: 3}
+    avatar: {fileID: 9000000, guid: 43b8bc78a133b604f86dec829cd8321e, type: 3}
+    sourcePack: POLYGON Prototype_Unity_20
+    sourcePath: Assets/Synty/PolygonPrototype/Prefabs/Characters/Character_Female_Face_01_FixedScale.prefab
+    sourceGuid: 16d414309aee5534bb9124c86367882c
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9539926
+    skinnedRenderers: 6
+    bones: 48
+    scaleCorrection: 1
+  - displayName: Character_Female_NoFace_01_FixedScale
+    prefab: {fileID: 2151131426784420388, guid: 509223f9ef5fc8343ac57e8c8f8a7550, type: 3}
+    avatar: {fileID: 9000000, guid: 43b8bc78a133b604f86dec829cd8321e, type: 3}
+    sourcePack: POLYGON Prototype_Unity_20
+    sourcePath: Assets/Synty/PolygonPrototype/Prefabs/Characters/Character_Female_NoFace_01_FixedScale.prefab
+    sourceGuid: 509223f9ef5fc8343ac57e8c8f8a7550
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9539926
+    skinnedRenderers: 6
+    bones: 48
+    scaleCorrection: 1
+  - displayName: Character_Male_Face_01_FixedScale
+    prefab: {fileID: 2151131426784420388, guid: bb0546db0edf6294fbf54f2aa895674b, type: 3}
+    avatar: {fileID: 9000000, guid: 43b8bc78a133b604f86dec829cd8321e, type: 3}
+    sourcePack: POLYGON Prototype_Unity_20
+    sourcePath: Assets/Synty/PolygonPrototype/Prefabs/Characters/Character_Male_Face_01_FixedScale.prefab
+    sourceGuid: bb0546db0edf6294fbf54f2aa895674b
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9539926
+    skinnedRenderers: 6
+    bones: 48
+    scaleCorrection: 1
+  - displayName: Character_Male_NoFace_01_FixedScale
+    prefab: {fileID: 2151131426784420388, guid: e16e767da6f23f04687bbea5851a2391, type: 3}
+    avatar: {fileID: 9000000, guid: 43b8bc78a133b604f86dec829cd8321e, type: 3}
+    sourcePack: POLYGON Prototype_Unity_20
+    sourcePath: Assets/Synty/PolygonPrototype/Prefabs/Characters/Character_Male_NoFace_01_FixedScale.prefab
+    sourceGuid: e16e767da6f23f04687bbea5851a2391
+    inventoryStatus: Already-present
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9539926
+    skinnedRenderers: 6
+    bones: 48
+    scaleCorrection: 1
+  - displayName: SM_Chr_Crew_01_F
+    prefab: {fileID: 2808514409772201363, guid: ce83ec02ba0a8864d9e1ccace3327204, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Crew_01_F.prefab
+    sourceGuid: c129a2803894a5047a0a2ab12f9fe53a
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Crew_01_M
+    prefab: {fileID: 6242047896358394170, guid: f47d1c9eff98f4546be3f87f594e677c, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Crew_01_M.prefab
+    sourceGuid: 6ac2d25b93172184787b6f92c5297c1e
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Crew_02_F
+    prefab: {fileID: 1920784578474227366, guid: 26bb85e0597ddcb429d843d2a5a05e84, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Crew_02_F.prefab
+    sourceGuid: 26bb85e0597ddcb429d843d2a5a05e84
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Crew_02_M
+    prefab: {fileID: 8537669187681638896, guid: 5ef1395ef7dbbfa4baaf1bc46ac30c98, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Crew_02_M.prefab
+    sourceGuid: 5ef1395ef7dbbfa4baaf1bc46ac30c98
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Crew_03_F
+    prefab: {fileID: 8145440054701661900, guid: 166b6d5eb76ddef4eb5c219a94de4b1a, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Crew_03_F.prefab
+    sourceGuid: f6e7a5c84c5c42e4dbfecc909caf6ce4
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Crew_03_M
+    prefab: {fileID: 4367412821761698, guid: 606b01bd303b12b47b8ea547413b1062, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Crew_03_M.prefab
+    sourceGuid: 606b01bd303b12b47b8ea547413b1062
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Mining_Suit_01
+    prefab: {fileID: 322622232359122115, guid: 90da31c8cad82314fbaaf444ff356fa7, type: 3}
+    avatar: {fileID: 9000000, guid: 7cc29baf15fb20440a69c41ebf912197, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Mining_Suit_01.prefab
+    sourceGuid: 64ebade4143df5547a07f4977b196f94
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1035466
+    skinnedRenderers: 2
+    bones: 51
+    scaleCorrection: 1
+  - displayName: SM_Chr_Space_Suit_01_F
+    prefab: {fileID: 3860782998860799043, guid: 7e418b2b4ee5ede42b81b9ba0b847a30, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Space_Suit_01_F.prefab
+    sourceGuid: 7e418b2b4ee5ede42b81b9ba0b847a30
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Space_Suit_01_F_Dead
+    prefab: {fileID: 3790445940194866989, guid: d072fceddee77d44c9897b9d828ba54a, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Space_Suit_01_F_Dead.prefab
+    sourceGuid: d072fceddee77d44c9897b9d828ba54a
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: posed/dressed as a dead variant (still rigged)
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Space_Suit_01_M
+    prefab: {fileID: 271138342432340476, guid: 58b081d5430835c40bb6a65dc15dd274, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Space_Suit_01_M.prefab
+    sourceGuid: 58b081d5430835c40bb6a65dc15dd274
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Space_Suit_01_M_Dead
+    prefab: {fileID: 4877928469296452528, guid: e807803929788ef429e0311c6bf5908a, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Space_Suit_01_M_Dead.prefab
+    sourceGuid: e807803929788ef429e0311c6bf5908a
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: posed/dressed as a dead variant (still rigged)
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Space_Suit_02_F
+    prefab: {fileID: 771543727522291767, guid: 6d1f5b92c3b4d3546bf53dc13d4cfb31, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Space_Suit_02_F.prefab
+    sourceGuid: 6d1f5b92c3b4d3546bf53dc13d4cfb31
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Space_Suit_02_F_Dead
+    prefab: {fileID: 4246732093047600565, guid: a019eace582684243abc3103dd27172c, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Space_Suit_02_F_Dead.prefab
+    sourceGuid: a019eace582684243abc3103dd27172c
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: posed/dressed as a dead variant (still rigged)
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Space_Suit_02_M
+    prefab: {fileID: 1465619990155988386, guid: 6be410ba06e172e4590241f092bb2070, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Space_Suit_02_M.prefab
+    sourceGuid: 6be410ba06e172e4590241f092bb2070
+    inventoryStatus: Imported by F06-006 (GUID-preserving)
+    humanlike: 1
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Space_Suit_02_M_Dead
+    prefab: {fileID: 6023746240333356914, guid: 802f54e5b9a3cc44882846c91f10feff, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Space_Suit_02_M_Dead.prefab
+    sourceGuid: c6f9611e08a036c4cb86624aaf2805ad
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 1
+    rigStatus: 0
+    blocker: posed/dressed as a dead variant (still rigged)
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Charred_01
+    prefab: {fileID: 1230988377752467907, guid: e0b13cff52ec7744ab98183b162bcc48, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Charred_01.prefab
+    sourceGuid: e0b13cff52ec7744ab98183b162bcc48
+    inventoryStatus: Already-present
+    humanlike: 0
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Robot_01
+    prefab: {fileID: 2242111600426174931, guid: a7543fce49601494489b3edcae2284ae, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Robot_01.prefab
+    sourceGuid: a7543fce49601494489b3edcae2284ae
+    inventoryStatus: Already-present
+    humanlike: 0
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Gen_Chr_Skeleton_01
+    prefab: {fileID: 3019351386366890193, guid: 5f1e3ed9628a12543adb9c996e045e24, type: 3}
+    avatar: {fileID: 9000000, guid: b483452accc2f0e4d905f130aaa38390, type: 3}
+    sourcePack: POLYGON BubblegumKillStick
+    sourcePath: Assets/Synty/PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Skeleton_01.prefab
+    sourceGuid: 5f1e3ed9628a12543adb9c996e045e24
+    inventoryStatus: Already-present
+    humanlike: 0
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9551591
+    skinnedRenderers: 23
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Animatronic_01
+    prefab: {fileID: 9141770536149908839, guid: c4ed103d6b80c1446ab419b0b259f91c, type: 3}
+    avatar: {fileID: 9000000, guid: e183f672a1e475a4cbf5df478c9ea4aa, type: 3}
+    sourcePack: POLYGON Horror_Carnival_Un
+    sourcePath: Assets/Synty/PolygonHorrorCarnival/Prefabs/Characters/SM_Chr_Animatronic_01.prefab
+    sourceGuid: ff0c1dee51e49a444bc9333b8bd402c9
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 0
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.3345947
+    skinnedRenderers: 11
+    bones: 50
+    scaleCorrection: 1
+  - displayName: Character_Dummy_Female_01_FixedScale
+    prefab: {fileID: 2151131426784420388, guid: c25ecc65e2662d6468bcba4b42a1ab5e, type: 3}
+    avatar: {fileID: 9000000, guid: 43b8bc78a133b604f86dec829cd8321e, type: 3}
+    sourcePack: POLYGON Prototype_Unity_20
+    sourcePath: Assets/Synty/PolygonPrototype/Prefabs/Characters/Character_Dummy_Female_01_FixedScale.prefab
+    sourceGuid: c25ecc65e2662d6468bcba4b42a1ab5e
+    inventoryStatus: Already-present
+    humanlike: 0
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9539927
+    skinnedRenderers: 6
+    bones: 48
+    scaleCorrection: 1
+  - displayName: Character_Dummy_Male_01_FixedScale
+    prefab: {fileID: 2151131426784420388, guid: dc494f42aedd60c4a85be02ec2b22ec4, type: 3}
+    avatar: {fileID: 9000000, guid: 43b8bc78a133b604f86dec829cd8321e, type: 3}
+    sourcePack: POLYGON Prototype_Unity_20
+    sourcePath: Assets/Synty/PolygonPrototype/Prefabs/Characters/Character_Dummy_Male_01_FixedScale.prefab
+    sourceGuid: dc494f42aedd60c4a85be02ec2b22ec4
+    inventoryStatus: Already-present
+    humanlike: 0
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 1.9539926
+    skinnedRenderers: 6
+    bones: 48
+    scaleCorrection: 1
+  - displayName: SM_Chr_Alien_01
+    prefab: {fileID: 3661974556621726793, guid: a6308a30dba45d2458bd6947cf712c50, type: 3}
+    avatar: {fileID: 9000000, guid: 7cc29baf15fb20440a69c41ebf912197, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Alien_01.prefab
+    sourceGuid: 919f472fcdedf0744842889058118e97
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 0
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1035466
+    skinnedRenderers: 2
+    bones: 51
+    scaleCorrection: 1
+  - displayName: SM_Chr_Android_01
+    prefab: {fileID: 6095863279911907883, guid: 50db5d5f1cb130a48a2f07e4c631f328, type: 3}
+    avatar: {fileID: 9000000, guid: 4ac56c9a337a5bf4e9df3815989bae24, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Android_01.prefab
+    sourceGuid: 4ced3dcb1224c11428f4e0eadd61aaf0
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 0
+    rigStatus: 0
+    blocker: 
+    measuredHeight: 2.1650167
+    skinnedRenderers: 18
+    bones: 50
+    scaleCorrection: 1
+  - displayName: SM_Chr_Carny_MutantHead_01
+    prefab: {fileID: 2692925277088410984, guid: edc1ad1c2d70c8c4f9079665aae19ee4, type: 3}
+    avatar: {fileID: 0}
+    sourcePack: POLYGON Horror_Carnival_Un
+    sourcePath: Assets/Synty/PolygonHorrorCarnival/Prefabs/Characters/Attachments/SM_Chr_Carny_MutantHead_01.prefab
+    sourceGuid: edc1ad1c2d70c8c4f9079665aae19ee4
+    inventoryStatus: 'Imported by F06-006 (GUID-preserving; ambiguous: static head
+      mesh)'
+    humanlike: 0
+    rigStatus: 3
+    blocker: no skinned mesh (static figure)
+    measuredHeight: 0.46327406
+    skinnedRenderers: 0
+    bones: 0
+    scaleCorrection: 1
+  - displayName: SM_Chr_Zub_01
+    prefab: {fileID: 6366172539914867115, guid: 34431e5458dfd924ab9a6f64c2b94a24, type: 3}
+    avatar: {fileID: 9000000, guid: 824ad5be697881041bea389b078c26cb, type: 3}
+    sourcePack: POLYGON SciFi_Horror_Unity
+    sourcePath: Assets/Synty/PolygonSciFiHorror/Prefabs/Characters/SM_Chr_Zub_01.prefab
+    sourceGuid: cae14c13f37aa3f42942424e8a6b6a83
+    inventoryStatus: Already-present-as-TNC-Variant (different GUID; audition uses
+      the project copy)
+    humanlike: 0
+    rigStatus: 1
+    blocker: 'Generic rig: the shared humanoid Host clips cannot retarget; needs
+      its own clips or custom rigging'
+    measuredHeight: 0.29869938
+    skinnedRenderers: 1
+    bones: 8
+    scaleCorrection: 1

@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2c41f6bd2de6b443964d3657b8ba505, type: 3}
+  m_Name: HostAudition_PerformanceSet
+  m_EditorClassIdentifier: DeathDebt.Experimental.HostAudition::DeathDebt.Experimental.HostAudition.HostPerformanceSet
+  controller: {fileID: 9100000, guid: 186b9de79e9bd8b4290b22d840a8d2fa, type: 2}
+  states:
+  - id: S1_NeutralIdle
+    label: Neutral idle
+    clip: {fileID: 7994627924475153551, guid: 9a7de97a3e277a741afc0bd3f0efe720, type: 3}
+    mode: 0
+    poseTime: 0
+    speed: 1
+    fitNote: 'Direct match: standing idle loop (UAL1 Idle_Loop).'
+  - id: S2_WarmWelcome
+    label: Welcome
+    clip: {fileID: -2328835098782832033, guid: 9a7de97a3e277a741afc0bd3f0efe720, type: 3}
+    mode: 0
+    poseTime: 0
+    speed: 1
+    fitNote: 'SUBSTITUTE: one-hand forward reach (UAL1 Interact), not an open-hand
+      welcome. Gap: no welcome/greet clip owned.'
+  - id: S3_ExplainPoint
+    label: Explain
+    clip: {fileID: 6476497563760123848, guid: 9a7de97a3e277a741afc0bd3f0efe720, type: 3}
+    mode: 0
+    poseTime: 0
+    speed: 1
+    fitNote: 'PARTIAL: talking-gesture idle (UAL1 Idle_Talking_Loop). Gap: no pointing-toward-the-course
+      clip.'
+  - id: S4_Celebrate
+    label: Celebrate
+    clip: {fileID: 8800687838965813479, guid: 9a7de97a3e277a741afc0bd3f0efe720, type: 3}
+    mode: 0
+    poseTime: 0
+    speed: 1
+    fitNote: 'SUBSTITUTE (weak): dance loop (UAL1 Dance_Loop). Gap: no applause/acknowledge-audience
+      clip.'
+  - id: S5_Disappointment
+    label: Disappointed
+    clip: {fileID: -245273357908900549, guid: 9a7de97a3e277a741afc0bd3f0efe720, type: 3}
+    mode: 1
+    poseTime: 0.35
+    speed: 0
+    fitNote: 'STATIC POSE SUBSTITUTE: held frame of UAL1 Hit_Chest. Gap: no restrained-disappointment
+      clip.'
+  - id: S6_ColdPause
+    label: Cold pause
+    clip: {fileID: 8324860437086164814, guid: 9a7de97a3e277a741afc0bd3f0efe720, type: 3}
+    mode: 1
+    poseTime: 0.5
+    speed: 0
+    fitNote: 'STATIC POSE SUBSTITUTE: held frame of UAL1 Sword_Idle (stiff guarded
+      stance, no sword). Gap: no arms-crossed/closed clip.'
+  crossFade: 0.25

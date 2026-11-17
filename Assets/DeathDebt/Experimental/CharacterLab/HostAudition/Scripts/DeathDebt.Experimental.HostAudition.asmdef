@@ -1,0 +1,16 @@
+{
+    "name": "DeathDebt.Experimental.HostAudition",
+    "rootNamespace": "DeathDebt.Experimental.HostAudition",
+    "references": [
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
