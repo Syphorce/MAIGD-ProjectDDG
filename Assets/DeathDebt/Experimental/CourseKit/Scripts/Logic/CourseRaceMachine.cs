@@ -115,6 +115,13 @@ namespace DeathDebt.Experimental.CourseKit
                 case CourseState.Waiting:
                     if (playerInStartZone)
                     {
+                        if (rules.dwellSeconds <= 0f)
+                        {
+                            // TNC-F06-006 (L-16/L-17): no dwell configured = the countdown starts on the entry tick itself.
+                            // The countdown never cancels, so repeated in-zone ticks cannot start a second one.
+                            StartCountdown(ref tick);
+                            break;
+                        }
                         State = CourseState.Dwell;
                         DwellElapsed = 0f;
                         tick.dwellStarted = true;
@@ -131,15 +138,7 @@ namespace DeathDebt.Experimental.CourseKit
                         break;
                     }
                     DwellElapsed += dt;
-                    if (DwellElapsed >= rules.dwellSeconds)
-                    {
-                        State = CourseState.Countdown;
-                        CountdownRemaining = rules.countdownSeconds;
-                        ClockRemaining = rules.raceSeconds;
-                        Practice = false;
-                        RunIndex++;
-                        tick.countdownStarted = true;
-                    }
+                    if (DwellElapsed >= rules.dwellSeconds) StartCountdown(ref tick);
                     break;
 
                 case CourseState.Countdown:
@@ -168,6 +167,16 @@ namespace DeathDebt.Experimental.CourseKit
         }
 
         /// <summary>Valid only while Running. Returns true exactly once per run.</summary>
+        void StartCountdown(ref CourseTick tick)
+        {
+            State = CourseState.Countdown;
+            CountdownRemaining = rules.countdownSeconds;
+            ClockRemaining = rules.raceSeconds;
+            Practice = false;
+            RunIndex++;
+            tick.countdownStarted = true;
+        }
+
         public bool NotifyFinish()
         {
             if (State != CourseState.Running) return false;

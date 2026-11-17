@@ -27,6 +27,9 @@ namespace DeathDebt
 
         [Tooltip("Start the lab in third person (HCD D8).")]
         public bool startInThirdPerson = true;
+        [Tooltip("TNC-F06-006 (opt-in, default off): keep third person. The view-toggle input and SetThirdPerson(false) are ignored. " +
+                 "Set only in scenes that must stay third person (the F06 isolated HCD course).")]
+        public bool lockThirdPerson = false;
         [Tooltip("TEMP. Pivot offset from the eye point in the player's frame (m). +x = right shoulder (DR-14, no swap).")]
         public Vector3 shoulderOffset = new Vector3(0.55f, 0f, 0f);
         [Tooltip("TEMP. Boom length behind the pivot (m).")]
@@ -62,12 +65,16 @@ namespace DeathDebt
 
         void Start()
         {
-            if (!explicitlySet) SetThirdPerson(startInThirdPerson, instant: true);
+            if (!explicitlySet) SetThirdPerson(startInThirdPerson || lockThirdPerson, instant: true);
         }
+
+        /// <summary>Count of first-person requests refused by <see cref="lockThirdPerson"/> (QA evidence).</summary>
+        public int FirstPersonRequestsRefused { get; private set; }
 
         /// <summary>Switches the view. Instant skips the blend (spawn, tests).</summary>
         public void SetThirdPerson(bool thirdPerson, bool instant = false)
         {
+            if (!thirdPerson && lockThirdPerson) { FirstPersonRequestsRefused++; return; }   // TNC-F06-006
             explicitlySet = true;
             bool changed = thirdPerson != IsThirdPerson;
             IsThirdPerson = thirdPerson;
@@ -86,7 +93,11 @@ namespace DeathDebt
 
         void Update()
         {
-            if (input != null && input.View != null && input.View.WasPressedThisFrame()) SetThirdPerson(!IsThirdPerson);
+            if (input != null && input.View != null && input.View.WasPressedThisFrame())
+            {
+                if (lockThirdPerson) { FirstPersonRequestsRefused++; if (!IsThirdPerson) SetThirdPerson(true); }   // TNC-F06-006
+                else SetThirdPerson(!IsThirdPerson);
+            }
         }
 
         void LateUpdate()

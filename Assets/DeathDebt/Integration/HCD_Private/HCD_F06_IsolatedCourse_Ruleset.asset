@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52058079218366447a7a99f452490595, type: 3}
+  m_Name: HCD_F06_IsolatedCourse_Ruleset
+  m_EditorClassIdentifier: DeathDebt.Experimental.CourseKit::DeathDebt.Experimental.CourseKit.CourseRuleset
+  race:
+    dwellSeconds: 0
+    countdownSeconds: 5
+    raceSeconds: 300
+  impact:
+    lightMinSpeed: 1
+    mediumMinSpeed: 3.5
+    heavyMinSpeed: 8
+    mediumDamage: 10
+    heavyDamage: 20
+    mediumHoldSeconds: 0.6
+    heavyStunSeconds: 2.5
+    postRecoveryImmunitySeconds: 1
+  lightPushSpeed: 5
+  lightPushDamping: 6
+  levelPayout: 100
+  bonusMultiplier: 2
+  demoRewardOnly: 1
+  carriedSphereOnVoidFall: 0
+  sphereStartRadius: 7
+  baseSeed: 20261115
+  rerollDoorsEachOfficialRun: 1
+  killPlaneY: -12
+  practiceRestoresHealth: 1
