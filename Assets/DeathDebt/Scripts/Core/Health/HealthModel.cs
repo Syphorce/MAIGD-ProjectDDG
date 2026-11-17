@@ -99,7 +99,14 @@ namespace DeathDebt.Core.Health
         /// A hazard contact at time <paramref name="now"/> during physics step <paramref name="stepKey"/>.
         /// Contacts sharing a step key resolve as one hit worth the highest damage among them.
         /// </summary>
-        public HitResult ApplyHit(int damage, double now, long stepKey)
+        public HitResult ApplyHit(int damage, double now, long stepKey) => ApplyHit(damage, now, stepKey, false);
+
+        /// <summary>
+        /// TNC-F06-006 (HCD L-03/L-04): <paramref name="ignoreInvulnerabilityWindow"/> = true skips ONLY the post-hit window check, for a
+        /// caller that has already established this is a DISTINCT projectile (Hazard Lab, body down). Death, no-damage, the same-step
+        /// rule, Guard and the start of a fresh window all still apply. Every existing caller passes false (unchanged behaviour).
+        /// </summary>
+        public HitResult ApplyHit(int damage, double now, long stepKey, bool ignoreInvulnerabilityWindow)
         {
             if (IsDead) return Result(HitOutcome.IgnoredDead, 0);
             if (damage <= 0) return Result(HitOutcome.IgnoredNoDamage, 0);
@@ -112,7 +119,7 @@ namespace DeathDebt.Core.Health
                 return Damage(extra, HitOutcome.UpgradedSameStep);
             }
 
-            if (IsInvulnerable(now)) return Result(HitOutcome.IgnoredInvulnerable, 0);
+            if (!ignoreInvulnerabilityWindow && IsInvulnerable(now)) return Result(HitOutcome.IgnoredInvulnerable, 0);
 
             lastHitStep = stepKey;
             invulnerableUntil = now + InvulnerabilitySeconds;

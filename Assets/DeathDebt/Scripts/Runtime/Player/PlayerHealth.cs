@@ -112,11 +112,20 @@ namespace DeathDebt
         }
 
         /// <summary>A hazard contact. True when it counted (the hazard is consumed); false lets it fly on.</summary>
-        public bool TryHit(Hazard hazard)
+        public bool TryHit(Hazard hazard) => TryHitCore(hazard, false);
+
+        /// <summary>
+        /// TNC-F06-006 (HCD L-03/L-04), opt-in: a hazard contact from a projectile the CALLER has verified is distinct (one damage per
+        /// projectile is the caller's duty). Skips only the 0.5 s post-hit window; Immune, Sealed, death, same-step and Guard still apply.
+        /// Used by the Hazard Lab while the body is down. Not installed as the registry hit handler anywhere.
+        /// </summary>
+        public bool TryHitDistinct(Hazard hazard) => TryHitCore(hazard, true);
+
+        bool TryHitCore(Hazard hazard, bool distinctProjectile)
         {
             if (Invulnerable || Sealed || !AcceptHazardHits) return false;
             var def = hazard != null ? hazard.definition : null;
-            var r = Model.ApplyHit(DamageFor(def), Time.timeAsDouble, PhysicsStepKey());
+            var r = Model.ApplyHit(DamageFor(def), Time.timeAsDouble, PhysicsStepKey(), distinctProjectile);
             HitResolved?.Invoke(r, HitSource.Hazard);
             if (r.outcome == HitOutcome.IgnoredSameStep)
             {
