@@ -7,6 +7,8 @@ namespace DeathDebt.Experimental.CourseKit
     /// GP-TUMBLER-SPAWNER: releases pooled cubes down a ramp, one lane per spawner, each after a visible warning.
     /// Timing runs on the course clock (<see cref="CoursePiece.PieceTime"/>), so it pauses with the course and
     /// restarts cleanly on every reset. A release is postponed while the player (or another cube) is in the way.
+    /// PT-04: with Drop From Height &gt; 0 a visual-only box comes down from an overhead dispenser during the warning; the
+    /// physics release itself is unchanged (see <see cref="CourseDispenserDescent"/>).
     /// </summary>
     public sealed class CourseTumblerSpawner : CoursePiece
     {
@@ -62,6 +64,16 @@ namespace DeathDebt.Experimental.CourseKit
         [Tooltip("Added to the run seed for slot choice, so spawners differ.")]
         public int seedOffset = 0;
 
+        [Header("Overhead dispenser (PT-04) - TEMP")]
+        [Tooltip("Metres straight above each slot where the box appears, inside the dispenser, at the start of the warning. It comes down " +
+                 "during the warning and the real cube is released at the slot exactly as before (same pose, speed, spin). " +
+                 "0 = off: the cube appears on the slope (pre-PT-04). Safe range 0 or 4-10.")]
+        public float dropFromHeight = 0f;
+        [Tooltip("While the player (or a cube) is in the release volume, the box waits this many metres above the slot. Safe range 2.5-5.")]
+        public float holdHeight = 3.5f;
+        [Tooltip("Descent speed in m/s after a wait. The release follows as soon as the box reaches the slot. Safe range 4-12.")]
+        public float catchUpSpeed = 8f;
+
         enum Phase { Unscheduled, Waiting, Warning }
 
         const int OverlapBufferSize = 64;
@@ -79,6 +91,10 @@ namespace DeathDebt.Experimental.CourseKit
         int pendingSlot = -1;
         int shownWarning = -1;
         bool warnedPoolEmpty;
+        Transform descendingBox;     // visual-only copy of the cube (renderers, no colliders, no physics)
+        float descent = 1f;          // CourseDispenserDescent progress of the pending box
+        bool volumeOccupied;
+        bool descentWaitCounted;
 
         // ---- QA ------------------------------------------------------------------------------------
         public int Spawned { get; private set; }
@@ -101,6 +117,14 @@ namespace DeathDebt.Experimental.CourseKit
         public bool WarningActive { get { return phase == Phase.Warning; } }
         /// <summary>Slot being warned right now, -1 = none.</summary>
         public int PendingSlot { get { return phase == Phase.Warning ? pendingSlot : -1; } }
+        /// <summary>True when the overhead dispenser presentation is on (Drop From Height &gt; 0).</summary>
+        public bool UsesDispenser { get { return dropFromHeight > 0f; } }
+        /// <summary>Descent progress of the pending box: 0 = in the dispenser, 1 = at the slot. 1 when no box is descending.</summary>
+        public float DescentProgress { get { return phase == Phase.Warning ? descent : 1f; } }
+        /// <summary>World position of the descending box; null when none is shown.</summary>
+        public Vector3? DescendingBoxPosition { get { return descendingBox != null && descendingBox.gameObject.activeSelf ? descendingBox.position : (Vector3?)null; } }
+        /// <summary>Releases (counted once each) that waited for the box to come back down after the release volume cleared.</summary>
+        public int DescentWaits { get; private set; }
 
         int SlotCount { get { return spawnSlots != null && spawnSlots.Length > 0 ? spawnSlots.Length : 1; } }
 
@@ -124,7 +148,7 @@ namespace DeathDebt.Experimental.CourseKit
             LastSlot = -1;
             LastSpawnTime = float.NegativeInfinity;
             lastClock = PieceTime;
-            if (scope == CourseResetScope.FullRestart) { Spawned = 0; Despawned = 0; Postponed = 0; }
+            if (scope == CourseResetScope.FullRestart) { Spawned = 0; Despawned = 0; Postponed = 0; DescentWaits = 0; }
         }
 
         protected override void OnCourseActiveChanged(bool active)
@@ -139,6 +163,7 @@ namespace DeathDebt.Experimental.CourseKit
         {
             for (int i = 0; i < pool.Count; i++) if (pool[i] != null) pool[i].Despawn();
             HideWarnings();
+            HideDescendingBox();
             phase = Phase.Unscheduled;
             pendingSlot = -1;
         }
@@ -152,8 +177,10 @@ namespace DeathDebt.Experimental.CourseKit
             if (t < lastClock - 1e-4f)
             {
                 HideWarnings();
+                HideDescendingBox();
                 phase = Phase.Unscheduled;
             }
+            float dt = Mathf.Max(0f, t - lastClock);
             lastClock = t;
 
             switch (phase)
@@ -170,6 +197,7 @@ namespace DeathDebt.Experimental.CourseKit
 
                 case Phase.Warning:
                     UpdateBlink(t);
+                    UpdateDescent(t, dt);
                     if (t >= releaseTime) TryRelease(t);
                     break;
             }
@@ -181,7 +209,59 @@ namespace DeathDebt.Experimental.CourseKit
             warningStart = t;
             releaseTime = t + Mathf.Max(0f, warningSeconds);
             phase = Phase.Warning;
+            descent = UsesDispenser && warningSeconds > 0f ? 0f : 1f;
+            descentWaitCounted = false;
             UpdateBlink(t);
+            UpdateDescent(t, 0f);
+        }
+
+        // ---- Overhead dispenser (PT-04): presentation only -------------------------------------------------
+        void UpdateDescent(float t, float dt)
+        {
+            if (!UsesDispenser) return;
+            Transform slot = SlotTransform(pendingSlot);
+            volumeOccupied = ReleaseBlocked(slot);
+            descent = CourseDispenserDescent.Step(descent, t - warningStart, warningSeconds, releaseTime - t, volumeOccupied,
+                dropFromHeight, holdHeight, catchUpSpeed, dt);
+            var box = DescendingBox();
+            if (box == null) return;
+            // Straight down from the dispenser; the box turns from level to the slope pose on the way.
+            Vector3 flatForward = Vector3.ProjectOnPlane(slot.forward, Vector3.up);
+            Quaternion level = flatForward.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(flatForward.normalized, Vector3.up) : slot.rotation;
+            box.SetPositionAndRotation(slot.position + Vector3.up * (dropFromHeight * (1f - descent)),
+                                       Quaternion.Slerp(level, slot.rotation, descent));
+            if (!box.gameObject.activeSelf) box.gameObject.SetActive(true);
+        }
+
+        Transform DescendingBox()
+        {
+            if (descendingBox != null) return descendingBox;
+            if (cubePrefab == null) return null;
+            // A renderer-only copy: instantiating the prefab would run the cube's own scripts and add a live impact trigger.
+            var root = new GameObject(name + "_DescendingBox (visual only)").transform;
+            root.SetParent(Holder(), false);
+            foreach (var mr in cubePrefab.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var mf = mr.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+                var part = new GameObject(mr.name).transform;
+                part.SetParent(root, false);
+                part.localPosition = cubePrefab.transform.InverseTransformPoint(mr.transform.position);
+                part.localRotation = Quaternion.Inverse(cubePrefab.transform.rotation) * mr.transform.rotation;
+                part.localScale = mr.transform.lossyScale;
+                part.gameObject.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
+                part.gameObject.AddComponent<MeshRenderer>().sharedMaterials = mr.sharedMaterials;
+            }
+            root.gameObject.SetActive(false);
+            descendingBox = root;
+            return descendingBox;
+        }
+
+        void HideDescendingBox()
+        {
+            descent = 1f;
+            volumeOccupied = false;
+            if (descendingBox != null && descendingBox.gameObject.activeSelf) descendingBox.gameObject.SetActive(false);
         }
 
         int ChooseSlot()
@@ -207,10 +287,17 @@ namespace DeathDebt.Experimental.CourseKit
         void TryRelease(float t)
         {
             Transform slot = SlotTransform(pendingSlot);
-            if (ReleaseBlocked(slot))
+            if (UsesDispenser ? volumeOccupied : ReleaseBlocked(slot))
             {
                 Postponed++;
                 releaseTime = t + Mathf.Max(0.02f, postponeSeconds);
+                return;
+            }
+            if (UsesDispenser && !CourseDispenserDescent.Arrived(descent))
+            {
+                // Clear again after a wait: release as soon as the box has come down to the slot.
+                if (!descentWaitCounted) { DescentWaits++; descentWaitCounted = true; }
+                releaseTime = t;
                 return;
             }
 
@@ -225,6 +312,7 @@ namespace DeathDebt.Experimental.CourseKit
                 LastSpawnTime = t;
             }
             HideWarnings();
+            HideDescendingBox();
             pendingSlot = -1;
             nextTime = t + Mathf.Max(0.1f, interval);
             phase = Phase.Waiting;
@@ -358,6 +446,9 @@ namespace DeathDebt.Experimental.CourseKit
             if (slotWarnings != null && slotWarnings.Length > 0 && slotWarnings.Length != SlotCount)
                 return "tumbler spawner slotWarnings must match spawnSlots in length";
             if (keepInside != null && !keepInside.isTrigger) return "tumbler spawner keepInside must be a trigger";
+            if (dropFromHeight < 0f) return "tumbler spawner dropFromHeight must be >= 0";
+            if (dropFromHeight > 0f && (holdHeight < 0f || holdHeight > dropFromHeight))
+                return "tumbler spawner holdHeight must be between 0 and dropFromHeight";
             if (keepInside != null)
                 for (int i = 0; i < SlotCount; i++)
                     if (IsOutsideVolume(SlotTransform(i).position))
