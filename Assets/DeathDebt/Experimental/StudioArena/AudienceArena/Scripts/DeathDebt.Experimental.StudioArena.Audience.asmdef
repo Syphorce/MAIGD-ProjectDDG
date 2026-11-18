@@ -1,0 +1,19 @@
+{
+    "name": "DeathDebt.Experimental.StudioArena.Audience",
+    "rootNamespace": "DeathDebt.Experimental.StudioArena.Audience",
+    "references": [
+        "DeathDebt.Experimental.StudioArena",
+        "DeathDebt.Experimental.CourseKit",
+        "DeathDebt.Experimental.CourseKit.Logic",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
