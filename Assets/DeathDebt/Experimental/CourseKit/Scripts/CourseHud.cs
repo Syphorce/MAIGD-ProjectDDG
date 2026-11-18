@@ -46,6 +46,16 @@ namespace DeathDebt.Experimental.CourseKit
         [Tooltip("How long the 'GO!' flash stays after the race starts (seconds).")]
         public float goFlashSeconds = 1f;
 
+        [Header("Victory panel (PT-07) - TEMP")]
+        [Tooltip("On a WIN only: seconds the result panel waits after the finish, so the contestant's dance is seen first. " +
+                 "0 = the panel appears at once (pre-PT-07). Time up / defeat always show at once. HCD: about 2 s.")]
+        [Min(0f)] public float winPanelDelaySeconds = 0f;
+        [Tooltip("On a win: fade-in length of the panel (s). 0 = instant. Not specified by the HCD.")]
+        [Min(0f)] public float winPanelFadeSeconds = 0f;
+        [Tooltip("On a win: the panel moves to the top of the screen, this many percent from the top, with smaller text, so the " +
+                 "dancer below stays visible. Negative = the usual centred position (pre-PT-07).")]
+        public float winPanelTopPercent = -1f;
+
         // ---- QA accessors (refreshed every LateUpdate, or by Refresh()) ------------------------------
         public bool Built { get { return layer != null && layer.panel != null; } }
         public string TimerText { get; private set; } = "";
@@ -61,6 +71,14 @@ namespace DeathDebt.Experimental.CourseKit
         public bool CenterVisible { get; private set; }
         public bool PracticeVisible { get; private set; }
         public bool LegendVisible { get { return legendVisible; } }
+        /// <summary>PT-07: opacity of the result panel now (1 when shown normally, 0 while a win's panel is still waiting).</summary>
+        public float ResultOpacity { get; private set; }
+        /// <summary>PT-07: Time.time when the current result was first seen (negative = no result).</summary>
+        public float ResultSince { get; private set; } = -1f;
+        /// <summary>PT-07: seconds after a win until its panel is fully visible (delay + fade). The show director reads this.</summary>
+        public float WinPanelFullyVisibleAfter { get { return winPanelDelaySeconds + winPanelFadeSeconds; } }
+        /// <summary>PT-07: the win layout (top region, compact text) is in use.</summary>
+        public bool ResultInTopRegion { get; private set; }
 
         const string ResultHint = "Backspace: restart the course     [ / ]: practice stations";
         static readonly Color PanelBg = new Color(0f, 0f, 0f, 0.6f);
@@ -283,7 +301,22 @@ namespace DeathDebt.Experimental.CourseKit
         {
             // HasResult stays true after a practice teleport (CourseRun does not clear it), so also require a terminal state.
             bool terminal = state == CourseState.Won || state == CourseState.TimedOut || state == CourseState.Defeated;
-            ResultVisible = run.HasResult && terminal;
+            bool hasResult = run.HasResult && terminal;
+            if (hasResult && ResultSince < 0f) ResultSince = Time.time;
+            if (!hasResult) ResultSince = -1f;
+            float opacity = 1f;
+            bool topRegion = false;
+            if (hasResult && run.LastResult.completed)
+            {
+                // PT-07: a win holds the panel back so the dance is seen, then fades it in at the top of the screen.
+                float since = Time.time - ResultSince - winPanelDelaySeconds;
+                opacity = since < 0f ? 0f : (winPanelFadeSeconds > 0f ? Mathf.Clamp01(since / winPanelFadeSeconds) : 1f);
+                topRegion = winPanelTopPercent >= 0f;
+            }
+            ApplyResultLayout(topRegion);
+            ResultOpacity = hasResult ? opacity : 0f;
+            ResultVisible = hasResult && opacity > 0f;
+            resultBox.style.opacity = ResultOpacity;
             if (ResultVisible)
             {
                 var r = run.LastResult;
@@ -303,6 +336,21 @@ namespace DeathDebt.Experimental.CourseKit
                 resultKeyRuns = -1;
             }
             Show(resultBox, ResultVisible);
+        }
+
+        /// <summary>PT-07: the usual centred panel, or the compact top-of-screen one for a win.</summary>
+        void ApplyResultLayout(bool top)
+        {
+            if (ResultInTopRegion == top) return;
+            ResultInTopRegion = top;
+            Centered(resultBox, top ? 900 : 1000, top ? winPanelTopPercent : 16f, true);
+            resultTitleLabel.style.fontSize = top ? 44 : 64;
+            resultBodyLabel.style.fontSize = top ? 20 : 28;
+            resultHintLabel.style.fontSize = top ? 18 : 24;
+            resultBodyLabel.style.marginTop = top ? 6 : 16;
+            resultHintLabel.style.marginTop = top ? 8 : 20;
+            resultBox.style.paddingTop = top ? 10 : 20; resultBox.style.paddingBottom = top ? 10 : 20;
+            resultBox.style.backgroundColor = new Color(0f, 0f, 0f, top ? 0.65f : 0.8f);
         }
 
         bool ResultBodyStale()

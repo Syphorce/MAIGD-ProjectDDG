@@ -46,6 +46,12 @@ namespace DeathDebt.Experimental.CourseKit
         [Tooltip("Multiplies the lab Heavy preset's push for Heavy hits (1 = the verified lab value). Safe range 0.5-2.")]
         [Min(0f)] public float heavyImpulseScale = 1f;
 
+        [Header("Hazard Lab (PT-04b)")]
+        [Tooltip("On only in the Hazard Lab: the lab controller owns the reaction's profile (its panel presets). The bridge then uses " +
+                 "that profile as it is: course tiers still decide damage and knockdown vs push, but the knockdown strength, hold and " +
+                 "get-up come from the lab panel. Off (course scenes): the bridge's own runtime copy, as before.")]
+        public bool useReactionProfile = false;
+
         HazardLabProfile runtimeProfile;
         int serial;
         bool knockQueued;      // a fresh knockdown is waiting for the reaction's next FixedUpdate
@@ -111,6 +117,15 @@ namespace DeathDebt.Experimental.CourseKit
             if (profileAsset == null)
                 Debug.LogWarning("[CourseKit] CourseRagdollBridge has no lab profile asset: lab code defaults are used (no get-up clips, prototype blend only).", this);
 
+            if (useReactionProfile)
+            {
+                // Hazard Lab: the lab controller assigns its own runtime profile to the reaction (it runs after this Awake).
+                if (motor == null && actor != null) motor = actor.motor;
+                if (motor == null) motor = reaction.motor;
+                if (characterRig == null) characterRig = reaction.characterRig;
+                bodyPoint = () => reaction != null ? reaction.BodyPoint() : transform.position;
+                return;
+            }
             // The reaction never binds a body without a profile; a copy keeps Play-mode overrides out of the asset.
             runtimeProfile = profileAsset != null ? Instantiate(profileAsset) : ScriptableObject.CreateInstance<HazardLabProfile>();
             runtimeProfile.name = (profileAsset != null ? profileAsset.name : "HazardLab_Profile") + " (course runtime copy)";
@@ -151,9 +166,12 @@ namespace DeathDebt.Experimental.CourseKit
             Destroy(runtimeProfile);
         }
 
+        /// <summary>The profile the reaction uses for course knocks: the bridge's own copy, or the lab's (Use Reaction Profile).</summary>
+        HazardLabProfile KnockProfile { get { return useReactionProfile ? (reaction != null ? reaction.Profile : null) : runtimeProfile; } }
+
         public bool Knock(in CourseImpact impact, bool heavy, float holdSeconds)
         {
-            if (!Ready || runtimeProfile == null) return false;
+            if (!Ready || KnockProfile == null) return false;
             var state = reaction.Current;
             if (state == HazardLabReactionController.State.Dead) { IgnoredKnocks++; return false; }
             bool fresh = state == HazardLabReactionController.State.Controlled;
@@ -168,8 +186,12 @@ namespace DeathDebt.Experimental.CourseKit
             }
 
             // Profile values are read by the reaction at its next FixedUpdate, so they are set just before the request.
-            ApplyOverrides(heavy);
-            if (fresh) runtimeProfile.minRagdollSeconds = Mathf.Max(0f, holdSeconds);
+            // A shared (lab-owned) profile is never written: the lab panel stays the authority there.
+            if (!useReactionProfile)
+            {
+                ApplyOverrides(heavy);
+                if (fresh) runtimeProfile.minRagdollSeconds = Mathf.Max(0f, holdSeconds);
+            }
 
             var hit = BuildImpact(impact);
             reaction.RequestRagdoll(hit);
@@ -179,7 +201,7 @@ namespace DeathDebt.Experimental.CourseKit
                 knockQueued = true;
                 KnockCount++;
                 LastKnockHeavy = heavy;
-                LastHoldSeconds = runtimeProfile.minRagdollSeconds;
+                LastHoldSeconds = KnockProfile.minRagdollSeconds;
                 lastHitDirection = hit.direction;
             }
             else Rehits++;
@@ -228,7 +250,8 @@ namespace DeathDebt.Experimental.CourseKit
 
             if (!IsDown) { DownSeconds = 0f; return; }
             DownSeconds += Time.deltaTime;   // 0 while paused (timeScale 0), so a pause never trips the watchdog
-            if (DownSeconds > maxDownSeconds) Watchdog();
+            // In the Hazard Lab (Use Reaction Profile) the lab owns recovery and its Reset; no course watchdog there.
+            if (!useReactionProfile && DownSeconds > maxDownSeconds) Watchdog();
         }
 
         /// <summary>Raises <see cref="Recovered"/> once per return to Controlled and drives the knockdown camera.</summary>

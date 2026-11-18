@@ -79,6 +79,15 @@ namespace DeathDebt.Experimental.StudioArena.Audience
         public float injuryCooldown = 4f;
         [Tooltip("Blend into and out of reactions (s).")]
         public float blendSeconds = 0.35f;
+
+        [Header("Standing celebration on a win (PT-10) - TEMP")]
+        [Tooltip("On a win, some spectators stand up, cheer standing (arms layered over standing legs) and sit back down; the others do " +
+                 "the seated cheer. Off = seated cheers only (pre-PT-10).")]
+        public bool standOnWin = true;
+        [Tooltip("Share of the active spectators that stand (0-1).")]
+        [Range(0f, 1f)] public float standFraction = 0.6f;
+        [Tooltip("Seconds from standing up to being seated again (includes the 1.0 s stand-up and the 1.3 s sit-down clips).")]
+        public float standSeconds = 6.5f;
         [Tooltip("Random seed for who reacts and their delays (same seed = same spread every run).")]
         public int seed = 1806;
 
@@ -197,7 +206,7 @@ namespace DeathDebt.Experimental.StudioArena.Audience
                     if (_resultShown) break;   // one result reaction per run
                     _resultShown = true; _resultTaken = true;
                     bool won = director.LastResult.completed;
-                    if (won) { Wins++; Perform(Reaction.Win, winState, winAltState, winAltFraction, winSeconds, 1f, winClip); }
+                    if (won) { Wins++; Perform(Reaction.Win, winState, winAltState, winAltFraction, winSeconds, 1f, winClip, standOnWin ? standFraction : 0f); }
                     else { Losses++; Perform(Reaction.Lose, loseState, null, 0f, loseSeconds, 1f, loseClip); }
                     break;
             }
@@ -214,8 +223,12 @@ namespace DeathDebt.Experimental.StudioArena.Audience
             Perform(Reaction.Injury, injuryState, null, 0f, injurySeconds, injuryFraction, injuryClip);
         }
 
-        void Perform(Reaction r, string state, string altState, float altFraction, float seconds, float fraction, AudioClip clip)
+        /// <summary>PT-10: spectators that stood up for the last win (QA).</summary>
+        public int LastStanding { get; private set; }
+
+        void Perform(Reaction r, string state, string altState, float altFraction, float seconds, float fraction, AudioClip clip, float standShare = 0f)
         {
+            if (standShare > 0f) LastStanding = 0;
             LastReaction = r;
             if (string.IsNullOrEmpty(state)) return;
             int n = Mathf.Min(ActiveCount, spectators.Length);
@@ -226,6 +239,8 @@ namespace DeathDebt.Experimental.StudioArena.Audience
                 string st = (!string.IsNullOrEmpty(altState) && _rng.NextDouble() < altFraction) ? altState : state;
                 float delay = Mathf.Lerp(reactionDelay.x, reactionDelay.y, (float)_rng.NextDouble());
                 float len = seconds * (0.9f + 0.2f * (float)_rng.NextDouble());
+                if (standShare > 0f && _rng.NextDouble() < standShare &&
+                    s.QueueStanding(delay, standSeconds * (0.9f + 0.2f * (float)_rng.NextDouble()), blendSeconds)) { LastStanding++; continue; }
                 s.Queue(st, delay, len, blendSeconds);
             }
             if (crowdSource != null && clip != null && audienceOn && ActiveCount > 0)

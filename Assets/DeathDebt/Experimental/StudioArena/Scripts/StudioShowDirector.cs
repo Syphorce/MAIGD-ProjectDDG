@@ -83,6 +83,10 @@ namespace DeathDebt.Experimental.StudioArena
         public float handoffSeconds = 1.8f;
         [Tooltip("Seconds the player camera stays on the course after the result before the cut back to the studio.")]
         public float resultHoldSeconds = 3f;
+        [Tooltip("PT-05/07, WIN only: the player camera stays on the dancing contestant until the course HUD's victory panel is fully " +
+                 "in (its Win Panel Delay + Fade), plus this many seconds to read it, then the studio cut. Used only when that HUD has " +
+                 "a win-panel delay; otherwise (and for time up / defeat) Result Hold Seconds applies. TEMP.")]
+        [Min(0f)] public float victoryReadSeconds = 3f;
         [Tooltip("Enter is ignored for this long after the studio takes the screen, so a key mash cannot skip a beat (s).")]
         public float minSecondsBeforeGo = 0.75f;
         [Tooltip("How long the 'your run' banner stays after control is handed over (s).")]
@@ -127,6 +131,30 @@ namespace DeathDebt.Experimental.StudioArena
         public string LastHostState { get; private set; } = "";
         /// <summary>Seconds since the current phase began (unscaled by pause: uses Time.time, which pause freezes).</summary>
         public float PhaseElapsed { get { return Time.time - _phaseStart; } }
+        /// <summary>PT-05/07: the length of this result's hold on the player camera: one sequence with the HUD's victory panel
+        /// (dance, then the panel's delay + fade, then reading time) for a win; Result Hold Seconds otherwise.</summary>
+        public float CurrentResultHoldSeconds
+        {
+            get
+            {
+                if (LastResult.completed)
+                {
+                    var h = VictoryHud;
+                    if (h != null && h.winPanelDelaySeconds > 0f) return h.WinPanelFullyVisibleAfter + Mathf.Max(0f, victoryReadSeconds);
+                }
+                return resultHoldSeconds;
+            }
+        }
+        DeathDebt.Experimental.CourseKit.CourseHud _victoryHud;
+        DeathDebt.Experimental.CourseKit.CourseHud VictoryHud
+        {
+            get
+            {
+                if (_victoryHud == null && courseHud != null) _victoryHud = courseHud.GetComponentInParent<DeathDebt.Experimental.CourseKit.CourseHud>();
+                if (_victoryHud == null) _victoryHud = FindAnyObjectByType<DeathDebt.Experimental.CourseKit.CourseHud>();
+                return _victoryHud;
+            }
+        }
         public bool CourseHudHidden { get; private set; }
 
         float _phaseStart;
@@ -360,7 +388,7 @@ namespace DeathDebt.Experimental.StudioArena
                     }
                     break;
                 case Phase.ResultHold:
-                    if (PhaseElapsed >= resultHoldSeconds) EnterResultPresentation();
+                    if (PhaseElapsed >= CurrentResultHoldSeconds) EnterResultPresentation();
                     break;
                 case Phase.ResultPresentation:
                     ReadStudioKeys(kb);

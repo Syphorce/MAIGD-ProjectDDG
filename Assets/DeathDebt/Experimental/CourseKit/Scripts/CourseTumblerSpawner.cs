@@ -9,6 +9,9 @@ namespace DeathDebt.Experimental.CourseKit
     /// restarts cleanly on every reset. A release is postponed while the player (or another cube) is in the way.
     /// PT-04: with Drop From Height &gt; 0 a visual-only box comes down from an overhead dispenser during the warning; the
     /// physics release itself is unchanged (see <see cref="CourseDispenserDescent"/>).
+    /// PT-04b: the same component is the engine of the reusable GP_BoxDispenser prefab. On its own it releases on its own
+    /// interval; when a <see cref="CourseDispenserSequencer"/> lists it, the sequencer decides when its warning starts (turns)
+    /// and the spawner's own First Spawn Delay / Interval are not used.
     /// </summary>
     public sealed class CourseTumblerSpawner : CoursePiece
     {
@@ -74,6 +77,10 @@ namespace DeathDebt.Experimental.CourseKit
         [Tooltip("Descent speed in m/s after a wait (faster if needed to reach the slot by the next scheduled release check). The release itself never waits for the box. Safe range 4-12.")]
         public float catchUpSpeed = 8f;
 
+        [Header("QA (read only)")]
+        [Tooltip("Shown for information: set at run time when a Course Dispenser Sequencer drives this spawner's turns.")]
+        [SerializeField] string drivenBy = "";
+
         enum Phase { Unscheduled, Waiting, Warning }
 
         const int OverlapBufferSize = 64;
@@ -94,6 +101,9 @@ namespace DeathDebt.Experimental.CourseKit
         Transform descendingBox;     // visual-only copy of the cube (renderers, no colliders, no physics)
         float descent = 1f;          // CourseDispenserDescent progress of the pending box
         bool volumeOccupied;
+        CourseDispenserSequencer sequencer;   // PT-04b: set while a sequencer owns this spawner's cadence
+        bool turnRequested;
+        bool capWaitCounted;
 
         // ---- QA ------------------------------------------------------------------------------------
         public int Spawned { get; private set; }
@@ -125,6 +135,12 @@ namespace DeathDebt.Experimental.CourseKit
         /// <summary>Releases made before the box had come all the way down (the volume cleared on the release frame): the box
         /// jumps to the slot instead of delaying the release.</summary>
         public int DescentSnaps { get; private set; }
+        /// <summary>PT-04b: true while a <see cref="CourseDispenserSequencer"/> owns this spawner's cadence.</summary>
+        public bool Sequenced { get { return sequencer != null; } }
+        /// <summary>PT-04b: the sequencer gave this spawner the turn and its warning has not started yet.</summary>
+        public bool TurnRequested { get { return turnRequested; } }
+        /// <summary>PT-04b: turns that had to wait because Max Alive cubes from this spawner were still rolling.</summary>
+        public int CapWaits { get; private set; }
 
         int SlotCount { get { return spawnSlots != null && spawnSlots.Length > 0 ? spawnSlots.Length : 1; } }
 
@@ -166,6 +182,34 @@ namespace DeathDebt.Experimental.CourseKit
             HideDescendingBox();
             phase = Phase.Unscheduled;
             pendingSlot = -1;
+            turnRequested = false;
+        }
+
+        // ---- PT-04b: turns from a CourseDispenserSequencer ------------------------------------------------------------
+        /// <summary>Called by the sequencer when it takes over (or gives back, with null) this spawner's cadence.</summary>
+        internal void SetSequencer(CourseDispenserSequencer owner)
+        {
+            if (sequencer == owner) return;
+            sequencer = owner;
+            turnRequested = false;
+            drivenBy = owner != null ? owner.name : "";
+            // Whatever was scheduled under the other owner is dropped; a warning in progress is cancelled (no release).
+            if (phase == Phase.Warning) { HideWarnings(); HideDescendingBox(); pendingSlot = -1; }
+            phase = Phase.Unscheduled;
+        }
+
+        /// <summary>The sequencer gives this spawner the turn: its warning starts now (or as soon as a cube is free).</summary>
+        internal void RequestTurn()
+        {
+            turnRequested = true;
+            capWaitCounted = false;
+        }
+
+        /// <summary>The sequencer cancels a turn (reset, deactivation): a warning in progress ends without a release.</summary>
+        internal void CancelTurn()
+        {
+            turnRequested = false;
+            if (phase == Phase.Warning) { HideWarnings(); HideDescendingBox(); pendingSlot = -1; phase = Phase.Waiting; }
         }
 
         void Update()
@@ -179,6 +223,7 @@ namespace DeathDebt.Experimental.CourseKit
                 HideWarnings();
                 HideDescendingBox();
                 phase = Phase.Unscheduled;
+                turnRequested = false;
             }
             float dt = Mathf.Max(0f, t - lastClock);
             lastClock = t;
@@ -191,6 +236,20 @@ namespace DeathDebt.Experimental.CourseKit
                     break;
 
                 case Phase.Waiting:
+                    if (Sequenced)
+                    {
+                        // PT-04b: only on the sequencer's turn. With Max Alive cubes still rolling the turn waits (the whole pair's
+                        // schedule slides later, exactly like an obstruction); it never skips to the other dispenser.
+                        if (!turnRequested) break;
+                        if (Alive >= maxAlive)
+                        {
+                            if (!capWaitCounted) { CapWaits++; capWaitCounted = true; }
+                            break;
+                        }
+                        turnRequested = false;
+                        BeginWarning(t);
+                        break;
+                    }
                     // Overdue while maxAlive cubes are rolling: the warning starts as soon as one is recycled.
                     if (t >= nextTime && Alive < maxAlive) BeginWarning(t);
                     break;
@@ -316,6 +375,7 @@ namespace DeathDebt.Experimental.CourseKit
             pendingSlot = -1;
             nextTime = t + Mathf.Max(0.1f, interval);
             phase = Phase.Waiting;
+            if (sequencer != null) sequencer.NotifyTurnEnded(this, t, cube != null);
         }
 
         bool ReleaseBlocked(Transform slot)
@@ -443,6 +503,7 @@ namespace DeathDebt.Experimental.CourseKit
             if (interval <= 0f) return "tumbler spawner interval must be > 0";
             if (maxAlive < 1) return "tumbler spawner maxAlive must be >= 1";
             if (poolSize < maxAlive) return "tumbler spawner poolSize must be >= maxAlive";
+            if (warningSeconds < 0f) return "tumbler spawner warningSeconds must be >= 0";
             if (slotWarnings != null && slotWarnings.Length > 0 && slotWarnings.Length != SlotCount)
                 return "tumbler spawner slotWarnings must match spawnSlots in length";
             if (keepInside != null && !keepInside.isTrigger) return "tumbler spawner keepInside must be a trigger";

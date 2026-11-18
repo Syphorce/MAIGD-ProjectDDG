@@ -347,6 +347,7 @@ namespace DeathDebt.Experimental
         void CannonsTab(HazardLabProfile p)
         {
             CannonFamiliesCard(p);
+            ExternalHazardsCard();
             GUILayout.BeginVertical(sk.card);
             p.fireDistance = SliderRow("c_dist", "Launch distance", "Distance from the body at launch (m)", p.fireDistance, 2f, 12f, 0.1f, "0.0", "m");
             p.fireHeight = SliderRow("c_height", "Launch height", "Height above the feet (m)", p.fireHeight, 0.3f, 1.9f, 0.05f, "0.00", "m");
@@ -358,6 +359,29 @@ namespace DeathDebt.Experimental
             GUILayout.EndHorizontal();
             GUILayout.Label($"This cycle: {CycleAccepted} accepted ({CycleDistinctHits} by the distinct-hit rule), {CycleDamageHp} HP lost, {CycleIFrameRejected} window-rejected, {CycleBlocked} blocked", sk.dim);
             GUILayout.Label(new GUIContent(LastHitText()), sk.lastHit);
+        }
+
+        /// <summary>TNC PT-04b: hazards placed in the lab that are not cannons (e.g. the course box dispenser): arm/disarm and status.
+        /// RESET [R] also resets them.</summary>
+        void ExternalHazardsCard()
+        {
+            var list = HazardLabExternalHazards.All;
+            if (list.Count == 0) return;
+            GUILayout.BeginVertical(sk.card);
+            GUILayout.Label(new GUIContent("PLACED HAZARDS", "Hazards placed in this scene that are not lab cannons. Their hits go through the normal player Health and knockdown; RESET [R] clears and restarts them."), sk.h);
+            for (int i = 0; i < list.Count; i++)
+            {
+                var h = list[i];
+                if (h == null) continue;
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(h.LabLabel, GUILayout.Width(S(170f)));
+                if (GUILayout.Button(new GUIContent("On", "Arm: it starts its own warning/release cycle"), h.LabArmed ? sk.btnOn : sk.btn)) h.SetLabArmed(true);
+                if (GUILayout.Button(new GUIContent("Off", "Disarm: stops it and removes everything it emitted"), !h.LabArmed ? sk.btnOn : sk.btn)) h.SetLabArmed(false);
+                GUILayout.EndHorizontal();
+                string st = h.LabStatus;
+                if (!string.IsNullOrEmpty(st)) GUILayout.Label(st, sk.dim);
+            }
+            GUILayout.EndVertical();
         }
 
         /// <summary>TNC-F06-006: compact cannon-family card (family, damage, push, bias, distinct-hit rule, reset to original).</summary>

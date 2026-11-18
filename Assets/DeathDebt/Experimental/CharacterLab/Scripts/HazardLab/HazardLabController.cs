@@ -915,6 +915,7 @@ namespace DeathDebt.Experimental
                 if (characterRig != null && characterRig.Driver != null && characterRig.Driver.isActiveAndEnabled) characterRig.Driver.SnapToStanding();
                 ApplyPreset();
                 if (observer != null) observer.Snap();
+                HazardLabExternalHazards.ResetAll(why);   // PT-04b: e.g. the course box dispenser clears its boxes and restarts
             }
             finally { inOwnReset = false; }
             blockedLogged.Clear();
@@ -933,6 +934,7 @@ namespace DeathDebt.Experimental
             if (inOwnReset) return;
             // Someone else restarted the player (e.g. a menu): release the reaction after the fact.
             if (reaction != null) reaction.ResetState("external restart");
+            HazardLabExternalHazards.ResetAll("external restart");
             Trace("external restart observed: reaction released");
         }
 

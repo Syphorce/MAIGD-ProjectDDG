@@ -699,6 +699,8 @@ MonoBehaviour:
     width: 0.34
     height: 0.42
   inspectionDistance: 3.4
+  inspectionHotkey: 1
+  reviewHotkeys: 1
   firstPersonBackOffset: 0.28
   characterHeight: 2
   firstPersonHideFrom: 8
@@ -723,6 +725,169 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1206462873}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &702460972
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 702460974}
+  - component: {fileID: 702460973}
+  m_Layer: 0
+  m_Name: Course Hazards (PT-04b, lab host)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &702460973
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 702460972}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b74a5fa62e341c24897f1b83f4a4fa6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Experimental.CourseKit.Character::DeathDebt.Experimental.CourseKit.CourseHazardLabHost
+  label: Box dispenser
+  armedOnStart: 0
+  target: {fileID: 1857103699}
+  armedOnlyObjects:
+  - {fileID: 724383327}
+--- !u!4 &702460974
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 702460972}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1282551365}
+  - {fileID: 724383328}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &724383327
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 724383328}
+  - component: {fileID: 724383331}
+  - component: {fileID: 724383330}
+  - component: {fileID: 724383329}
+  m_Layer: 0
+  m_Name: Dispenser Test Ramp (45 deg, like the course incline)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &724383328
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 724383327}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.38268346, y: -0, z: -0, w: 0.9238795}
+  m_LocalPosition: {x: 0, y: 1.8232234, z: 6.176777}
+  m_LocalScale: {x: 6, y: 0.5, z: 5.656854}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 702460974}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &724383329
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 724383327}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 6565072772781554e9f036f9f955f881, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &724383330
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 724383327}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!33 &724383331
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 724383327}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &761807454
 GameObject:
   m_ObjectHideFlags: 0
@@ -1470,6 +1635,164 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4185610866946729020, guid: 9f5a420ab3f32e4409713ad4f8e03cf9, type: 3}
   m_PrefabInstance: {fileID: 1267986440}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1282551364
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 702460974}
+    m_Modifications:
+    - target: {fileID: 2018122296190165300, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.00000010818016
+      objectReference: {fileID: 0}
+    - target: {fileID: 2018122296190165300, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.56256294
+      objectReference: {fileID: 0}
+    - target: {fileID: 2018122296190165300, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -1.2374368
+      objectReference: {fileID: 0}
+    - target: {fileID: 2018122296190165300, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.92387956
+      objectReference: {fileID: 0}
+    - target: {fileID: 2018122296190165300, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.38268346
+      objectReference: {fileID: 0}
+    - target: {fileID: 2018122296190165300, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.00000004038406
+      objectReference: {fileID: 0}
+    - target: {fileID: 2018122296190165300, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.000000016727626
+      objectReference: {fileID: 0}
+    - target: {fileID: 2127559050059619595, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 4.8727927
+      objectReference: {fileID: 0}
+    - target: {fileID: 2127559050059619595, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 2.3272073
+      objectReference: {fileID: 0}
+    - target: {fileID: 2127559050059619595, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.6000001
+      objectReference: {fileID: 0}
+    - target: {fileID: 4528820596320384032, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 4.8727927
+      objectReference: {fileID: 0}
+    - target: {fileID: 4528820596320384032, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 2.3272078
+      objectReference: {fileID: 0}
+    - target: {fileID: 4528820596320384032, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.6000001
+      objectReference: {fileID: 0}
+    - target: {fileID: 4637898188791945524, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 3.2727926
+      objectReference: {fileID: 0}
+    - target: {fileID: 4637898188791945524, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 3.9272077
+      objectReference: {fileID: 0}
+    - target: {fileID: 4637898188791945524, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -1.6000001
+      objectReference: {fileID: 0}
+    - target: {fileID: 5495355814303969457, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_Name
+      value: GP_BoxDispenser (Hazard Lab)
+      objectReference: {fileID: 0}
+    - target: {fileID: 5569522457719262311, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 3.2727923
+      objectReference: {fileID: 0}
+    - target: {fileID: 5569522457719262311, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 3.9272082
+      objectReference: {fileID: 0}
+    - target: {fileID: 5569522457719262311, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -1.6000001
+      objectReference: {fileID: 0}
+    - target: {fileID: 5685108499503596506, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: pieceId
+      value: LAB-DISPENSER
+      objectReference: {fileID: 0}
+    - target: {fileID: 6232995150402813065, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.92387956
+      objectReference: {fileID: 0}
+    - target: {fileID: 6232995150402813065, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.38268346
+      objectReference: {fileID: 0}
+    - target: {fileID: 6232995150402813065, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.00000004038406
+      objectReference: {fileID: 0}
+    - target: {fileID: 6232995150402813065, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.000000016727626
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060064806339224390, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060064806339224390, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 2.772792
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060064806339224390, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 6.027208
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060064806339224390, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.00000004371139
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060064806339224390, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060064806339224390, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060064806339224390, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060064806339224390, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060064806339224390, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7060064806339224390, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+--- !u!4 &1282551365 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7060064806339224390, guid: fbb256b77b03d4840b42203afa4f8ba9, type: 3}
+  m_PrefabInstance: {fileID: 1282551364}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1305995070
 GameObject:
   m_ObjectHideFlags: 0
@@ -1779,6 +2102,9 @@ MonoBehaviour:
   pitch: 14
   yaw: 90
   followSharpness: 6
+  lookInput: 0
+  mouseDegreesPerCount: 0.12
+  stickDegreesPerSecond: 140
 --- !u!114 &1477724830
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2329,6 +2655,8 @@ GameObject:
   - component: {fileID: 1857103696}
   - component: {fileID: 1857103698}
   - component: {fileID: 1857103697}
+  - component: {fileID: 1857103699}
+  - component: {fileID: 1857103700}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -2396,6 +2724,49 @@ CharacterController:
   m_SkinWidth: 0.02
   m_MinMoveDistance: 0
   m_Center: {x: 0, y: 1.02, z: 0}
+--- !u!114 &1857103699
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1857103695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5608d24850d3588419defce149be6c47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Experimental.CourseKit::DeathDebt.Experimental.CourseKit.CourseActor
+  motor: {fileID: 1857103697}
+  health: {fileID: 1744725677}
+  pause: {fileID: 574179845}
+  ruleset: {fileID: 11400000, guid: b1612ab805414d9488f79be0113dcc3e, type: 2}
+  fallbackKnockbackSpeed: 7
+  fallbackKnockdownImmunity: 1
+--- !u!114 &1857103700
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1857103695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f5576e4ba6b69545aaf9913e7aa730e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Experimental.CourseKit.Character::DeathDebt.Experimental.CourseKit.CourseRagdollBridge
+  actor: {fileID: 1857103699}
+  run: {fileID: 0}
+  reaction: {fileID: 1206462871}
+  profileAsset: {fileID: 11400000, guid: 22490d8d48aff4f4a94d05efd7dfe322, type: 2}
+  motor: {fileID: 1857103697}
+  characterRig: {fileID: 683688042}
+  knockdownCamera: {fileID: 0}
+  useKnockdownCamera: 0
+  rehitRestartsHold: 0
+  maxDownSeconds: 12
+  mediumImpulseScale: 1
+  heavyImpulseScale: 1
+  useReactionProfile: 1
 --- !u!1 &1989674132
 GameObject:
   m_ObjectHideFlags: 0
@@ -3030,3 +3401,4 @@ SceneRoots:
   - {fileID: 1857103696}
   - {fileID: 1650840622}
   - {fileID: 1206462873}
+  - {fileID: 702460974}

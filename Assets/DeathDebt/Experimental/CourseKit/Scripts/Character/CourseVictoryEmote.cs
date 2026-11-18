@@ -29,18 +29,27 @@ namespace DeathDebt.Experimental.CourseKit
         [Tooltip("Shown on the result panel. Keep it honest about the stand-in clip. Plain ASCII.")]
         public string clipLabel = "Dance_Loop (stand-in: the project has no victory clip)";
 
+        [Header("Victory camera (PT-05) - optional")]
+        [Tooltip("A CourseKnockdownCamera on its own camera object (not the gameplay camera). While the dance plays it frames the " +
+                 "contestant from the FRONT (the third-person rig only shows their back). Empty = the gameplay view, as before. " +
+                 "List its Camera in the show director's Player Side Cameras so the studio cut switches it off.")]
+        public CourseKnockdownCamera victoryCamera;
+
         PlayableGraph graph;
         AnimationClipPlayable playable;
         Animator target;
         float clipTime;
         bool pending;       // the run was won while the player was down: start once control returns
         bool changedView;
+        bool cameraBegun;
 
         // ---- QA ------------------------------------------------------------------------------------
         public int Plays { get; private set; }
         public bool GraphAlive { get { return graph.IsValid(); } }
         public bool Pending { get { return pending; } }
         public string LastFailReason { get; private set; }
+        /// <summary>The victory camera is framing the contestant (PT-05).</summary>
+        public bool CameraActive { get { return cameraBegun && victoryCamera != null && victoryCamera.Active; } }
 
         // ---- ICourseEmote --------------------------------------------------------------------------
         public bool IsPlaying { get { return GraphAlive || pending; } }
@@ -51,7 +60,8 @@ namespace DeathDebt.Experimental.CourseKit
             {
                 string why = IsPlaying ? null : Blocker();
                 if (why != null) return "not available: " + why;
-                string view = switchToThirdPerson && viewRig != null ? ", third-person camera" : ", current camera view";
+                string view = victoryCamera != null ? ", front victory camera"
+                    : switchToThirdPerson && viewRig != null ? ", third-person camera" : ", current camera view";
                 return clipLabel + view + (pending ? " (starts when the player is back on their feet)" : "");
             }
         }
@@ -75,6 +85,11 @@ namespace DeathDebt.Experimental.CourseKit
             pending = false;
             if (graph.IsValid()) graph.Destroy();
             target = null;
+            if (cameraBegun)
+            {
+                cameraBegun = false;
+                if (victoryCamera != null) victoryCamera.End();
+            }
             if (changedView)
             {
                 changedView = false;
@@ -149,6 +164,15 @@ namespace DeathDebt.Experimental.CourseKit
             {
                 viewRig.SetThirdPerson(true);
                 changedView = true;
+            }
+            if (victoryCamera != null && victoryCamera.isActiveAndEnabled)
+            {
+                // Boom on the side the contestant faces: the knockdown camera puts its boom behind the given direction, so pass
+                // the body's backward direction to get a camera in front of them, looking back at the dance.
+                Transform body = anim.transform;
+                Vector3 back = -body.forward; back.y = 0f;
+                victoryCamera.Begin(() => target != null ? target.transform.position : body.position, back);
+                cameraBegun = true;
             }
             return true;
         }
