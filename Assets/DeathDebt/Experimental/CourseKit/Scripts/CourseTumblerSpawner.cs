@@ -71,7 +71,7 @@ namespace DeathDebt.Experimental.CourseKit
         public float dropFromHeight = 0f;
         [Tooltip("While the player (or a cube) is in the release volume, the box waits this many metres above the slot. Safe range 2.5-5.")]
         public float holdHeight = 3.5f;
-        [Tooltip("Descent speed in m/s after a wait. The release follows as soon as the box reaches the slot. Safe range 4-12.")]
+        [Tooltip("Descent speed in m/s after a wait (faster if needed to reach the slot by the next scheduled release check). The release itself never waits for the box. Safe range 4-12.")]
         public float catchUpSpeed = 8f;
 
         enum Phase { Unscheduled, Waiting, Warning }
@@ -94,7 +94,6 @@ namespace DeathDebt.Experimental.CourseKit
         Transform descendingBox;     // visual-only copy of the cube (renderers, no colliders, no physics)
         float descent = 1f;          // CourseDispenserDescent progress of the pending box
         bool volumeOccupied;
-        bool descentWaitCounted;
 
         // ---- QA ------------------------------------------------------------------------------------
         public int Spawned { get; private set; }
@@ -123,8 +122,9 @@ namespace DeathDebt.Experimental.CourseKit
         public float DescentProgress { get { return phase == Phase.Warning ? descent : 1f; } }
         /// <summary>World position of the descending box; null when none is shown.</summary>
         public Vector3? DescendingBoxPosition { get { return descendingBox != null && descendingBox.gameObject.activeSelf ? descendingBox.position : (Vector3?)null; } }
-        /// <summary>Releases (counted once each) that waited for the box to come back down after the release volume cleared.</summary>
-        public int DescentWaits { get; private set; }
+        /// <summary>Releases made before the box had come all the way down (the volume cleared on the release frame): the box
+        /// jumps to the slot instead of delaying the release.</summary>
+        public int DescentSnaps { get; private set; }
 
         int SlotCount { get { return spawnSlots != null && spawnSlots.Length > 0 ? spawnSlots.Length : 1; } }
 
@@ -148,7 +148,7 @@ namespace DeathDebt.Experimental.CourseKit
             LastSlot = -1;
             LastSpawnTime = float.NegativeInfinity;
             lastClock = PieceTime;
-            if (scope == CourseResetScope.FullRestart) { Spawned = 0; Despawned = 0; Postponed = 0; DescentWaits = 0; }
+            if (scope == CourseResetScope.FullRestart) { Spawned = 0; Despawned = 0; Postponed = 0; DescentSnaps = 0; }
         }
 
         protected override void OnCourseActiveChanged(bool active)
@@ -210,7 +210,6 @@ namespace DeathDebt.Experimental.CourseKit
             releaseTime = t + Mathf.Max(0f, warningSeconds);
             phase = Phase.Warning;
             descent = UsesDispenser && warningSeconds > 0f ? 0f : 1f;
-            descentWaitCounted = false;
             UpdateBlink(t);
             UpdateDescent(t, 0f);
         }
@@ -240,15 +239,20 @@ namespace DeathDebt.Experimental.CourseKit
             // A renderer-only copy: instantiating the prefab would run the cube's own scripts and add a live impact trigger.
             var root = new GameObject(name + "_DescendingBox (visual only)").transform;
             root.SetParent(Holder(), false);
+            // The real cube keeps the prefab root's scale (Launch sets only its pose), so the copy does too, and each part keeps
+            // its pose relative to that root (PT04 QA D2: correct for a scaled prefab root as well).
+            root.localScale = cubePrefab.transform.localScale;
+            Matrix4x4 toRoot = cubePrefab.transform.worldToLocalMatrix;
             foreach (var mr in cubePrefab.GetComponentsInChildren<MeshRenderer>(true))
             {
                 var mf = mr.GetComponent<MeshFilter>();
-                if (mf == null || mf.sharedMesh == null) continue;
+                if (mf == null || mf.sharedMesh == null || !mr.enabled || !mr.gameObject.activeSelf) continue;
                 var part = new GameObject(mr.name).transform;
                 part.SetParent(root, false);
-                part.localPosition = cubePrefab.transform.InverseTransformPoint(mr.transform.position);
-                part.localRotation = Quaternion.Inverse(cubePrefab.transform.rotation) * mr.transform.rotation;
-                part.localScale = mr.transform.lossyScale;
+                Matrix4x4 rel = toRoot * mr.transform.localToWorldMatrix;
+                part.localPosition = rel.GetColumn(3);
+                part.localRotation = rel.rotation;
+                part.localScale = rel.lossyScale;
                 part.gameObject.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
                 part.gameObject.AddComponent<MeshRenderer>().sharedMaterials = mr.sharedMaterials;
             }
@@ -293,13 +297,9 @@ namespace DeathDebt.Experimental.CourseKit
                 releaseTime = t + Mathf.Max(0.02f, postponeSeconds);
                 return;
             }
-            if (UsesDispenser && !CourseDispenserDescent.Arrived(descent))
-            {
-                // Clear again after a wait: release as soon as the box has come down to the slot.
-                if (!descentWaitCounted) { DescentWaits++; descentWaitCounted = true; }
-                releaseTime = t;
-                return;
-            }
+            // PT04 QA D1: the release never waits for the box. If the volume cleared only on this frame the box has not come
+            // down yet; it is hidden as the real cube appears at the slot (a visible jump), so timing matches pre-PT-04 exactly.
+            if (UsesDispenser && !CourseDispenserDescent.Arrived(descent)) DescentSnaps++;
 
             var cube = TakeCube();
             if (cube != null)

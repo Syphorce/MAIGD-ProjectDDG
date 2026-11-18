@@ -7,8 +7,9 @@ namespace DeathDebt.Experimental.CourseKit
     /// from the unchanged slot pose with the unchanged speed and spin, so the cadence, damage, route and safe gaps stay as before.
     /// Progress runs from 0 (inside the dispenser, Drop From Height above the slot) to 1 (at the slot, the release pose).
     /// While the release volume is occupied the box stops at the hold height (or rises back to it) instead of coming down on
-    /// the player or a passing cube. Once the volume is clear the box always reaches the slot by the scheduled release time,
-    /// coming down faster if it must, so the descent never delays a release the pre-PT-04 spawner would have made.
+    /// the player or a passing cube. Once the volume is clear the box comes down to reach the slot by the next scheduled release
+    /// check, faster if it must. The spawner never waits for the box: if the volume clears on the release frame itself the box
+    /// jumps to the slot as the real cube appears, so release times are exactly the pre-PT-04 ones (PT04 QA D1).
     /// Pure logic (no UnityEngine) so EditMode tests cover it.
     /// </summary>
     public static class CourseDispenserDescent
@@ -37,7 +38,7 @@ namespace DeathDebt.Experimental.CourseKit
             if (1f / warningSeconds > rate) rate = 1f / warningSeconds;
             if (!releaseVolumeOccupied && current < target && secondsToRelease > 0f)
             {
-                // Must arrive by the scheduled release: never later than the pre-PT-04 release.
+                // Aim to arrive by the next scheduled release check, so a jump at release is rare.
                 float needed = (1f - current) / (secondsToRelease > dt ? secondsToRelease : dt);
                 if (needed > rate) rate = needed;
             }
