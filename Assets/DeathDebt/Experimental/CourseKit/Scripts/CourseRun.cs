@@ -92,6 +92,12 @@ namespace DeathDebt.Experimental.CourseKit
         public int FallCount { get; private set; }
         public int ResultsPosted { get; private set; }
         public int RewardsGranted { get; private set; }
+        /// <summary>PT-02: spheres put back on their pedestal after going out of bounds before the race.</summary>
+        public int SpheresReturned { get; private set; }
+        /// <summary>PT-02: spheres currently out of bounds and waiting to return (before the race only).</summary>
+        public int SpheresAwaitingReturn { get { return outOfBoundsSince.Count; } }
+        readonly Dictionary<ICourseCarryable, float> outOfBoundsSince = new Dictionary<ICourseCarryable, float>();
+        bool ReturnSphereBeforeRace { get { return ruleset == null || ruleset.returnSphereBeforeRace; } }
         public int StationTeleports { get; private set; }
         public int FinishEventsIgnored { get; private set; }
         public string LastAnnouncement { get; private set; }
@@ -209,6 +215,30 @@ namespace DeathDebt.Experimental.CourseKit
                 if (c != null && !c.IsLost && !c.IsCarried && c.Position.y < (ruleset != null ? ruleset.killPlaneY : -12f))
                     NotifyCarryableLost(c, "sphere fell out of bounds");
             }
+
+            if (outOfBoundsSince.Count > 0) ReturnSpheresSentOutBeforeRace();
+        }
+
+        /// <summary>
+        /// PT-02: a sphere that went out of bounds before the race goes back to its pedestal after the ruleset delay. If the race
+        /// starts first (out of bounds late in the countdown), it returns at once, so a race never begins with the sphere out.
+        /// </summary>
+        void ReturnSpheresSentOutBeforeRace()
+        {
+            float delay = ruleset != null ? ruleset.sphereReturnSeconds : 1.5f;
+            for (int i = 0; i < carryables.Count; i++)
+            {
+                var c = carryables[i];
+                float since;
+                if (c == null || !outOfBoundsSince.TryGetValue(c, out since)) continue;
+                if (!c.IsLost) { outOfBoundsSince.Remove(c); continue; }   // already reset elsewhere (countdown, restart)
+                bool raceBegan = !CourseSphereRecoveryRules.IsBeforeRace(State);
+                if (!raceBegan && !CourseSphereRecoveryRules.ShouldReturnHome(ReturnSphereBeforeRace, State, c.IsCarried, Time.time - since, delay)) continue;
+                outOfBoundsSince.Remove(c);
+                c.ResetToHome();
+                SpheresReturned++;
+                Announce("Bonus sphere is back on its pedestal", 2f);
+            }
         }
 
         void HandleKeys()
@@ -246,6 +276,7 @@ namespace DeathDebt.Experimental.CourseKit
             // stays. Anything else (lost in practice, or left further down the course) goes back to its
             // pedestal, so a run can never begin with the sphere already part-way to the finish.
             Bonus.Reset();
+            outOfBoundsSince.Clear();   // PT-02: lost spheres are reset just below, so no return is pending
             float keepRadius = ruleset != null ? ruleset.sphereStartRadius : 7f;
             for (int i = 0; i < carryables.Count; i++)
             {
@@ -386,6 +417,15 @@ namespace DeathDebt.Experimental.CourseKit
         public void NotifyCarryableLost(ICourseCarryable c, string reason)
         {
             if (c == null || c.IsLost) return;
+            // PT-02: before the race the bonus is not in play, so out of bounds is not a lost bonus: the sphere goes inert
+            // (frozen, marked) and returns to its pedestal after sphereReturnSeconds (see ReturnSpheresSentOutBeforeRace).
+            if (ReturnSphereBeforeRace && CourseSphereRecoveryRules.IsBeforeRace(State))
+            {
+                c.MarkLost(reason);
+                outOfBoundsSince[c] = Time.time;
+                Announce("Sphere out of bounds - it returns to its pedestal", 2.5f);
+                return;
+            }
             c.MarkLost(reason);
             if (Bonus.MarkLost(reason))
                 Announce("BONUS LOST - " + reason + ". The race continues.", 4f);
@@ -479,6 +519,7 @@ namespace DeathDebt.Experimental.CourseKit
             ResetPieces(CourseResetScope.FullRestart);
             ApplyPiecesActive(true);
             Bonus.Reset();
+            outOfBoundsSince.Clear();   // PT-02: every carryable is back home after a full restart
             if (health != null) health.ResetForAttempt();
             if (actor != null) actor.SetMovementLocked(false);
             StationIndex = 0;

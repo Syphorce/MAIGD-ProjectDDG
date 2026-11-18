@@ -40,6 +40,10 @@ namespace DeathDebt.Experimental.CourseKit
         public CarriedOnFall carriedSphereOnVoidFall = CarriedOnFall.LostWithPlayer;
         [Tooltip("When an official run starts, a sphere that is not being carried and is further than this from the start zone returns to its pedestal (m).")]
         public float sphereStartRadius = 7f;
+        [Tooltip("PT-02: before the race (free roam or countdown) a sphere that goes out of bounds is returned to its pedestal instead of counting as a lost bonus. During the race it is still lost for that run (HCD Q4).")]
+        public bool returnSphereBeforeRace = true;
+        [Tooltip("PT-02: seconds an out-of-bounds sphere stays out before it reappears on its pedestal (before the race only). TEMP; safe 0-5.")]
+        public float sphereReturnSeconds = 1.5f;
 
         [Header("Doors")]
         [Tooltip("Base seed for the fake-door pattern. The pattern used is recorded in the result and on the HUD.")]

@@ -24,7 +24,8 @@ namespace DeathDebt.Experimental.StudioArena
     /// It owns NO course rules: it listens to CourseRun.ResultPosted, calls CourseRun.FullRestart(), switches InputRouter between
     /// its existing Gameplay and Menu modes, enables one camera + one AudioListener at a time, hides the course HUD document while the
     /// studio owns the screen, and switches the player rig's review hotkeys (F1-F7) off while it runs (restored on disable).
-    /// Keys while the studio owns control: Enter = go / play again, 1-4 = studio cameras, K = technical diagnostics panel.
+    /// Keys while the studio owns control: Enter or gamepad Start (PT-01) = go / play again, 1-4 = studio cameras, K = technical
+    /// diagnostics panel. During play gamepad Start keeps its own job (pause through PauseController); the director never reads it then.
     /// </summary>
     // Late execution order: the one-camera / one-listener and HUD enforcement in LateUpdate must run AFTER every component that can
     // switch cameras back on, e.g. CourseRagdollBridge (200) -> CourseKnockdownCamera.End() restores the player camera when a
@@ -89,6 +90,11 @@ namespace DeathDebt.Experimental.StudioArena
 
         [Header("Keys and on-screen text")]
         public Key goKey = Key.Enter;
+        [Tooltip("PT-01: gamepad Start does what the go key does while the studio owns control (go / play again). During play Start keeps " +
+                 "its own job (pause), and a Start still held at the end of the hand-off delays control until it is released (max 3 s).")]
+        public bool gamepadStartIsGo = true;
+        [Tooltip("Shown next to ENTER in the studio prompts while a gamepad is connected.")]
+        public string gamepadGoLabel = "START";
         [Tooltip("Toggles the technical diagnostics panel. Avoid F1-F7 (player rig review hotkeys), L (course HUD legend) and H (Heal).")]
         public Key legendKey = Key.K;
         [Tooltip("Technical diagnostics panel (phase, camera, counters). Off by default; K shows it.")]
@@ -108,6 +114,12 @@ namespace DeathDebt.Experimental.StudioArena
         /// <summary>Results raised while the show had not handed control out, or a second result in one run (should stay 0).</summary>
         public int ResultsIgnored { get; private set; }
         public int Resets { get; private set; }
+        /// <summary>PT-01: go / play-again presses that came from a gamepad Start button.</summary>
+        public int GamepadGoPresses { get; private set; }
+        /// <summary>PT-01: hand-offs whose control was delayed because Start was still held (should be rare).</summary>
+        public int HeldStartDelays { get; private set; }
+        const float HeldStartGraceSeconds = 3f;
+        bool _heldStartCounted;
         public string LastResultText { get; private set; } = "";
         public CourseResult LastResult { get; private set; }
         /// <summary>Last Host state the director asked for.</summary>
@@ -338,7 +350,13 @@ namespace DeathDebt.Experimental.StudioArena
                     ReadStudioKeys(kb);
                     break;
                 case Phase.Handoff:
-                    if (PhaseElapsed >= handoffSeconds) GiveControl();
+                    if (PhaseElapsed >= handoffSeconds)
+                    {
+                        // PT-01: never hand control over while Start is still down, so the go press cannot become a pause.
+                        bool held = PadStartHeld() && PhaseElapsed < handoffSeconds + HeldStartGraceSeconds;
+                        if (held) { if (!_heldStartCounted) { _heldStartCounted = true; HeldStartDelays++; } }
+                        else { _heldStartCounted = false; GiveControl(); }
+                    }
                     break;
                 case Phase.ResultHold:
                     if (PhaseElapsed >= resultHoldSeconds) EnterResultPresentation();
@@ -351,18 +369,44 @@ namespace DeathDebt.Experimental.StudioArena
 
         void ReadStudioKeys(Keyboard kb)
         {
-            if (kb == null) return;
-            for (int i = 0; i < showCameras.Length && i < 9; i++)
-                if (kb[Key.Digit1 + i].wasPressedThisFrame)
-                {
-                    ShowCamera(i);
-                    _manualCamera = true;
-                    if (CurrentPhase == Phase.Presentation && !_welcomePlayed) PlayWelcome();   // a manual cut skips the establishing wait
-                }
-            if (kb[goKey].wasPressedThisFrame && PhaseElapsed >= minSecondsBeforeGo)
+            if (kb != null)
+                for (int i = 0; i < showCameras.Length && i < 9; i++)
+                    if (kb[Key.Digit1 + i].wasPressedThisFrame)
+                    {
+                        ShowCamera(i);
+                        _manualCamera = true;
+                        if (CurrentPhase == Phase.Presentation && !_welcomePlayed) PlayWelcome();   // a manual cut skips the establishing wait
+                    }
+            bool keyGo = kb != null && kb[goKey].wasPressedThisFrame;
+            bool padGo = PadStartPressed();
+            // One press = one phase: each go moves to a phase that ignores go (Handoff) or re-arms it only after minSecondsBeforeGo.
+            if ((keyGo || padGo) && PhaseElapsed >= minSecondsBeforeGo)
             {
+                if (padGo && !keyGo) GamepadGoPresses++;
                 if (CurrentPhase == Phase.Presentation) HandOff(); else if (CurrentPhase == Phase.ResultPresentation) RunAgain();
             }
+        }
+
+        /// <summary>PT-01: Start pressed this frame on any connected gamepad (the studio's go, never read during play).</summary>
+        bool PadStartPressed()
+        {
+            if (!gamepadStartIsGo) return false;
+            foreach (var pad in Gamepad.all) if (pad != null && pad.startButton.wasPressedThisFrame) return true;
+            return false;
+        }
+
+        bool PadStartHeld()
+        {
+            if (!gamepadStartIsGo) return false;
+            foreach (var pad in Gamepad.all) if (pad != null && pad.startButton.isPressed) return true;
+            return false;
+        }
+
+        /// <summary>Prompt text with "ENTER / START" while a gamepad is connected (serialized prompts stay unchanged).</summary>
+        string GoText(string prompt)
+        {
+            if (!gamepadStartIsGo || string.IsNullOrEmpty(prompt) || Gamepad.all.Count == 0 || string.IsNullOrEmpty(gamepadGoLabel)) return prompt;
+            return prompt.Replace("ENTER", "ENTER / " + gamepadGoLabel);
         }
 
         void LateUpdate()
@@ -437,7 +481,7 @@ namespace DeathDebt.Experimental.StudioArena
             switch (CurrentPhase)
             {
                 case Phase.Presentation:
-                    if (PhaseElapsed >= minSecondsBeforeGo) Banner(introPrompt, 60f, Color.white);
+                    if (PhaseElapsed >= minSecondsBeforeGo) Banner(GoText(introPrompt), 60f, Color.white);
                     break;
                 case Phase.Handoff:
                     Banner(handoffPrompt, 60f, new Color(1f, 0.85f, 0.35f));
@@ -448,7 +492,7 @@ namespace DeathDebt.Experimental.StudioArena
                     break;
                 case Phase.ResultPresentation:
                     ResultCard();
-                    if (PhaseElapsed >= minSecondsBeforeGo) Banner(replayPrompt, 60f, Color.white);
+                    if (PhaseElapsed >= minSecondsBeforeGo) Banner(GoText(replayPrompt), 60f, Color.white);
                     break;
             }
             if (showLegend) Diagnostics();
@@ -460,7 +504,8 @@ namespace DeathDebt.Experimental.StudioArena
                         + "phase " + CurrentPhase + "  t=" + PhaseElapsed.ToString("0.0") + "s  camera " + (CurrentShowCamera < 0 ? "player" : (CurrentShowCamera + 1).ToString()) + "\n"
                         + "host " + LastHostState + "  course " + (course != null ? course.State.ToString() : "none") + "\n"
                         + "runs " + Handoffs + "  results " + ResultsHandled + "  ignored " + ResultsIgnored + "  resets " + Resets + "  last " + LastResultText + "\n"
-                        + "1-" + Mathf.Min(showCameras.Length, 9) + " studio cameras (studio phases)   ENTER go / play again";
+                        + "1-" + Mathf.Min(showCameras.Length, 9) + " studio cameras (studio phases)   ENTER" + (gamepadStartIsGo ? " or pad " + gamepadGoLabel : "") + " go / play again\n"
+                        + "pad go " + GamepadGoPresses + "  held-start delays " + HeldStartDelays + "  sphere returns " + (course != null ? course.SpheresReturned : 0);
             float y = 12f;
             GUI.Box(new Rect(12, y, 470, 100), GUIContent.none);
             GUI.Label(new Rect(20, y + 4, 460, 96), text);
