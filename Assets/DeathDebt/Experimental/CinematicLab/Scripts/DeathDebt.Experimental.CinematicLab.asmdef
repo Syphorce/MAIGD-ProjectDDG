@@ -1,0 +1,16 @@
+{
+    "name": "DeathDebt.Experimental.CinematicLab",
+    "rootNamespace": "DeathDebt.Experimental.CinematicLab",
+    "references": [
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

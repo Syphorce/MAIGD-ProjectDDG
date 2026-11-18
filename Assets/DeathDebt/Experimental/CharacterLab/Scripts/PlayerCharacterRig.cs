@@ -27,6 +27,10 @@ namespace DeathDebt.Experimental
         [Tooltip("TNC-F06-007: F6 cycles this inset. The Hazard Lab turns it off while the lab runs (there F6 changes the lab's main camera; " +
                  "Shift+F6 or the panel button cycles the inset, drawn lower-left) and gives it back on disable. Other scenes keep F6.")]
         public bool inspectionHotkey = true;
+        [Tooltip("TNC-F06-COMPLETE: master switch for ALL the F1-F7 review hotkeys above (outfit, skin, hair, inspection view, speed tiers). " +
+                 "On by default, so every scene keeps its behaviour. A scene presenter that owns the screen (StudioShowDirector) switches it " +
+                 "off while it runs and gives the previous value back when it is disabled. F6 additionally obeys 'Inspection Hotkey'.")]
+        public bool reviewHotkeys = true;
         [Tooltip("How far the body sits behind the camera (m). 0.28 keeps the collar and shoulders out of a downward look and the body inside the 0.35 m capsule. TEMP.")]
         public float firstPersonBackOffset = 0.28f;
         [Tooltip("Height of the worn body, top of the hair (m). Visual only: the player capsule keeps the production values (HCD 2026-10-29: 2.0 m). " +
@@ -110,7 +114,7 @@ namespace DeathDebt.Experimental
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb == null) return;
+            if (kb == null || !reviewHotkeys) return;
             if (kb.f1Key.wasPressedThisFrame) Wear(StepOutfit(-1));
             if (kb.f2Key.wasPressedThisFrame) Wear(StepOutfit(1));
             if (kb.f3Key.wasPressedThisFrame) SetHead(Next(Skin), Hair, HairColour);
