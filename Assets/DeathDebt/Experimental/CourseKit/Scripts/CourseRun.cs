@@ -98,6 +98,9 @@ namespace DeathDebt.Experimental.CourseKit
         public int SpheresAwaitingReturn { get { return outOfBoundsSince.Count; } }
         readonly Dictionary<ICourseCarryable, float> outOfBoundsSince = new Dictionary<ICourseCarryable, float>();
         bool ReturnSphereBeforeRace { get { return ruleset == null || ruleset.returnSphereBeforeRace; } }
+        int sessionDoorSeedOffset;
+        /// <summary>PT-03: the seed the fake-door pattern uses: RunSeed plus a per-session random offset when the ruleset asks for one.</summary>
+        public int DoorSeed { get { return RunSeed + sessionDoorSeedOffset; } }
         public int StationTeleports { get; private set; }
         public int FinishEventsIgnored { get; private set; }
         public string LastAnnouncement { get; private set; }
@@ -141,6 +144,9 @@ namespace DeathDebt.Experimental.CourseKit
         void Start()
         {
             RunSeed = ruleset != null ? ruleset.baseSeed : 0;
+            // PT-03: a fresh door pattern sequence every play session (opt-in per ruleset). The seed actually used is still
+            // shown on the HUD and recorded in the result (doorSeed), so any run can be reproduced.
+            sessionDoorSeedOffset = ruleset != null && ruleset.randomDoorSeedEachSession ? new System.Random().Next(1, 1000000) : 0;
             CollectPieces();
             foreach (var p in pieces) p.CourseInitialize(this);
             ResetPieces(CourseResetScope.FullRestart);
@@ -237,7 +243,7 @@ namespace DeathDebt.Experimental.CourseKit
                 outOfBoundsSince.Remove(c);
                 c.ResetToHome();
                 SpheresReturned++;
-                Announce("Bonus sphere is back on its pedestal", 2f);
+                if (!raceBegan) Announce("Bonus sphere is back on its pedestal", 2f);   // at the start keep "GO!" on screen
             }
         }
 
@@ -355,7 +361,7 @@ namespace DeathDebt.Experimental.CourseKit
                 timeRemaining = Machine.ClockRemaining,
                 timeElapsed = Machine.ClockElapsed,
                 runIndex = Machine.RunIndex,
-                doorSeed = RunSeed
+                doorSeed = DoorSeed
             };
 
             bool delivered = false;

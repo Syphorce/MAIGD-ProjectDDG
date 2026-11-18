@@ -95,6 +95,8 @@ namespace DeathDebt.Experimental.StudioArena
         public bool gamepadStartIsGo = true;
         [Tooltip("Shown next to ENTER in the studio prompts while a gamepad is connected.")]
         public string gamepadGoLabel = "START";
+        [Tooltip("PT-01 TEMP (engineering value, not an HCD ruling): longest extra wait (s) for a held Start to be released at the end of the hand-off before control is given anyway. Safe 1-5.")]
+        public float heldStartGraceSeconds = 3f;
         [Tooltip("Toggles the technical diagnostics panel. Avoid F1-F7 (player rig review hotkeys), L (course HUD legend) and H (Heal).")]
         public Key legendKey = Key.K;
         [Tooltip("Technical diagnostics panel (phase, camera, counters). Off by default; K shows it.")]
@@ -118,7 +120,6 @@ namespace DeathDebt.Experimental.StudioArena
         public int GamepadGoPresses { get; private set; }
         /// <summary>PT-01: hand-offs whose control was delayed because Start was still held (should be rare).</summary>
         public int HeldStartDelays { get; private set; }
-        const float HeldStartGraceSeconds = 3f;
         bool _heldStartCounted;
         public string LastResultText { get; private set; } = "";
         public CourseResult LastResult { get; private set; }
@@ -353,7 +354,7 @@ namespace DeathDebt.Experimental.StudioArena
                     if (PhaseElapsed >= handoffSeconds)
                     {
                         // PT-01: never hand control over while Start is still down, so the go press cannot become a pause.
-                        bool held = PadStartHeld() && PhaseElapsed < handoffSeconds + HeldStartGraceSeconds;
+                        bool held = PadStartHeld() && PhaseElapsed < handoffSeconds + heldStartGraceSeconds;
                         if (held) { if (!_heldStartCounted) { _heldStartCounted = true; HeldStartDelays++; } }
                         else { _heldStartCounted = false; GiveControl(); }
                     }

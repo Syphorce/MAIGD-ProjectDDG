@@ -10,16 +10,13 @@ namespace DeathDebt.Experimental.CourseKit
     /// </summary>
     public static class CourseSphereRecoveryRules
     {
-        /// <summary>True when the bonus objective can be lost (only during an official race).</summary>
-        public static bool BonusCanBeLost(CourseState state)
-        {
-            return state == CourseState.Running;
-        }
-
-        /// <summary>True in the states where an out-of-bounds sphere is returned instead of counting as a lost bonus.</summary>
+        /// <summary>
+        /// True in the states where an out-of-bounds sphere is returned instead of counting as a lost bonus: free roam (Waiting),
+        /// standing in the start zone (Dwell) and the countdown.
+        /// </summary>
         public static bool IsBeforeRace(CourseState state)
         {
-            return state == CourseState.Waiting || state == CourseState.Countdown;
+            return state == CourseState.Waiting || state == CourseState.Dwell || state == CourseState.Countdown;
         }
 
         /// <summary>

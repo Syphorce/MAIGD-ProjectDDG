@@ -68,7 +68,7 @@ namespace DeathDebt.Experimental.CourseKit
         /// <summary>Computes the pattern from the current seed and configures every door.</summary>
         public void ApplyPattern()
         {
-            CurrentSeed = (useRunSeed && Run != null ? Run.RunSeed : fixedSeed) + seedOffset;
+            CurrentSeed = (useRunSeed && Run != null ? Run.DoorSeed : fixedSeed) + seedOffset;
             int rowCount = rows != null ? rows.Length : 0;
             pattern = new bool[rowCount][];
 

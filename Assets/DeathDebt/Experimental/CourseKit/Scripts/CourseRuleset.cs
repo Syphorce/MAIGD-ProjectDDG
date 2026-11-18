@@ -50,6 +50,8 @@ namespace DeathDebt.Experimental.CourseKit
         public int baseSeed = 20261115;
         [Tooltip("True: each official run uses baseSeed + run number. False: the same doors every run.")]
         public bool rerollDoorsEachOfficialRun = true;
+        [Tooltip("PT-03: true = the door pattern sequence starts from a random point every play session, so the first run is not always the same maze. The seed used is still shown on the HUD and in the result. False = always start from Base Seed (reproducible).")]
+        public bool randomDoorSeedEachSession = false;
 
         [Header("Safety")]
         [Tooltip("Anything below this height is treated as a fall even if no fall zone was touched.")]

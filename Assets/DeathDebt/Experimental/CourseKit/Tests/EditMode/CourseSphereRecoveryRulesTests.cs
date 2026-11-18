@@ -27,12 +27,12 @@ namespace DeathDebt.Experimental.CourseKit.Tests
         }
 
         [Test]
-        public void BonusCanOnlyBeLost_DuringTheRace()
+        public void StandingInTheStartZone_CountsAsBeforeTheRace()
         {
-            Assert.IsFalse(CourseSphereRecoveryRules.BonusCanBeLost(CourseState.Waiting));
-            Assert.IsFalse(CourseSphereRecoveryRules.BonusCanBeLost(CourseState.Countdown));
-            Assert.IsTrue(CourseSphereRecoveryRules.BonusCanBeLost(CourseState.Running));
-            Assert.IsFalse(CourseSphereRecoveryRules.BonusCanBeLost(CourseState.Won));
+            // PT0102 QA D1: rulesets with a dwell (e.g. 3 s) pass through Dwell before the countdown.
+            Assert.IsTrue(CourseSphereRecoveryRules.IsBeforeRace(CourseState.Dwell));
+            Assert.IsTrue(CourseSphereRecoveryRules.ShouldReturnHome(true, CourseState.Dwell, false, 2f, Delay));
+            Assert.IsFalse(CourseSphereRecoveryRules.IsBeforeRace(CourseState.Running));
         }
 
         [Test]
