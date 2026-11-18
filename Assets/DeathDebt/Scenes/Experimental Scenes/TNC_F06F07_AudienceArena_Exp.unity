@@ -3469,6 +3469,118 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &73405494
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 73405496}
+  - component: {fileID: 73405495}
+  - component: {fileID: 73405497}
+  m_Layer: 0
+  m_Name: TNC_F08_ImpactConfetti (presentation only)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &73405495
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 73405494}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6f39bb8fa575e841a6fff6c86d50d3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Experimental.CourseKit::DeathDebt.Experimental.CourseKit.CourseImpactConfetti
+  actor: {fileID: 1162719130}
+  run: {fileID: 957440160}
+  confettiOn: 1
+  toggleKey: 0
+  amounts:
+    light: 12
+    medium: 24
+    heavy: 48
+  rehitMode: 1
+  duplicateWindow: 0.1
+  maxActiveParticles: 160
+  rainbow:
+    serializedVersion: 2
+    key0: {r: 0.95, g: 0.2, b: 0.3, a: 1}
+    key1: {r: 1, g: 0.55, b: 0.1, a: 1}
+    key2: {r: 1, g: 0.88, b: 0.15, a: 0}
+    key3: {r: 0.2, g: 0.8, b: 0.35, a: 0}
+    key4: {r: 0.2, g: 0.55, b: 1, a: 0}
+    key5: {r: 0.65, g: 0.35, b: 0.95, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 10486
+    ctime1: 21627
+    ctime2: 32768
+    ctime3: 43253
+    ctime4: 54394
+    ctime5: 65535
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 1
+    m_ColorSpace: -1
+    m_NumColorKeys: 6
+    m_NumAlphaKeys: 2
+  material: {fileID: 2100000, guid: 4cb27e48b03f1f745a05087272436c9b, type: 2}
+  lifetime: {x: 0.8, y: 1.3}
+  speed: {x: 2, y: 4}
+  pieceSize: {x: 0.05, y: 0.09}
+  gravity: 0.8
+  drag: 1.5
+  spreadAngle: 50
+  followPush: 0.3
+  standingHeight: 1.1
+  maxOffsetFromBody: 0.5
+  teleportDistance: 3
+--- !u!4 &73405496
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 73405494}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &73405497
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 73405494}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4803eeb883c5f0a4aa022fdf222fefd2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Experimental.CourseKit::DeathDebt.Experimental.CourseKit.CourseConfettiBench
+  warmupSeconds: 4
+  sectionSeconds: 8
+  hitInterval: 0.4
 --- !u!43 &81674033
 Mesh:
   m_ObjectHideFlags: 0
@@ -111509,3 +111621,4 @@ SceneRoots:
   - {fileID: 384167423}
   - {fileID: 1567674100}
   - {fileID: 254008029}
+  - {fileID: 73405496}
