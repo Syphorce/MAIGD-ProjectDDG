@@ -1,0 +1,19 @@
+{
+    "name": "DeathDebt.Experimental.CourseKit.Lep003.Exp03.Tests.EditMode",
+    "rootNamespace": "DeathDebt.Experimental.CourseKit.Tests",
+    "references": [
+        "DeathDebt.Experimental.CourseKit.Logic",
+        "DeathDebt.Experimental.CourseKit.Lep003.Editor",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [ "Editor" ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [ "nunit.framework.dll" ],
+    "autoReferenced": false,
+    "defineConstraints": [ "UNITY_INCLUDE_TESTS" ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

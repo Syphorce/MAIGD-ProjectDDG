@@ -29,6 +29,11 @@ namespace DeathDebt.Experimental.CourseKit
         public float pushUpSpeed;
         /// <summary>Light tier: how fast the push fades (1/s). 0 = use the ruleset default.</summary>
         public float pushDamping;
+        /// <summary>
+        /// TNC-LEP-003 Gate 2 (ADR 05 Phase 1): optional activation identity (source, lane, activation). The receiving
+        /// <see cref="CourseActor"/> accepts each key once. Default (not valid) = an un-keyed impact, behaviour unchanged.
+        /// </summary>
+        public CourseHitKey hitKey;
     }
 
     /// <summary>

@@ -313,19 +313,19 @@ namespace DeathDebt.Experimental.Tests
             var rig = lab.characterRig;
             Assert.IsFalse(rig.inspectionHotkey, "the rig's F6 is taken over while the lab runs");
             Assert.AreEqual(PlayerCharacterRig.InspectionView.Off, rig.View, "inset off during lab testing");
-            Assert.AreEqual(V.Follow, lab.View);
+            Assert.AreEqual(V.Gameplay, lab.View, "HCD 2026-11-19: the main F6 camera starts as the MovementV1 third-person Gameplay view");
             var seen = new List<V> { lab.View };
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
             {
                 yield return Tap(keyboard.f6Key);
                 seen.Add(lab.View);
-                bool cam = lab.View != V.FirstPerson;
+                bool cam = lab.View != V.FirstPerson && lab.View != V.Gameplay;
                 Assert.AreEqual(cam, lab.observer.Camera.enabled, $"{lab.View}: observer is the full-screen camera");
-                Assert.AreEqual(!cam, lab.gameplayCamera.enabled, $"{lab.View}: player camera only in first person");
+                Assert.AreEqual(!cam, lab.gameplayCamera.enabled, $"{lab.View}: player camera only in first person / Gameplay");
                 Assert.AreEqual(new Rect(0, 0, 1, 1), lab.observer.Camera.rect, "the observer is full screen, not an inset");
                 Assert.AreEqual(PlayerCharacterRig.InspectionView.Off, rig.View, "F6 no longer toggles the inset");
             }
-            CollectionAssert.AreEqual(new[] { V.Follow, V.Orbit, V.Fixed, V.FirstPerson, V.Follow }, seen, "F6 order");
+            CollectionAssert.AreEqual(new[] { V.Gameplay, V.Follow, V.Orbit, V.Fixed, V.FirstPerson, V.Gameplay }, seen, "F6 order");
 
             // One full keyboard state with both keys down (the QA_CHA technique), then all keys up.
             // Queued only: the frame's own input update processes it, so the lab sees F6 "pressed this frame" with Shift held.
@@ -336,7 +336,7 @@ namespace DeathDebt.Experimental.Tests
             yield return null;
             yield return null;
             Assert.AreEqual(PlayerCharacterRig.InspectionView.RearThreeQuarter, rig.View, $"Shift+F6 cycles the inset (main view {lab.View}; trace: {string.Join(" / ", lab.TraceLines.Skip(System.Math.Max(0, lab.TraceLines.Count - 4)))})");
-            Assert.AreEqual(V.Follow, lab.View, "Shift+F6 leaves the main camera alone");
+            Assert.AreEqual(V.Gameplay, lab.View, "Shift+F6 leaves the main camera alone");
             var vr = rig.InspectionCamera.rect;
             Assert.AreEqual(HazardLabController.LabInsetViewport, vr, "inset drawn lower-left in the lab");
             var panel = lab.LayoutRects["panel"];   // GUI coords, top-left origin
@@ -358,6 +358,8 @@ namespace DeathDebt.Experimental.Tests
             yield return Load();
             var obs = lab.observer;
             var motor = lab.motor;
+            lab.SetView(V.Follow);   // the orbit-camera look routing is tested in a review view; Gameplay keeps motor look (V1)
+            yield return null;
             Assert.AreEqual(V.Follow, lab.View);
             Assert.IsTrue(lab.MotorLookSuppressed, "camera view: motor look off");
             float yaw0 = obs.yaw, motorYaw0 = motor.Yaw;

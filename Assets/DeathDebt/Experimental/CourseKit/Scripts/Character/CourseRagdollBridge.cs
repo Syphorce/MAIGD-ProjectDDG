@@ -75,6 +75,15 @@ namespace DeathDebt.Experimental.CourseKit
         public float LastHoldSeconds { get; private set; }
         public string LabState { get { return reaction != null ? reaction.Current.ToString() : "no reaction controller"; } }
         public HazardLabProfile RuntimeProfile { get { return runtimeProfile; } }
+        /// <summary>
+        /// TNC-LEP-003 Gate 2 (HCD B-5): set only by the Hazard Lab while an experiment selection is active. True: a course knock
+        /// that arrives after Health reached zero is delivered to the lab reaction as LETHAL, so the body ends in the lab's Dead
+        /// state (stays down until Reset) instead of getting up at 0 HP. Runtime only, default false: every scene that does not
+        /// set it (all production/INTEG scenes) keeps the previous behaviour exactly.
+        /// </summary>
+        public bool LethalHitEndsInDead { get; set; }
+        /// <summary>Knocks delivered as lethal because of <see cref="LethalHitEndsInDead"/> (QA).</summary>
+        public int LethalKnocks { get; private set; }
 
         // ---- ICourseRagdoll ------------------------------------------------------------------------
         // The lab's handoff dereferences its motor without a check, so a missing motor must never reach RequestRagdoll.
@@ -304,6 +313,13 @@ namespace DeathDebt.Experimental.CourseKit
             }
         }
 
+        bool LethalFromHealth()
+        {
+            if (!LethalHitEndsInDead || actor == null || actor.health == null || !actor.health.IsDefeated) return false;
+            LethalKnocks++;
+            return true;
+        }
+
         HazardLabImpact BuildImpact(in CourseImpact impact)
         {
             Vector3 feet = motor != null ? motor.transform.position : transform.position;
@@ -324,7 +340,7 @@ namespace DeathDebt.Experimental.CourseKit
                 direction = dir,
                 speed = impact.speed,
                 actorVelocity = motor != null ? motor.Velocity : Vector3.zero,
-                lethal = false,
+                lethal = LethalFromHealth(),   // TNC-LEP-003: false unless the lab enabled LethalHitEndsInDead
                 time = Time.time,
                 frame = Time.frameCount
             };

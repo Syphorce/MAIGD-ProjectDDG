@@ -21,6 +21,10 @@ namespace DeathDebt.Experimental
         [Range(1.5f, 12f)] public float distance = 4.6f;
         [Range(-10f, 70f)] public float pitch = 14f;
         public float yaw = 90f;
+        [Tooltip("Follow view only. Off (default): when geometry blocks the camera it is pulled in front of the obstruction and keeps its side, " +
+                 "so it never swings round to the player's front during traversal. On: the old readability search (QA D-QA-02) that swings " +
+                 "the camera to the nearest clear side, e.g. out of a low-ceiling alcove, and keeps it. TEMP.")]
+        public bool flipToClearSide = false;
         [Tooltip("How quickly the camera catches up with the body (1/s).")]
         public float followSharpness = 6f;
 
@@ -127,7 +131,7 @@ namespace DeathDebt.Experimental
             // while needed. Orbit keeps the user's angle. A view still blocked is pulled in front of the obstruction (camera boom).
             // The camera glides to its new spot, so a change of side never jumps. The actor never blocks.
             float usePitch = pitch;
-            if (mode == Mode.Follow && Blocked(smoothed, yaw, pitch, distance, out _))
+            if (flipToClearSide && mode == Mode.Follow && Blocked(smoothed, yaw, pitch, distance, out _))
             {
                 float bestYaw = yaw, bestPitch = pitch, bestClear = -1f;
                 foreach (float p in new[] { pitch, LowPitch })

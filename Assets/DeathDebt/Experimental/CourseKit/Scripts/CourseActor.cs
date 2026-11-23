@@ -76,6 +76,21 @@ namespace DeathDebt.Experimental.CourseKit
         public ImpactDecision LastDecision { get; private set; }
         public CourseImpact LastImpact { get; private set; }
 
+        // ---- TNC-LEP-003 Gate 2 (ADR 05 Phase 1, HCD B-3): course-local hit identity + lab policy. Runtime only, not serialized;
+        // defaults (no keys, LabImmune false) keep every existing scene and caller exactly as before. -----------------------------
+        readonly CourseHitLedger hitLedger = new CourseHitLedger();
+        /// <summary>Once-per-activation filter for keyed impacts (see <see cref="CourseImpact.hitKey"/>).</summary>
+        public CourseHitLedger HitLedger { get { return hitLedger; } }
+        /// <summary>Keyed impacts ignored because their activation was already used.</summary>
+        public int DuplicateHitsIgnored { get; private set; }
+        /// <summary>Impacts ignored because the Hazard Lab's Immune preset applies to the selected experiment (lab only).</summary>
+        public int LabImmuneIgnored { get; private set; }
+        /// <summary>
+        /// Set only by the Hazard Lab while an experiment selection is active and its preset is Immune (HCD B-2 target, lab-only
+        /// Phase 1 scope). True: every course impact is ignored (no Health, no push, no ragdoll). Never set by production code.
+        /// </summary>
+        public bool LabImmune { get; set; }
+
         /// <summary>Raised for every impact, including ignored ones.</summary>
         public event Action<CourseImpact, ImpactDecision> Impacted;
 
@@ -114,6 +129,20 @@ namespace DeathDebt.Experimental.CourseKit
         /// </summary>
         public ImpactDecision ApplyImpact(in CourseImpact impact)
         {
+            // TNC-LEP-003 Gate 2: lab Immune (experiments only) and keyed duplicates are ignored before any rule runs.
+            bool labImmune = LabImmune;
+            if (labImmune || !hitLedger.Admit(impact.hitKey))
+            {
+                if (labImmune) LabImmuneIgnored++; else DuplicateHitsIgnored++;
+                var skip = new ImpactDecision { tier = impact.tier, ignored = true, reason = labImmune ? "lab immune" : "duplicate hit (" + impact.hitKey + ")" };
+                impactsByTier[(int)impact.tier]++;
+                IgnoredImpacts++;
+                LastImpact = impact;
+                LastDecision = skip;
+                Impacted?.Invoke(impact, skip);
+                return skip;
+            }
+
             var rules = Rules;
             bool ragdollReady = ragdoll != null && ragdoll.Ready;
             var d = CourseImpactRules.Decide(impact.tier, rules, IsDown, IsImmune, ragdollReady);
@@ -127,6 +156,7 @@ namespace DeathDebt.Experimental.CourseKit
                 Impacted?.Invoke(impact, d);
                 return d;
             }
+            hitLedger.Record(impact.hitKey);   // TNC-LEP-003: the activation is used only by an impact that had an effect
 
             bool heavy = impact.tier == CourseImpactTier.Heavy;
 
@@ -234,6 +264,8 @@ namespace DeathDebt.Experimental.CourseKit
         {
             for (int i = 0; i < impactsByTier.Length; i++) impactsByTier[i] = 0;
             IgnoredImpacts = DamageDealt = RagdollsStarted = Rehits = FallbackKnockdowns = Launches = Respawns = 0;
+            DuplicateHitsIgnored = LabImmuneIgnored = 0;   // TNC-LEP-003
+            hitLedger.Clear();
         }
 
         void OnRecovered()

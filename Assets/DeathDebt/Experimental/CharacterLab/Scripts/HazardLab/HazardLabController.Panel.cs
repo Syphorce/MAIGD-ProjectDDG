@@ -14,7 +14,7 @@ namespace DeathDebt.Experimental
     /// </summary>
     public partial class HazardLabController
     {
-        public enum PanelTab { ImpactTest, Recovery, Advanced, Cannons }   // Cannons: TNC-F06-006 (appended; ordinals kept)
+        public enum PanelTab { ImpactTest, Recovery, Advanced, Cannons, Experiments }   // Cannons: TNC-F06-006, Experiments: TNC-LEP-003 (appended; ordinals kept)
 
         /// <summary>The visible tab (Impact Test by default).</summary>
         public PanelTab Tab { get; private set; }
@@ -83,6 +83,7 @@ namespace DeathDebt.Experimental
                 case PanelTab.ImpactTest: ImpactTab(p); break;
                 case PanelTab.Recovery: RecoveryTab(p); break;
                 case PanelTab.Cannons: CannonsTab(p); break;
+                case PanelTab.Experiments: if (ExperimentsTabVisible) ExperimentsTab(p); else AdvancedTab(p); break;   // TNC-LEP-003
                 default: AdvancedTab(p); break;
             }
             GUILayout.Label(GUIContent.none, GUIStyle.none, GUILayout.Height(1f));
@@ -144,6 +145,9 @@ namespace DeathDebt.Experimental
             if (Event.current.type == EventType.Repaint && LayoutRects.TryGetValue("badge", out var br))
                 BadgeFits = sk.badgeText.CalcSize(new GUIContent(main)).x + sk.badgeText.CalcSize(new GUIContent(hp)).x + bg.padding.horizontal <= br.width + 0.5f;
             if (VolleyActive) GUILayout.Label($"Volley running: {VolleyShotsLeft} follow-up shot(s) still to launch", sk.accent);
+            if (ActiveSelection != null)   // TNC-LEP-003
+                GUILayout.Label($"EXPERIMENT {ActiveSelection.SelectionId} · {ActiveSelection.Mode} · {(motor != null && motor.feel != null ? motor.feel.name : "-")}" +
+                                (AutoResetPending ? $" · DEFEATED, automatic reset in {AutoResetRemaining:F1} s" : ""), AutoResetPending ? sk.warn : sk.accent);
             if (HandlerConflict != null) GUILayout.Label($"Hit handler owned by {HandlerConflict}: lab hits disabled", sk.warn);
         }
 
@@ -160,6 +164,11 @@ namespace DeathDebt.Experimental
             {
                 if (GUILayout.Button(new GUIContent("CANNONS", "F06-006: Linear / Half-Moon / Cone families, per-family damage and push, distinct-hit rule"), Tab == PanelTab.Cannons ? sk.tabOn : sk.tab)) Tab = PanelTab.Cannons;
                 Mark("tab_cannons");
+            }
+            if (ExperimentsTabVisible)   // TNC-LEP-003: only when at least one experiment selection is registered
+            {
+                if (GUILayout.Button(new GUIContent("EXPERIMENTS", "TNC-LEP-003: select EXP-01/02/03 configurations, modules or single hazards (Movement_V2), back to Existing Lab Tests"), Tab == PanelTab.Experiments ? sk.tabOn : sk.tab)) Tab = PanelTab.Experiments;
+                Mark("tab_experiments");
             }
             GUILayout.EndHorizontal();
             GUILayout.Space(S(4f));
@@ -601,7 +610,7 @@ namespace DeathDebt.Experimental
             if (Fold(ref foldTools, "LAB TOOLS  (hotkeys 3–9, −, =)"))
             {
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button(new GUIContent($"Camera [F6]: {View}", "Main (full-screen) camera: Follow → Orbit → Fixed → First person. 4 does the same."), sk.btn)) CycleView();
+                if (GUILayout.Button(new GUIContent($"Camera [F6]: {View}", "Main (full-screen) camera: Gameplay (MovementV1 third person) → Follow → Orbit → Fixed → First person. 4 does the same."), sk.btn)) CycleView();
                 Mark("view_button");
                 if (GUILayout.Button(new GUIContent($"Inset [Shift+F6]: {InsetView}", "Optional corner view of the character rig, drawn lower-left so it never sits under this panel. Off by default."), sk.btn)) CycleInset();
                 Mark("inset_button");

@@ -75,7 +75,7 @@ namespace DeathDebt.Experimental.Tests
             Assert.AreEqual(10, r.Ragdoll.JointCount);
             Assert.AreEqual(0, r.Ragdoll.DynamicBodyCount, "kinematic while in control");
             Assert.AreEqual(4, lab.stations.Length);
-            Assert.IsTrue(lab.observer.Camera.enabled && !lab.gameplayCamera.enabled, "observer view on by default");
+            Assert.IsTrue(lab.gameplayCamera.enabled && !lab.observer.Camera.enabled && lab.View == HazardLabController.ViewMode.Gameplay, "Gameplay (MovementV1) view on by default");
             Assert.IsTrue(lab.TraceLines.Any(l => l.Contains("no RunStateMachine / MinigameContractHost")), "no progression writers");
         }
 
@@ -190,7 +190,7 @@ namespace DeathDebt.Experimental.Tests
                 Assert.AreEqual(0, lab.registry.ActiveHazards.Count, $"no live hazards ({target})");
                 Assert.AreEqual(lab.health.Max, lab.health.Current, $"Health full ({target})");
                 Assert.IsTrue(lab.motor.enabled && Cc.enabled && lab.characterRig.enabled && lab.characterRig.Driver.enabled, $"components back ({target})");
-                Assert.IsTrue(lab.observer.Camera.enabled, $"observer view kept ({target})");
+                Assert.AreEqual(HazardLabController.ViewMode.Gameplay, lab.View, $"camera view kept ({target})");
                 Assert.Less(Vector3.Distance(lab.motor.transform.position, lab.restart.spawnPoint.position), 0.05f, $"at spawn ({target})");
                 Assert.AreEqual(0, GetUpClipPlayer.LiveGraphs, $"no get-up graph left ({target})");
                 Assert.AreEqual(HazardLabReactionController.RecoveryPhase.None, r.Phase, $"no recovery phase left ({target})");

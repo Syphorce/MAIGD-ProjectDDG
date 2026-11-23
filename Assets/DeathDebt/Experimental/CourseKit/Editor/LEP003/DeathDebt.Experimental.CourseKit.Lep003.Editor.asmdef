@@ -1,0 +1,25 @@
+{
+    "name": "DeathDebt.Experimental.CourseKit.Lep003.Editor",
+    "rootNamespace": "DeathDebt.Experimental.CourseKit.Lep003Editor",
+    "references": [
+        "DeathDebt.Core",
+        "DeathDebt.Runtime",
+        "DeathDebt.Experimental.CharacterLab",
+        "DeathDebt.Experimental.CourseKit",
+        "DeathDebt.Experimental.CourseKit.Logic",
+        "DeathDebt.Experimental.CourseKit.Character",
+        "DeathDebt.Experimental.CourseKit.Hazards",
+        "Unity.InputSystem",
+        "Unity.ProBuilder",
+        "Unity.ProBuilder.Editor"
+    ],
+    "includePlatforms": [ "Editor" ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

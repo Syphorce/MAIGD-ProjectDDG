@@ -24,7 +24,9 @@ namespace DeathDebt.Experimental
     [DefaultExecutionOrder(240)]
     public partial class HazardLabController : MonoBehaviour
     {
-        public enum ViewMode { Follow, Orbit, Fixed, FirstPerson }
+        /// <summary>Gameplay (appended, ordinals kept): the MOVE-V1 third-person gameplay camera (ThirdPersonCameraRig), same rig and values as TNC_SyntyPrototype_MovementV1.</summary>
+        public enum ViewMode { Follow, Orbit, Fixed, FirstPerson, Gameplay }
+        static readonly ViewMode[] CycleOrder = { ViewMode.Gameplay, ViewMode.Follow, ViewMode.Orbit, ViewMode.Fixed, ViewMode.FirstPerson };
 
         [Header("Saved profile (runtime edits go to a copy)")]
         public HazardLabProfile profile;
@@ -47,6 +49,9 @@ namespace DeathDebt.Experimental
         [Tooltip("Particle-only effect for the VFX preview (no damage, no collider).")]
         public GameObject previewVfx;
         public ViewMode startView = ViewMode.Follow;
+        [Tooltip("Start in the Gameplay view (the MovementV1 third-person camera) instead of Start View, when Start View is still Follow. " +
+                 "Older scenes keep Follow serialized, so this lets them open in Gameplay without a scene edit. TEMP.")]
+        public bool startInGameplayView = true;
         public bool showPanel = true;
         [Tooltip("Also print every trace line to the Console.")]
         public bool traceToConsole = true;
@@ -180,9 +185,11 @@ namespace DeathDebt.Experimental
                 subscribed = true;
             }
             if (restart != null) restart.GameplayKeyEnabled = false; // R is the lab Reset: components are restored BEFORE the teleport
+            SelectionOnEnable();   // TNC-LEP-003: record the scene movement profile; Defeated is handled only while an experiment is selected
             EnsureHandler();
             ApplyPreset();
-            SetView(View == default && !viewInitialised ? startView : View);
+            EnsureGameplayRig();
+            SetView(View == default && !viewInitialised ? (startInGameplayView && startView == ViewMode.Follow ? ViewMode.Gameplay : startView) : View);
             viewInitialised = true;
             Trace($"lab enabled; recorded baseline: invulnerable={baseline.invulnerable} resolver={(baseline.resolver != null ? "set" : "none")} " +
                   $"Rkey={baseline.restartKey} gameplayCamera={baseline.gameplayCameraEnabled} input={baseline.inputMode}");
@@ -198,6 +205,7 @@ namespace DeathDebt.Experimental
 
         void OnDisable()
         {
+            SelectionOnDisable();   // TNC-LEP-003: deselect, scene movement profile and observer anchor restored
             replayAt = -1f;
             volleyLeft = 0;
             if (registry != null && registry.HitHandler == handler)
@@ -213,6 +221,7 @@ namespace DeathDebt.Experimental
             {
                 if (health != null) { health.Invulnerable = baseline.invulnerable; health.DamageResolver = baseline.resolver; }
                 if (restart != null) restart.GameplayKeyEnabled = baseline.restartKey;
+                if (gameplayRig != null) { gameplayRig.SetThirdPerson(false, true); gameplayRig.enabled = false; }   // scene's own first-person camera again
                 if (gameplayCamera != null) gameplayCamera.enabled = baseline.gameplayCameraEnabled;
                 if (observer != null) observer.Camera.enabled = baseline.observerEnabled;
                 if (registry != null) registry.viewer = baseline.viewer;
@@ -458,6 +467,7 @@ namespace DeathDebt.Experimental
                 : Profile.FamilyActive ? familyResolver : baseline.resolver;
             // TNC-F06-007: the lab's own window on the lab's own PlayerHealth (restored on disable). Applies from the next hit.
             health.SetInvulnerabilitySeconds(Profile.iFrameSeconds);
+            SelectionOnPreset();   // TNC-LEP-003: Immune also covers the selected experiment's course impacts (lab only)
         }
 
         // ======================= TNC-F06-007: lab i-frame window =======================
@@ -639,6 +649,7 @@ namespace DeathDebt.Experimental
         /// <summary>Fires the profile's hazard at the actor from its current bearing, distance and height.</summary>
         public Hazard Fire()
         {
+            if (!LabFireEnabled) { Trace("fire refused: an experiment selection is active (lab Fire is for Existing Lab Tests)"); return null; }   // TNC-LEP-003 D-LAB-04
             replayVolley = false;
             return FireShot(false, 0);
         }
@@ -693,6 +704,7 @@ namespace DeathDebt.Experimental
         /// </summary>
         public Hazard FireVolley()
         {
+            if (!LabFireEnabled) { Trace("volley refused: an experiment selection is active (lab Fire is for Existing Lab Tests)"); return null; }   // TNC-LEP-003 D-LAB-04
             CancelVolley(null);
             var st = reaction != null ? reaction.Current : HazardLabReactionController.State.Controlled;
             if (st == HazardLabReactionController.State.Dead) { Trace("volley refused: the body is Dead (R resets)"); return null; }
@@ -910,12 +922,15 @@ namespace DeathDebt.Experimental
                 ClearVfx();
                 if (restart != null && restart.player != null && restart.spawnPoint != null) restart.Restart();
                 else if (registry != null) registry.ClearAll();
-                if (Station > 0 && stations != null && Station < stations.Length && stations[Station] != null)
+                if (anchorOverride != null)   // TNC-LEP-003: an experiment selection returns to its own anchor (stations untouched)
+                    motor.Teleport(anchorOverride.position, anchorOverride.eulerAngles.y);
+                else if (Station > 0 && stations != null && Station < stations.Length && stations[Station] != null)
                     motor.Teleport(stations[Station].position, stations[Station].eulerAngles.y);
                 if (characterRig != null && characterRig.Driver != null && characterRig.Driver.isActiveAndEnabled) characterRig.Driver.SnapToStanding();
                 ApplyPreset();
                 if (observer != null) observer.Snap();
                 HazardLabExternalHazards.ResetAll(why);   // PT-04b: e.g. the course box dispenser clears its boxes and restarts
+                SelectionOnReset();                        // TNC-LEP-003: pending defeat auto-reset and its input lock cleared
             }
             finally { inOwnReset = false; }
             blockedLogged.Clear();
@@ -952,7 +967,14 @@ namespace DeathDebt.Experimental
         public void SetView(ViewMode v)
         {
             View = v;
-            bool obs = v != ViewMode.FirstPerson && observer != null;
+            bool obs = v != ViewMode.FirstPerson && v != ViewMode.Gameplay && observer != null;
+            // Gameplay = the V1 third-person rig on the gameplay camera (it alone writes the camera; the motor keeps mouse look, as in V1).
+            // Every other view hands the camera back to the scene's own first-person comfort controller, exactly as before.
+            if (gameplayRig != null)
+            {
+                if (v == ViewMode.Gameplay) { gameplayRig.enabled = true; gameplayRig.SetThirdPerson(true, true); }
+                else { gameplayRig.SetThirdPerson(false, true); gameplayRig.enabled = false; }
+            }
             if (observer != null)
             {
                 observer.Camera.enabled = obs;
@@ -966,8 +988,32 @@ namespace DeathDebt.Experimental
         /// <summary>F6 (and 4): the next MAIN (full-screen) camera view: Follow → Orbit → Fixed → First person → Follow.</summary>
         public void CycleView()
         {
-            SetView((ViewMode)(((int)View + 1) % 4));
+            int i = System.Array.IndexOf(CycleOrder, View);
+            SetView(CycleOrder[(i + 1) % CycleOrder.Length]);
             Trace($"main camera: {View} ({ViewHelp(View)})");
+        }
+
+        ThirdPersonCameraRig gameplayRig;
+
+        /// <summary>
+        /// Finds the MOVE-V1 third-person rig on the gameplay camera, or adds one wired exactly as MovementLabBuilder does (same
+        /// defaults as TNC_SyntyPrototype_MovementV1: right shoulder 0.55 m, boom 3 m, probe 0.2 m, pull-in at once). Added at
+        /// enable, before the character rig first looks for it, so the body presents correctly. Idle (disabled) outside the Gameplay view.
+        /// </summary>
+        void EnsureGameplayRig()
+        {
+            if (gameplayRig != null || gameplayCamera == null || motor == null || motor.cameraRig == null) return;
+            gameplayRig = gameplayCamera.GetComponent<ThirdPersonCameraRig>();
+            if (gameplayRig == null)
+            {
+                gameplayRig = gameplayCamera.gameObject.AddComponent<ThirdPersonCameraRig>();
+                gameplayRig.motor = motor;
+                gameplayRig.comfortRig = motor.cameraRig;
+                gameplayRig.input = motor.input;
+                gameplayRig.comfort = motor.comfort;
+                gameplayRig.startInThirdPerson = false;   // the lab picks the view; Start() must not override it
+                Trace("Gameplay view: added the MOVE-V1 ThirdPersonCameraRig to " + gameplayCamera.name);
+            }
         }
 
         public static string ViewHelp(ViewMode v)
@@ -977,6 +1023,7 @@ namespace DeathDebt.Experimental
                 case ViewMode.Follow: return "side-on to the last shot, tracks the body; mouse / right stick orbit, the next shot re-aims it";
                 case ViewMode.Orbit: return "your angle only; mouse / right stick orbit, wheel zooms";
                 case ViewMode.Fixed: return "wide shot from the fixed anchor, always centred on the body; look input does nothing";
+                case ViewMode.Gameplay: return "MovementV1 third-person camera: over the right shoulder, mouse / right stick turn the character, pulls in at walls";
                 default: return "the player's own first-person camera; mouse / right stick turn the character";
             }
         }
@@ -991,7 +1038,7 @@ namespace DeathDebt.Experimental
 
         void RouteLook(bool labActive)
         {
-            bool suppress = labActive && View != ViewMode.FirstPerson && observer != null && input != null;
+            bool suppress = labActive && View != ViewMode.FirstPerson && View != ViewMode.Gameplay && observer != null && input != null;
             if (input != null && input.LookMouse != null && input.LookStick != null)
             {
                 if (suppress)
@@ -1087,6 +1134,7 @@ namespace DeathDebt.Experimental
         void Update()
         {
             EnsureHandler();
+            SelectionUpdate();   // TNC-LEP-003: Composition defeat auto-reset (B-5)
             if (reaction != null && replayAt > 0f && Time.time >= replayAt)
             {
                 replayAt = -1f;
