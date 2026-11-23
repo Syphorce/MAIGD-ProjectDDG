@@ -71,3 +71,19 @@ All values are TEMP. None is production-integrated.
 The QA suites `QA_HZL_Tests` and `QA_HZL02_Tests` are archived outside the repo. Restore them with `closure\tools\ddg-archive.ps1 -Action restore -Suite hazlab-qa`, and unload them with `-Action unload`.
 
 Health's 0.5 s i-frames are unchanged. All lab values are TEMP. Nothing here is production-integrated.
+
+## LEP-003 experiment bay in `CharacterLab` (experimental)
+
+`CharacterLab.unity` also holds `LEP003_ExperimentBay`, north of the lab back wall (x −16..16, z 14..62). Press Play, press **Tab**, and open the panel's **EXPERIMENTS** tab to pick one of nine packages: EXP-01 Crossfire Atrium (H10 Pulse Floor + Linear Cannon), EXP-02 Compression Run (H09 piston crushers, jaws, slide slot), EXP-03 Fracture Bridge (H15 crumblewalk, nonlethal fall). Selection switches the lab to the `Movement_V2` profile. All values are TEMP; nothing here is production-integrated.
+
+| What | Where |
+|---|---|
+| Hazard code | `Experimental/CourseKit/Scripts/Hazards/` (asmdef `CourseKit.Hazards`) and pure logic in `Scripts/Logic/Hazards/` |
+| Hit ledger | `Experimental/CourseKit/Scripts/Logic/CourseHitLedger.cs` |
+| Selector and tuning rows | `Experimental/CharacterLab/Scripts/HazardLab/HazardLabSelection.cs`, `HazardLabController.Selection.cs`, `HazardLabTuning.cs` |
+| Bay and package builders (Editor) | `Experimental/CourseKit/Editor/LEP003/` (`Lep003BayBuilder` builds the nine packages) |
+| Prefabs | `Experimental/CourseKit/Prefabs/LEP003/` (M07, M08, M09) |
+| Tests | EditMode in `CourseKit/Tests/EditMode/`; PlayMode in `CourseKit/Tests/LabPlayMode/` (scene-loading; the first test of a cold Editor run can time out on ragdoll setup, ISSUE-LEP003-05) |
+| Evidence, QA, issues, Gate 7 package | `D:\3 - MAIGD\MAIGD-ProjectDDG-logs\TNC-LEP-003_2026-11-18\` (outside the repo); closure index in `closure\` |
+
+Commits `681f9fd` (code, assets, tests) and `b9b4a8e` (scene). Gate 8 HCD review and knowledge-transfer acceptance are pending. The LEP-003 QA suites are committed, not archived (see the closure index).
