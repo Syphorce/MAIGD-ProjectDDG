@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f60f71290aac0724f88c14ec1361a2c4, type: 3}
+  m_Name: TNC_ShellKit
+  m_EditorClassIdentifier: DeathDebt.Experimental.StyleKit::DeathDebt.Experimental.StyleKit.TncShellKit
+  cubeMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  cylinderMesh: {fileID: 10203, guid: 0000000000000000e000000000000000, type: 0}
+  sphereMesh: {fileID: 10200, guid: 0000000000000000e000000000000000, type: 0}
+  quadMesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  octagonPrismMesh: {fileID: 4300000, guid: 6aad55937a7c3d84ba336b9e36f16077, type: 2}
+  bulbMesh: {fileID: 4300000, guid: 385ebda7bc6053845935e4f2e3b6225f, type: 2}
+  stanchionPostMesh: {fileID: 2890154754293746162, guid: 7a89cb8944f858f4c922da65c7e52869, type: 3}
+  hydraulicPipeMesh: {fileID: -3613747114116630103, guid: d692ca05e77d9c148b66c08bee9bd9cd, type: 3}
+  steelLacquer: {fileID: 2100000, guid: e137c5ab678c90f4db3b52a067a94e6d, type: 2}
+  gunmetal: {fileID: 2100000, guid: 840582e9be049e244aaf73d76b7138d5, type: 2}
+  chevron: {fileID: 2100000, guid: 11aee98199754b44c8d730c8598fd0f7, type: 2}
+  brass: {fileID: 2100000, guid: 84829c2e449b1414ab63f9ca2231cd83, type: 2}
+  plumLacquer: {fileID: 2100000, guid: d330437a092305943bb3a6081fc9e6b7, type: 2}
+  iron: {fileID: 2100000, guid: f21a0369d0205c744869b7876089ccff, type: 2}
+  cannonball: {fileID: 2100000, guid: 57fb450a419c7964186b2148d5570ac7, type: 2}
+  velvet: {fileID: 2100000, guid: 9e1bf6d142272b944bc18d6aad959479, type: 2}
+  stone: {fileID: 2100000, guid: ca910722dbed8dc41bd46af1ef2a261d, type: 2}
+  planks: {fileID: 2100000, guid: af35724fe43f2774da3fbc708af32609, type: 2}
+  smokedGlass: {fileID: 2100000, guid: 27bd288de834b8d4ba3652958d3b9cec, type: 2}
+  prizeWheel: {fileID: 2100000, guid: a41ffeed57a4b444e8501c99466f6938, type: 2}
+  accent: {fileID: 2100000, guid: 3022ff0994a9168429d6acb92cf173c5, type: 2}
+  bulb: {fileID: 2100000, guid: f5b0562f41822cd4a97fb8bd5c3850b1, type: 2}
+  lampWarm: {fileID: 2100000, guid: 7d2717f8c9ff9fb4293bfa0f55d40419, type: 2}
+  screenGlow: {fileID: 2100000, guid: ecb4191e2e01e504f90c14d075adb26e, type: 2}
+  signBulbFrame: {fileID: 2100000, guid: 2c59b3fc263d9754dbb152f5fc5976b4, type: 2}
+  hatchOverlay: {fileID: 2100000, guid: 5fa5483db20ee5942a769a4fd4c577d4, type: 2}
+  outlineOverlay: {fileID: 2100000, guid: 175c7aabc3edf654b9f35a4e46a43b6b, type: 2}
+  crackOverlay1: {fileID: 2100000, guid: 4d7a3800c9e0e3a4081fe812fad64683, type: 2}
+  crackOverlay2: {fileID: 2100000, guid: 2815d01bfe6d3cb44bd0de1af8143b43, type: 2}
+  crackOverlay3: {fileID: 2100000, guid: 95ff9778cfb827d4c85186811bae56ca, type: 2}
+  scuff: {fileID: 2100000, guid: 5c13d139d30068a4ba86a4e4529b5646, type: 2}
+  sweepRing: {fileID: 2100000, guid: 458107974f39fbc46854e6d28b2ba410, type: 2}
+  ghostGlow: {fileID: 2100000, guid: 4ee8f32556284894f957890ad5ffe161, type: 2}
+  vfxDust: {fileID: 2100000, guid: ce29f4b9f0ecb4447a4db7e59fd624d7, type: 2}
+  vfxDebris: {fileID: 2100000, guid: a4fd61a54f2300c4a86df429c0231312, type: 2}
+  vfxSpark: {fileID: 2100000, guid: 66179d3d7e8ff8449b14262abe8be391, type: 2}
+  glyphs: {fileID: 2100000, guid: 55974fe010de1074f924871d72fc7664, type: 2}
+  glyphChars: 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-#.!
+  glyphColumns: 8
+  glyphRows: 5
+  uvPerMetre: 1

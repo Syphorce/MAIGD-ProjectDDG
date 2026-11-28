@@ -152,12 +152,17 @@ namespace DeathDebt
 
         readonly Collider[] overlaps = new Collider[8];
 
-        /// <summary>True if a camera-sized sphere at <paramref name="p"/> overlaps level geometry (not the player).</summary>
-        bool Overlaps(Vector3 p)
+        /// <summary>True if a camera-sized sphere at <paramref name="p"/> overlaps level geometry (not the player).
+        /// <paramref name="staticOnly"/> (TNC-A6-R02 WP-03 C1b): colliders on a Rigidbody (sweeper arms, pistons, doors) do not count.</summary>
+        bool Overlaps(Vector3 p, bool staticOnly = false)
         {
             int n = Physics.OverlapSphereNonAlloc(p, collisionRadius * 0.95f, overlaps, collisionLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
-                if (!overlaps[i].transform.IsChildOf(motor.transform)) return true;
+            {
+                if (overlaps[i].transform.IsChildOf(motor.transform)) continue;
+                if (staticOnly && overlaps[i].attachedRigidbody != null) continue;
+                return true;
+            }
             return false;
         }
 
@@ -165,7 +170,10 @@ namespace DeathDebt
         float Clear(Vector3 origin, Vector3 dir, float maxDistance)
         {
             if (maxDistance <= 1e-4f) return 0f;
-            if (Overlaps(origin)) return 0f; // initially overlapping: no safe boom from here
+            // Initially inside static geometry: no safe boom from here. WP-03 C1b: a moving hazard passing through the head no longer
+            // collapses the boom onto the pivot (inside the hazard); the sweep below skips colliders it starts in, and the step-back in
+            // LateUpdate still keeps the camera sphere itself out of every collider, moving ones included.
+            if (Overlaps(origin, staticOnly: true)) return 0f;
             dir.Normalize();
             int n = Physics.SphereCastNonAlloc(origin, collisionRadius, dir, hits, maxDistance, collisionLayers, QueryTriggerInteraction.Ignore);
             float best = maxDistance;
