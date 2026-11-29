@@ -1,0 +1,474 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: NPC005_B4_Npc004Baseline
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: eeba06f7b9c922caa1bff8727cede8ff
+    enabled: 1
+    label: L02 L02-M01 M01-L1
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 420.82, y: 1.5, z: 15}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: da50cd9b3b78c3dea1f1e76eaeb04312
+    enabled: 1
+    label: L02 L02-M01 M01-L2
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 420.82, y: 1.5, z: 25}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: 775d961701392de1fc05a221fbe12af5
+    enabled: 1
+    label: L02 L02-M01 M01-R1
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 439.18, y: 1.5, z: 20}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: 8c8be984a651dbb9046dddde561ba16d
+    enabled: 1
+    label: L02 L02-M01 M01-R2
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 439.18, y: 1.5, z: 30}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: edb26944b4874c8c5def6a2deb7e8e83
+    enabled: 1
+    label: L02 L02-M02 M02-L
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 420.82, y: 1.5, z: 43}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: 175179198271916f7d20269694b13d01
+    enabled: 1
+    label: L02 L02-M02 M02-R
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 439.18, y: 1.5, z: 48}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: a27422de5f545293b677c18205de0d1b
+    enabled: 1
+    label: L02 L02-M03 M03-L
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 2
+    position: {x: 420.82, y: 1.5, z: 75}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: ec24f35d13cabead1031ecf7d97b9736
+    enabled: 1
+    label: L02 L02-M03 M03-R
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 2
+    position: {x: 439.18, y: 1.5, z: 75}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: a5e3f8052f69f0fcb484702e759a45f0
+    enabled: 1
+    label: L02 L02-M04 M04-L
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 420.82, y: 3, z: 92}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: cf69f4181a30e2db2c74be14a334872f
+    enabled: 1
+    label: L02 L02-M04 M04-R
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 439.18, y: 3, z: 92}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: 4825f7a90c71f1048d2491c61da28935
+    enabled: 1
+    label: L02 L02-M04 M04-P
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 2
+    position: {x: 420.82, y: 4.5, z: 106}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: 9c72e52f44566578a2401d1f374fd261
+    enabled: 1
+    label: L02 L02-M05 M05-L1
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 420.82, y: 4.5, z: 126}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: 8b9e31b1d526a1dd46ec82389cb38a73
+    enabled: 1
+    label: L02 L02-M05 M05-R1
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 439.18, y: 4.5, z: 130}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: 0b1da580d13e99e3b16fa32486334986
+    enabled: 1
+    label: L02 L02-M05 M05-L2
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 420.82, y: 4.5, z: 134}
+    mountEuler: {x: -90, y: -90, z: 0}
+  externalRulesetId: 
+  levelId: a7a75b3dfde2d107f183b69449dbf2c5
+  displayName: 'Level 2: Modular Survival'
+  formatVersion: 2
+  arena: {fileID: 0}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 0
+    timeLimitSeconds: 120
+    requiredCount: 1
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers:
+  - markerId: bd39905d7d53968f54c79d8a33d13de6
+    label: L02 Final Area
+    kind: 1
+    position: {x: 430, y: 134.6}
+    radius: 2.6
+  damageOverrides: []
+  economy:
+    payout: 15000
+    penalty: 0
+    financialPenalty: 5000
+    healthPenalty: 10
+    briefing: 
+  hazards:
+    waves:
+    - label: Cannon Lane
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: L02-M01
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: 977ed6403ea2dc79bac910597fd60e50
+        name: Linear cannon crossfire (4 Cube cannons, both walls)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: c42a33e12cc24e60dfdd895874e17af5
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: eeba06f7b9c922caa1bff8727cede8ff
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 0.6
+          interval: 3.8
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: afbd0d86a12081cf17612fd6585bfa91
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: da50cd9b3b78c3dea1f1e76eaeb04312
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2.4
+          interval: 3.8
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: 36ed981abe74da7c9738c741a503d9ec
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: 775d961701392de1fc05a221fbe12af5
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1.5
+          interval: 3.8
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: e4304bb7710929de58a1543d60d26939
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: 8c8be984a651dbb9046dddde561ba16d
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 3.2
+          interval: 3.8
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+    - label: Sweeper Hub
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: L02-M02
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: a8c9048747ab8ed73aaf86ccfbb0daf5
+        name: Half-Moon snapshot cannons (2)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 127ab70c0f28929d8a18f14d7a5431e1
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: edb26944b4874c8c5def6a2deb7e8e83
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1.2
+          interval: 4.2
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: d005acb4bbf9e2d0dc59629517cf44cd
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: 175179198271916f7d20269694b13d01
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 3.2
+          interval: 4.2
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+    - label: Platform Gap
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: L02-M03
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: c140f2a965cfa907c5360e1133c6a8c3
+        name: Cone homing cannons (2)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 253f57d1b1677b0e751b31439e6b1b6e
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+          cannonId: a27422de5f545293b677c18205de0d1b
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2.5
+          interval: 7
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+        - spawnerId: 593f4f4fd464629a95ed768ab83eb2f4
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+          cannonId: ec24f35d13cabead1031ecf7d97b9736
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 6
+          interval: 7
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+    - label: Tumble Ramp
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: L02-M04
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: 51ec40ad0aa095525dd71e6ff78e64ef
+        name: Linear crossfire (2 Cube cannons)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 35d9c294c98232e41723801416fac3a5
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: a5e3f8052f69f0fcb484702e759a45f0
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1
+          interval: 4.4
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: e2d50ed4f7191d8d6e365db39a39ef1e
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: cf69f4181a30e2db2c74be14a334872f
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 3
+          interval: 4.4
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+      - groupId: c906a8f910d644a7465f1520f9da83db
+        name: Cone homing cannon (plateau)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 9fd699db68964107b9d900f4560fee53
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+          cannonId: 4825f7a90c71f1048d2491c61da28935
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2
+          interval: 6
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+    - label: Door Gauntlet
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: L02-M05
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: f2b788834ea03cacc9c8a33f0e6a4dc8
+        name: Half-Moon barrage (3 cannons)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 014066244585940af92e5a0db3336ddc
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: 9c72e52f44566578a2401d1f374fd261
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1
+          interval: 4.6
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: b3c32060c99170bb3911e8ab97a18d53
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: 8b9e31b1d526a1dd46ec82389cb38a73
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2.6
+          interval: 4.6
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: 8edd1b291b04a5990d23d94aeb879cb9
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: 0b1da580d13e99e3b16fa32486334986
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 4
+          interval: 4.6
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+  powerUps:
+    events: []

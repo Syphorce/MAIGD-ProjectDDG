@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51dfb095d2a290d46b1411064dc1bfba, type: 3}
+  m_Name: L02Preset_HighChaos
+  m_EditorClassIdentifier: DeathDebt.Experimental.Contestants::DeathDebt.Experimental.Contestants.Level02Config
+  enableLevel02: 1
+  launchMode: 0
+  singleModuleId: L02-M03
+  singleModuleSeconds: 0
+  startPad: {fileID: 1683274818496928782, guid: a80cc4a6449020547b40097c62025207, type: 3}
+  sequence:
+  - module: {fileID: 7064655795746439036, guid: 4468e3f5f4bc6474784afe823b5023b7, type: 3}
+    enabled: 1
+    phaseSeconds: 20
+  - module: {fileID: 1193429858324749994, guid: 05b86d3fb07d117478eeb6f7344152c5, type: 3}
+    enabled: 1
+    phaseSeconds: 24
+  - module: {fileID: 2264786932198179987, guid: d7ad337129e632f47b95a5113c300cc8, type: 3}
+    enabled: 1
+    phaseSeconds: 26
+  - module: {fileID: 8341763510045689031, guid: 12062cf686393b4438df0ee7238acbb3, type: 3}
+    enabled: 1
+    phaseSeconds: 26
+  - module: {fileID: 4145688270556023055, guid: 5388268e74006984d9679119ded7ee81, type: 3}
+    enabled: 1
+    phaseSeconds: 24
+  totalSeconds: 120
+  levelOrigin: {x: 250, y: 0, z: 0}
+  collapseEnabled: 1
+  collapseConsequence: 0
+  exitGraceSeconds: 4
+  warningSeconds: 4
+  quietOldModules: 0
+  completionRule: 1
+  finalZoneSeconds: 6
+  outsideFinalAreaPenalty: 0
+  cannonIntervalScale: 0.8
+  cannonsEnabled: 1
+  sweeperSpeedScale: 1.35
+  platformPeriodScale: 0.85
+  dispenserIntervalScale: 0.7
+  transitionSeconds: 3.5
+  pitDepth: 5
+  skyColor: {r: 0.55, g: 0.78, b: 1, a: 1}
+  cameraFarClip: 320
+  disableFog: 1
+  ambientColor: {r: 0.72, g: 0.7, b: 0.82, a: 1}
+  ledgeProbeDistance: 1.1
+  ledgePenalty: 7
+  platformBoardGap: 0.35
+  platformCapacity: 4
+  sweeperGapSeconds: 1.4
+  advanceHesitationSeconds: 2.5
+  jumpTakeoffDistance: 0.9
+  showRouteGizmos: 1
+  showModuleBounds: 1
+  navigatorDebugLabels: 1

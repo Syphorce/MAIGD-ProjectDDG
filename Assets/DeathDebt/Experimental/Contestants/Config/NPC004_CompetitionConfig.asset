@@ -1,0 +1,127 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43513250814b0d34ab14ff9865f8e36f, type: 3}
+  m_Name: NPC004_CompetitionConfig
+  m_EditorClassIdentifier: DeathDebt.Experimental.Contestants::DeathDebt.Experimental.Contestants.CompetitionConfig
+  launch: 0
+  individualCollection: 1
+  collectionQualifyCount: 5
+  simultaneousItems: 10
+  respawnDelaySeconds: 2
+  itemRadius: 1.2
+  minItemSpacing: 4
+  minDistanceFromContestants: 2.5
+  qualifiedCannotCollect: 1
+  itemSpawnPoints:
+  - {x: -9, y: -5}
+  - {x: -9, y: -3}
+  - {x: -9, y: -1}
+  - {x: -9, y: 1}
+  - {x: -9, y: 3}
+  - {x: -9, y: 5}
+  - {x: -7, y: -7}
+  - {x: -7, y: -5}
+  - {x: -7, y: -3}
+  - {x: -7, y: -1}
+  - {x: -7, y: 1}
+  - {x: -7, y: 3}
+  - {x: -7, y: 5}
+  - {x: -7, y: 7}
+  - {x: -5, y: -9}
+  - {x: -5, y: -7}
+  - {x: -5, y: -5}
+  - {x: -5, y: -3}
+  - {x: -5, y: -1}
+  - {x: -5, y: 1}
+  - {x: -5, y: 3}
+  - {x: -5, y: 5}
+  - {x: -5, y: 7}
+  - {x: -5, y: 9}
+  - {x: -3, y: -9}
+  - {x: -3, y: -7}
+  - {x: -3, y: -5}
+  - {x: -3, y: -3}
+  - {x: -3, y: -1}
+  - {x: -3, y: 1}
+  - {x: -3, y: 3}
+  - {x: -3, y: 5}
+  - {x: -3, y: 7}
+  - {x: -3, y: 9}
+  - {x: -1, y: -9}
+  - {x: -1, y: -7}
+  - {x: -1, y: -5}
+  - {x: -1, y: -3}
+  - {x: -1, y: -1}
+  - {x: -1, y: 1}
+  - {x: -1, y: 3}
+  - {x: -1, y: 5}
+  - {x: -1, y: 7}
+  - {x: -1, y: 9}
+  - {x: 1, y: -9}
+  - {x: 1, y: -7}
+  - {x: 1, y: -5}
+  - {x: 1, y: -3}
+  - {x: 1, y: -1}
+  - {x: 1, y: 1}
+  - {x: 1, y: 3}
+  - {x: 1, y: 5}
+  - {x: 1, y: 7}
+  - {x: 1, y: 9}
+  - {x: 3, y: -9}
+  - {x: 3, y: -7}
+  - {x: 3, y: -5}
+  - {x: 3, y: -3}
+  - {x: 3, y: 3}
+  - {x: 3, y: 5}
+  - {x: 3, y: 7}
+  - {x: 3, y: 9}
+  - {x: 5, y: -9}
+  - {x: 5, y: -7}
+  - {x: 5, y: -5}
+  - {x: 5, y: -3}
+  - {x: 5, y: 3}
+  - {x: 5, y: 5}
+  - {x: 5, y: 7}
+  - {x: 5, y: 9}
+  - {x: 7, y: -7}
+  - {x: 7, y: -5}
+  - {x: 7, y: -3}
+  - {x: 7, y: -1}
+  - {x: 7, y: 1}
+  - {x: 7, y: 3}
+  - {x: 7, y: 5}
+  - {x: 7, y: 7}
+  - {x: 9, y: -5}
+  - {x: 9, y: -3}
+  - {x: 9, y: -1}
+  - {x: 9, y: 1}
+  - {x: 9, y: 3}
+  - {x: 9, y: 5}
+  individualAreaControl: 1
+  areaRequiredSeconds: 0
+  areaActiveSeconds: 6
+  areaCooldownSeconds: 2
+  areaZoneRadius: 0
+  areaExpiryWarningSeconds: 1.5
+  areaMinRelocationDistance: 5
+  announceRelocation: 1
+  zoneLocations:
+  - {x: 0, y: 7}
+  - {x: -0.0000006119594, y: -7}
+  - {x: -4.949747, y: -4.949748}
+  - {x: -7, y: 0.00000008347416}
+  - {x: -4.949748, y: 4.9497466}
+  unqualifiedNpcOutcome: 0
+  qualifiedNpcsStopPursuing: 1
+  npcsWaitForLive: 1
+  combinationHumanOnly: 1
+  earningsMultiplier: 5

@@ -24,7 +24,7 @@ namespace DeathDebt
         [Min(0.005f)] public float zoneThickness = 0.03f;
 
         sealed class Item { public string id; public Vector2 pos; public float radius; public GameObject go; public bool taken; }
-        sealed class Zone { public string id; public Vector2 pos; public float radius; public Renderer renderer; public bool occupied; }
+        sealed class Zone { public string id; public Vector2 pos; public float radius; public Renderer renderer; public bool occupied; public bool inactive; public bool blink; }
 
         readonly List<Item> items = new List<Item>();
         readonly List<Zone> zones = new List<Zone>();
@@ -73,7 +73,7 @@ namespace DeathDebt
         {
             into.Clear();
             foreach (var i in items) into.Add(new MarkerView { id = i.id, position = i.pos, radius = i.radius, taken = i.taken });
-            foreach (var z in zones) into.Add(new MarkerView { id = z.id, isZone = true, position = z.pos, radius = z.radius, occupied = Detecting && z.occupied });
+            foreach (var z in zones) if (!z.inactive) into.Add(new MarkerView { id = z.id, isZone = true, position = z.pos, radius = z.radius, occupied = Detecting && z.occupied }); // TNC-NPC-004: an inactive zone is not a marker
         }
 
         /// <summary>Read-only: the first control zone's centre, in arena XZ.</summary>
@@ -110,27 +110,148 @@ namespace DeathDebt
             items.Clear();
             zones.Clear();
             occupied.Clear();
+            PlayerInActiveZone = false;
             if (root != null) Destroy(root.gameObject);
             root = null;
+        }
+
+        // ---- TNC-NPC-001 (opt-in): other contestants who may take part in the objective ----
+
+        /// <summary>
+        /// TNC-NPC-001 (opt-in, runtime only): asked each frame for the OTHER eligible participants (living NPC contestants), in
+        /// addition to <see cref="player"/>. Null (default, every production scene) = the player alone, exactly as before.
+        /// The player is always checked first, so a tie on the same frame is attributed to the player.
+        /// </summary>
+        [field: NonSerialized] public Func<IReadOnlyList<Transform>> ExtraParticipants { get; set; }
+
+        /// <summary>TNC-NPC-001: an item was accepted by the objective, with the participant who reached it (raised once per item).</summary>
+        public event Action<string, Transform> ItemCollectedBy;
+
+        /// <summary>TNC-NPC-001 telemetry: participants standing in any zone during the last detection frame (player included).</summary>
+        public int ParticipantsInZones { get; private set; }
+
+        readonly List<Transform> participantBuffer = new List<Transform>();
+
+        // ---- TNC-NPC-004 (opt-in, runtime only): individual competition. Unused (null / never called) in production scenes. ----
+
+        /// <summary>
+        /// TNC-NPC-004: asked instead of <see cref="TryCollect"/> when set, with the participant who reached the item, so the item is
+        /// credited to that contestant alone. True = counted (the item is removed). Items are checked one participant at a time and
+        /// an accepted item is marked taken at once, so simultaneous contact awards it exactly once (the player is checked first).
+        /// </summary>
+        [field: NonSerialized] public Func<string, Transform, bool> TryCollectBy { get; set; }
+
+        /// <summary>TNC-NPC-004: the player (alone) stood in an active zone during the last detection frame.</summary>
+        public bool PlayerInActiveZone { get; private set; }
+
+        [Tooltip("TNC-NPC-004: blink rate (Hz) of a zone flagged as expiring (only used by experiment scenes).")]
+        [Min(0.5f)] public float zoneBlinkHz = 4f;
+
+        /// <summary>TNC-NPC-004: ids of the built items (marker and runtime), in build order.</summary>
+        public void GetItemIds(List<string> into) { into.Clear(); foreach (var i in items) into.Add(i.id); }
+
+        /// <summary>TNC-NPC-004: the built zone ids, in build order.</summary>
+        public void GetZoneIds(List<string> into) { into.Clear(); foreach (var z in zones) into.Add(z.id); }
+
+        /// <summary>TNC-NPC-004: adds an extra item at <paramref name="pos"/> (arena XZ) under the objective root; false when nothing is built or the id exists.</summary>
+        public bool AddRuntimeItem(string id, Vector2 pos, float radius)
+        {
+            if (root == null || string.IsNullOrEmpty(id)) return false;
+            foreach (var i in items) if (i.id == id) return false;
+            var m = new ObjectiveMarker { markerId = id, label = id, kind = ObjectiveMarkerKind.CollectItem, position = pos, radius = Mathf.Max(0.1f, radius) };
+            items.Add(MakeItem(m));
+            return true;
+        }
+
+        /// <summary>TNC-NPC-004: places item <paramref name="id"/> at <paramref name="pos"/> and makes it collectable again (replenishment).</summary>
+        public bool RespawnItem(string id, Vector2 pos)
+        {
+            foreach (var i in items)
+            {
+                if (i.id != id) continue;
+                i.pos = pos;
+                i.taken = false;
+                i.go.transform.localPosition = new Vector3(pos.x, itemHeight * 0.5f, pos.y);
+                i.go.SetActive(true);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>TNC-NPC-004: hides item <paramref name="id"/> without crediting anyone (it counts as taken until respawned).</summary>
+        public bool HideItem(string id)
+        {
+            foreach (var i in items)
+            {
+                if (i.id != id) continue;
+                i.taken = true;
+                i.go.SetActive(false);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// TNC-NPC-004: moves zone <paramref name="id"/> to <paramref name="pos"/> (arena XZ) and sets whether it is active (an inactive
+        /// zone is hidden, never occupied and not reported as a marker) and whether it blinks (expiring). A radius of 0 or less keeps it.
+        /// </summary>
+        public bool SetZoneState(string id, Vector2 pos, bool active, bool blink, float radius = 0f)
+        {
+            foreach (var z in zones)
+            {
+                if (z.id != id) continue;
+                z.pos = pos;
+                if (radius > 0f) z.radius = radius;
+                z.inactive = !active;
+                z.blink = active && blink;
+                if (!active) z.occupied = false;
+                var tr = z.renderer.transform;
+                tr.localPosition = new Vector3(pos.x, tr.localPosition.y, pos.y);
+                tr.localScale = new Vector3(z.radius * 2f, tr.localScale.y, z.radius * 2f);
+                RefreshZones();
+                return true;
+            }
+            return false;
         }
 
         void Update()
         {
             occupied.Clear();
+            ParticipantsInZones = 0;
+            PlayerInActiveZone = false;
             if (!Detecting || player == null) { RefreshZones(); return; }
-            var p = new Vector2(player.position.x, player.position.z);
-            foreach (var z in zones)
+            participantBuffer.Clear();
+            participantBuffer.Add(player);
+            var extra = ExtraParticipants?.Invoke();
+            if (extra != null) foreach (var t in extra) if (t != null && t != player) participantBuffer.Add(t);
+
+            foreach (var z in zones) z.occupied = false;
+            foreach (var t in participantBuffer)
             {
-                z.occupied = (p - z.pos).sqrMagnitude <= z.radius * z.radius;
-                if (z.occupied) occupied.Add(z.id);
+                var p = new Vector2(t.position.x, t.position.z);
+                bool inAny = false;
+                foreach (var z in zones)
+                {
+                    if (z.inactive || (p - z.pos).sqrMagnitude > z.radius * z.radius) continue;
+                    z.occupied = true;
+                    inAny = true;
+                }
+                if (inAny) ParticipantsInZones++;
+                if (inAny && t == player) PlayerInActiveZone = true;
             }
+            foreach (var z in zones) if (z.occupied) occupied.Add(z.id);
             RefreshZones();
-            foreach (var i in items)
+            foreach (var t in participantBuffer)
             {
-                if (i.taken || (p - i.pos).sqrMagnitude > i.radius * i.radius) continue;
-                if (TryCollect == null || !TryCollect(i.id)) continue;
-                i.taken = true;
-                i.go.SetActive(false);
+                var p = new Vector2(t.position.x, t.position.z);
+                foreach (var i in items)
+                {
+                    if (i.taken || (p - i.pos).sqrMagnitude > i.radius * i.radius) continue;
+                    if (TryCollectBy != null ? !TryCollectBy(i.id, t) : TryCollect == null || !TryCollect(i.id)) continue;
+                    i.taken = true;
+                    i.go.SetActive(false);
+                    ItemCollectedBy?.Invoke(i.id, t);
+                }
             }
         }
 
@@ -141,6 +262,8 @@ namespace DeathDebt
                 bool on = Detecting && z.occupied;
                 var mat = on && zoneOccupiedMaterial != null ? zoneOccupiedMaterial : zoneMaterial;
                 if (z.renderer.sharedMaterial != mat) z.renderer.sharedMaterial = mat;
+                bool visible = !z.inactive && (!z.blink || Mathf.Repeat(Time.time * zoneBlinkHz, 1f) < 0.5f); // TNC-NPC-004 (opt-in)
+                if (z.renderer.enabled != visible) z.renderer.enabled = visible;
             }
         }
 

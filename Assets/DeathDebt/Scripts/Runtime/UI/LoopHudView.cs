@@ -267,8 +267,26 @@ namespace DeathDebt
             Show(unsavedTag, s != null && s.HasPendingCommit);
         }
 
-        string Header() => run.InFinale ? "FINAL GAUNTLET"
-            : $"MINIGAME {run.MinigameIndex + 1} / {run.MinigameCount} · {StageTypeName(run.CurrentMinigame)}"; // TNC-INTEG-003: race shows TIMED RACE
+        /// <summary>
+        /// TNC-NPC-003 (opt-in seam): an experiment scene may title the intro itself (e.g. "LEVEL 2 / 2"). Null (default, every
+        /// production scene) or a null return = the header below, unchanged.
+        /// </summary>
+        public static System.Func<RunStateMachine, string> HeaderOverride;
+
+        /// <summary>
+        /// TNC-NPC-004 (opt-in seam): an experiment scene with individual objectives may brief the minigame itself. Null (default,
+        /// every production scene) or a null return = the authored briefing / generated text, unchanged.
+        /// </summary>
+        public static System.Func<RunStateMachine, DeathDebtLevelDefinition, string> IntroTextOverride;
+
+        /// <summary>
+        /// TNC-NPC-004 (opt-in seam): the objective panel's two lines {headline, progress} for an individual objective (e.g.
+        /// "3 / 5 collected (yours)"). Null (default, every production scene) or a null return = the lines below, unchanged.
+        /// </summary>
+        public static System.Func<RunStateMachine, ObjectiveProgress, string[]> ObjectiveLinesOverride;
+
+        string Header() => HeaderOverride?.Invoke(run) ?? (run.InFinale ? "FINAL GAUNTLET"
+            : $"MINIGAME {run.MinigameIndex + 1} / {run.MinigameCount} · {StageTypeName(run.CurrentMinigame)}"); // TNC-INTEG-003: race shows TIMED RACE
 
         void FillIntro()
         {
@@ -282,12 +300,14 @@ namespace DeathDebt
                 introTerms.text = $"You enter at HP {health.Current} / {health.Max} · Your banked money is safe";
                 return;
             }
-            introText.text = !string.IsNullOrWhiteSpace(m.economy.briefing) ? m.economy.briefing : BriefingIntroText(m); // F05: full Combination instruction
+            introText.text = IntroTextOverride?.Invoke(run, m)
+                ?? (!string.IsNullOrWhiteSpace(m.economy.briefing) ? m.economy.briefing : BriefingIntroText(m)); // F05: full Combination instruction
             string fail = t.Penalty == PenaltyKind.Financial ? $"Failure: -{Money(t.FinancialPenalty)}"
                 : t.Penalty == PenaltyKind.Health ? $"Failure: -{t.HealthPenalty} HP"
                 : "Stay alive to collect";
-            introTerms.text = $"Pays {Money(t.Payout)} · {fail}";
-            string offer = run.contractHost != null ? run.contractHost.OfferText(Money, t.Payout) : "";
+            long pays = run.Session != null ? run.Session.ScaledEarning(t.Payout) : t.Payout; // TNC-NPC-004: x1 outside the experiment
+            introTerms.text = $"Pays {Money(pays)} · {fail}";
+            string offer = run.contractHost != null ? run.contractHost.OfferText(Money, pays) : "";
             if (offer.Length > 0) introTerms.text += "\n" + "\n" + offer;
         }
 
@@ -313,7 +333,9 @@ namespace DeathDebt
             objectivePanel.EnableInClassList("objective-panel--low-time", p.HasTimeLimit && p.TimeRemaining <= lowTimeSeconds);
             progressFill.style.width = Length.Percent((float)p.Progress01 * 100f);
             objectiveSub.Clear();
-            if (!FillExternalObjectiveText(o)) // TNC-INTEG-003: an external ruleset (race) shows its own status line, never a Survival line
+            var linesOverride = ObjectiveLinesOverride?.Invoke(run, p);
+            if (linesOverride != null && linesOverride.Length >= 2) { objectiveText.text = linesOverride[0]; progressText.text = linesOverride[1]; }
+            else if (!FillExternalObjectiveText(o)) // TNC-INTEG-003: an external ruleset (race) shows its own status line, never a Survival line
             switch (p.Type)
             {
                 case ObjectiveType.Collection:

@@ -60,6 +60,30 @@ namespace DeathDebt
         public float Yaw { get; private set; }
         public bool IsGrounded => controller.isGrounded;
         public bool InputEnabled { get; set; } = true;
+
+        /// <summary>
+        /// TNC-NPC-001 (opt-in seam): when set, the motor reads movement intent from this source instead of <see cref="input"/>
+        /// (no device, camera or comfort setting is read; <see cref="cameraRig"/> may then be null). Null (default, every
+        /// production scene) = the original device path, unchanged.
+        /// </summary>
+        public IMotorInputSource InputSource { get; set; }
+
+        Vector2 ReadMoveIntent() => InputSource != null ? InputSource.Move : input.Move.ReadValue<Vector2>();
+        bool JumpPressedNow() => InputSource != null ? InputSource.JumpPressed : input.Jump.WasPressedThisFrame();
+        bool CrouchHeldNow() => InputSource != null ? InputSource.CrouchHeld : Held(input.Crouch);
+        bool CrouchPressedNow() => InputSource != null ? InputSource.CrouchPressed : PressedNow(input.Crouch);
+        bool SprintHeldNow() => InputSource != null ? InputSource.SprintHeld : Held(input.SprintHold);
+        bool SprintTogglePressedNow() => InputSource != null ? InputSource.SprintTogglePressed : PressedNow(input.SprintToggle);
+
+        /// <summary>Device look (production), or the input source's desired yaw (TNC-NPC-001; no pitch, no camera).</summary>
+        void LookOrFace(float dt)
+        {
+            if (InputSource == null) { Look(dt); return; }
+            if (!InputSource.TryGetDesiredYaw(out float yaw)) return;
+            Yaw = Mathf.Repeat(yaw, 360f);
+            transform.rotation = Quaternion.Euler(0f, Yaw, 0f);
+        }
+
         /// <summary>Actual velocity of the last move (m/s), including knockback.</summary>
         public Vector3 Velocity => controller != null ? controller.velocity : Vector3.zero;
 
@@ -101,16 +125,17 @@ namespace DeathDebt
         {
             // MOVE-V1: the lab's Movement_V1 profile runs the new locomotion; every other profile (and no profile) runs the
             // original code below, unchanged (golden traces Fixtures/golden_v1pre_*.csv, captured on 2763be5 before this edit).
+            InputSource?.BeginMotorFrame(Time.deltaTime); // TNC-NPC-001: null in production (no-op)
             if (UsesLocomotionV1) { UpdateV1(); return; }
             if (v1Active) LeaveV1();
 
             float dt = Time.deltaTime;
-            if (InputEnabled) Look(dt);
+            if (InputEnabled) LookOrFace(dt);
             if (knockdownReported && !IsKnockedDown) { knockdownReported = false; KnockdownEnded?.Invoke(); }
             bool steer = InputEnabled && !IsKnockedDown; // knockdown locks steering and jumping, never the look
 
-            Vector2 move = steer ? Vector2.ClampMagnitude(input.Move.ReadValue<Vector2>(), 1f) : Vector2.zero;
-            Vector3 horizontal = (transform.right * move.x + transform.forward * move.y) * EffectiveMoveSpeed + externalVelocity;
+            Vector2 move = steer ? Vector2.ClampMagnitude(ReadMoveIntent(), 1f) : Vector2.zero;
+            Vector3 horizontal =(transform.right * move.x + transform.forward * move.y) * EffectiveMoveSpeed + externalVelocity;
             if (externalVelocity.sqrMagnitude > 0f)
             {
                 externalVelocity *= Mathf.Exp(-externalDamping * dt);
@@ -119,7 +144,7 @@ namespace DeathDebt
 
             if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = GroundStickVelocity;
             if (feel != null && feel.jumpForgiveness) ForgivingJump(dt);
-            else if (steer && controller.isGrounded && input.Jump.WasPressedThisFrame())
+            else if (steer && controller.isGrounded && JumpPressedNow())
             {
                 verticalVelocity = JumpVelocity;
                 Jumped?.Invoke(JumpKind.Grounded);
@@ -146,7 +171,7 @@ namespace DeathDebt
             else airborneTime += dt;
 
             if (!InputEnabled) { jumpPressAge = float.PositiveInfinity; return false; }
-            if (input.Jump.WasPressedThisFrame()) jumpPressAge = 0f;
+            if (JumpPressedNow()) jumpPressAge = 0f;
             else jumpPressAge += dt;
 
             bool coyote = !grounded && coyoteAvailable && airborneTime <= feel.coyoteTime + WindowEpsilon;
@@ -232,7 +257,7 @@ namespace DeathDebt
             airborneTime = 0f;
             jumpPressAge = float.PositiveInfinity;
             coyoteAvailable = false;
-            cameraRig.ResetPitch();
+            if (cameraRig != null) cameraRig.ResetPitch(); // TNC-NPC-001: contestants have no camera
             if (v1Active) ResetV1State();
         }
 
@@ -479,7 +504,7 @@ namespace DeathDebt
             stanceEye = displayEye = FirstPersonStandEye;
             stancePivot = displayPivot = tuning.eyeHeight;
             stepViewOffset = 0f; // P07 R3: profile change / restart / teleport never carries a view offset
-            cameraRig.EyeHeightOffset = stanceEye - tuning.eyeHeight;
+            if (cameraRig != null) cameraRig.EyeHeightOffset = stanceEye - tuning.eyeHeight;
             groundedLastFrame = controller.isGrounded;
             hitWallLastFrame = false;
             baseStepOffset = controller.stepOffset;
@@ -491,7 +516,7 @@ namespace DeathDebt
             SetCapsuleHeight(StandHeight);
             controller.stepOffset = baseStepOffset;
             controller.slopeLimit = baseSlopeLimit;
-            cameraRig.EyeHeightOffset = 0f;
+            if (cameraRig != null) cameraRig.EyeHeightOffset = 0f;
             stepViewOffset = 0f;
             coordinator.Reset();
             v1Active = false;
@@ -510,7 +535,7 @@ namespace DeathDebt
             stanceEye = displayEye = FirstPersonStandEye;
             stancePivot = displayPivot = tuning.eyeHeight;
             stepViewOffset = 0f; // P07 R3: profile change / restart / teleport never carries a view offset
-            cameraRig.EyeHeightOffset = stanceEye - tuning.eyeHeight;
+            if (cameraRig != null) cameraRig.EyeHeightOffset = stanceEye - tuning.eyeHeight;
             slideEnergy = 0f;
             slideDescentAge = float.PositiveInfinity;
             slideSupportY = float.NaN;
@@ -535,7 +560,7 @@ namespace DeathDebt
             if (!v1Active || v1Profile != feel) { if (v1Active) coordinator.Reset(); EnterV1(); }
             // TNC traversal A: the profile's walkable slope (45 = original). Read every frame so Inspector edits apply live.
             controller.slopeLimit = Mathf.Clamp(feel.walkableSlopeLimit, 0f, 89f);
-            if (InputEnabled) Look(dt);
+            if (InputEnabled) LookOrFace(dt);
             if (knockdownReported && !IsKnockedDown) { knockdownReported = false; KnockdownEnded?.Invoke(); }
             bool steer = InputEnabled && !IsKnockedDown;
             bool groundedAtStart = controller.isGrounded;
@@ -548,12 +573,12 @@ namespace DeathDebt
             groundedLastFrame = groundedAtStart;
             bool wasSliding = coordinator.IsSliding;
 
-            Vector2 move = steer ? Vector2.ClampMagnitude(input.Move.ReadValue<Vector2>(), 1f) : Vector2.zero;
+            Vector2 move = steer ? Vector2.ClampMagnitude(ReadMoveIntent(), 1f) : Vector2.zero;
             float moveMag = move.magnitude;
             float planarSpeedNow = planarVelocity.magnitude;
             var snap = new MotionSnapshot
             {
-                jumpPressed = steer && input.Jump.WasPressedThisFrame(),
+                jumpPressed = steer && JumpPressedNow(),
                 landedThisFrame = landed,
                 planarSpeed = planarSpeedNow,
                 velocityAngle = planarSpeedNow > 1e-3f ? Vector3.Angle(planarVelocity, transform.forward) : 0f,
@@ -564,11 +589,11 @@ namespace DeathDebt
                 knockedDown = IsKnockedDown,
                 moveMagnitude = moveMag,
                 moveAngle = moveMag > 1e-4f ? Mathf.Abs(Mathf.Atan2(move.x, move.y) * Mathf.Rad2Deg) : 0f,
-                crouchHeld = Held(input.Crouch),
-                crouchPressed = PressedNow(input.Crouch),
-                sprintHeld = Held(input.SprintHold),
-                sprintTogglePressed = PressedNow(input.SprintToggle),
-                sprintDeviceLost = coordinator.SprintLatched && UnityEngine.InputSystem.Gamepad.current == null,
+                crouchHeld = CrouchHeldNow(),
+                crouchPressed = CrouchPressedNow(),
+                sprintHeld = SprintHeldNow(),
+                sprintTogglePressed = SprintTogglePressedNow(),
+                sprintDeviceLost = InputSource == null && coordinator.SprintLatched && UnityEngine.InputSystem.Gamepad.current == null,
                 currentPosture = controller.height >= StandHeight - PostureEpsilon ? Posture.Stand : Posture.Crouch,
                 standClearance = HasClearance(StandHeight),
                 slideOnDescent = coordinator.IsSliding && slideDescentAge <= SlideDescentGrace,
@@ -584,7 +609,7 @@ namespace DeathDebt
             if (feel.jumpForgiveness) jumped = ForgivingJump(dt, decision.jumpAllowed);
             else
             {
-                jumped = steer && decision.jumpAllowed && groundedAtStart && input.Jump.WasPressedThisFrame();
+                jumped = steer && decision.jumpAllowed && groundedAtStart && JumpPressedNow();
                 if (jumped) { verticalVelocity = JumpVelocity; Jumped?.Invoke(JumpKind.Grounded); }
             }
             if (jumped)
@@ -699,7 +724,7 @@ namespace DeathDebt
             // P07 R3: presentation only. The capsule has already moved; the view follows a supported step-down over a short time.
             UpdateStepViewOffset(stepDrop, dt);
             UpdatePresentedEye();
-            cameraRig.EyeHeightOffset = displayEye - tuning.eyeHeight;
+            if (cameraRig != null) cameraRig.EyeHeightOffset = displayEye - tuning.eyeHeight;
 
             Motion = new MotionState
             {

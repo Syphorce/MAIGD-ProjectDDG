@@ -186,6 +186,17 @@ namespace DeathDebt.Core.Economy
         /// <summary>GDD 5.6: banks all carried cash to the wallet, once per run. Conflicts with RunDeath.</summary>
         public TransactionResult NormalPathVictoryCommitted(string txId, string runId)
         {
+            return NormalPathVictoryCommitted(txId, runId, null);
+        }
+
+        /// <summary>
+        /// As above. TNC-NPC-001 (opt-in): <paramref name="bankShare"/> is the player's share of the carried cash when it is
+        /// split between surviving contestants; only that share reaches the wallet and the rest leaves the run with the carried
+        /// cash (NPC shares and the house remainder are recorded by the caller, never in the profile). Clamped to [0, carried].
+        /// Null = bank all carried cash (production). Same once-per-run and idempotency rules.
+        /// </summary>
+        public TransactionResult NormalPathVictoryCommitted(string txId, string runId, long? bankShare)
+        {
             TransactionResult r;
             if (Precheck(txId, out r)) return r;
             RunState run;
@@ -193,14 +204,15 @@ namespace DeathDebt.Core.Economy
             if (run.Victory) return Reject(txId, RejectReason.VictoryAlreadyCommitted);
             if (run.Death) return Reject(txId, RejectReason.DeathAlreadyCommitted);
 
-            long banked = CarriedCash;
+            long carried = CarriedCash;
+            long banked = bankShare.HasValue ? Math.Max(0, Math.Min(carried, bankShare.Value)) : carried;
             if (!Persist(txId, d => d.wallet += banked)) return Reject(txId, RejectReason.SaveFailed);
             run.Victory = true;
             RunLuck = 0; // run Luck clears at run end (GDD §5.5, §8.2; G2-QA-01)
             CarriedCash = 0;
             r = Applied(txId);
             r.WalletDelta = banked;
-            r.CarriedCashDelta = -banked;
+            r.CarriedCashDelta = -carried;
             return Finish(r);
         }
 

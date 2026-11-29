@@ -1,0 +1,26 @@
+{
+    "name": "DeathDebt.Experimental.Contestants",
+    "rootNamespace": "DeathDebt.Experimental.Contestants",
+    "references": [
+        "DeathDebt.Core",
+        "DeathDebt.Runtime",
+        "DeathDebt.Experimental.CharacterLab",
+        "DeathDebt.Experimental.CharacterVariations",
+        "Unity.InputSystem",
+        "DeathDebt.Experimental.StudioArena.Audience",
+        "UnityEngine.UI",
+        "DeathDebt.Experimental.CourseKit.Character",
+        "DeathDebt.Experimental.CourseKit",
+        "DeathDebt.Experimental.CourseKit.Logic",
+        "DeathDebt.Experimental.CourseKit.Hazards"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

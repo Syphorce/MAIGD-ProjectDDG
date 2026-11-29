@@ -133,6 +133,26 @@ namespace DeathDebt.Core.Run
         }
 
         public string RunId { get; private set; }
+
+        /// <summary>
+        /// TNC-NPC-004 GD-08 (opt-in seam): multiplier on every EARNED base payout (minigame payouts; a Contract or race bonus
+        /// multiplies the scaled base, so the increase is applied exactly once per transaction). Default 1 = every production
+        /// scene unchanged. Never applied to costs, prices, penalties, debt, the victory bank (which only moves already-earned
+        /// cash) or saved balances. Set it before the first minigame resolves (the NPC experiment sets it at run start).
+        /// </summary>
+        public decimal EarningsMultiplier
+        {
+            get { return earningsMultiplier; }
+            set { earningsMultiplier = value > 0m ? value : 1m; }
+        }
+        decimal earningsMultiplier = 1m;
+
+        /// <summary>floor(base x <see cref="EarningsMultiplier"/>); the base itself when the multiplier is 1 or the base is not positive.</summary>
+        public long ScaledEarning(long basePayout)
+        {
+            if (basePayout <= 0 || earningsMultiplier == 1m) return basePayout;
+            return (long)decimal.Floor(basePayout * earningsMultiplier);
+        }
         public RunPhase Phase { get; private set; }
         public RunOutcome Outcome { get; private set; }
         /// <summary>0-based minigame index (current, or last played once terminal).</summary>
@@ -229,10 +249,11 @@ namespace DeathDebt.Core.Run
             if (success)
             {
                 Stats.MinigamesCleared++;
-                frozenGross = MinigameContractReward.Total(t.Payout, contract, contractMultiplier);
-                res.BasePayout = t.Payout;
-                res.ContractBonus = frozenGross > t.Payout ? frozenGross - t.Payout : 0;
-                if (t.Payout > 0)
+                long basePayout = ScaledEarning(t.Payout); // TNC-NPC-004: the earnings multiplier is applied once, here, to the base
+                frozenGross = MinigameContractReward.Total(basePayout, contract, contractMultiplier);
+                res.BasePayout = basePayout;
+                res.ContractBonus = frozenGross > basePayout ? frozenGross - basePayout : 0;
+                if (basePayout > 0)
                 {
                     var r = eco.Payout(PayoutTx(), frozenGross);
                     res.Transaction = r;
@@ -332,9 +353,25 @@ namespace DeathDebt.Core.Run
             return null;
         }
 
+        /// <summary>
+        /// TNC-NPC-001 (opt-in): at the victory bank, maps the carried cash (the shared pot) to the player's share. The caller
+        /// must return the same value for the same run (a save-failure retry asks again under the same transaction id).
+        /// Null (production) = the player banks all carried cash.
+        /// </summary>
+        public Func<long, long> VictoryShareResolver { get; set; }
+
+        /// <summary>TNC-NPC-001: carried cash at the moment the victory bank was asked for (the distributable pot); -1 before.</summary>
+        public long VictoryPot { get; private set; } = -1;
+
         TransactionResult CommitVictory()
         {
-            var r = eco.NormalPathVictoryCommitted(Tx("victory"), RunId);
+            long? share = null;
+            if (VictoryShareResolver != null)
+            {
+                VictoryPot = eco.CarriedCash;
+                share = VictoryShareResolver(VictoryPot);
+            }
+            var r = eco.NormalPathVictoryCommitted(Tx("victory"), RunId, share);
             TerminalTransaction = r;
             if (r.IsApplied)
             {

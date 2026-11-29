@@ -321,7 +321,9 @@ namespace DeathDebt.Experimental.StyleKit
             if (type == LightType.Spot) { l.spotAngle = spotAngle; l.innerSpotAngle = spotAngle * 0.6f; }
             l.shadows = LightShadows.None;
             l.renderMode = LightRenderMode.Auto;
-            l.lightmapBakeType = LightmapBakeType.Realtime;
+#if UNITY_EDITOR
+            l.lightmapBakeType = LightmapBakeType.Realtime; // Editor-only API (not in player builds); runtime lights are realtime anyway
+#endif
             return l;
         }
 

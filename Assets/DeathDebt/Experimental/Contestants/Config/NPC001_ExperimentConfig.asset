@@ -1,0 +1,257 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c434f536f2f11a14386fd0ffbacb20fe, type: 3}
+  m_Name: NPC001_ExperimentConfig
+  m_EditorClassIdentifier: DeathDebt.Experimental.Contestants::DeathDebt.Experimental.Contestants.ContestantExperimentConfig
+  npcCount: 19
+  seed: 1128
+  autoResetWhenNoNpcs: 1
+  hazardScheduleSeed: 0
+  archetypes:
+  - archetype: 0
+    count: 4
+    awarenessRadius:
+      min: 8
+      max: 10
+    reactionDelay:
+      min: 0.18
+      max: 0.3
+    decisionInterval:
+      min: 0.16
+      max: 0.26
+    missChance:
+      min: 0.02
+      max: 0.06
+    riskTolerance:
+      min: 0.7
+      max: 0.9
+    hazardAvoidance:
+      min: 0.45
+      max: 0.6
+    objectiveAttraction:
+      min: 0.5
+      max: 0.7
+    separationWeight:
+      min: 0.25
+      max: 0.4
+    sprintPreference:
+      min: 0.75
+      max: 0.95
+    jumpPreference:
+      min: 0.5
+      max: 0.7
+    slidePreference:
+      min: 0.5
+      max: 0.75
+    directionPersistence:
+      min: 0.45
+      max: 0.6
+    decisionNoise:
+      min: 0.06
+      max: 0.12
+  - archetype: 1
+    count: 4
+    awarenessRadius:
+      min: 10
+      max: 13
+    reactionDelay:
+      min: 0.2
+      max: 0.32
+    decisionInterval:
+      min: 0.18
+      max: 0.28
+    missChance:
+      min: 0
+      max: 0.03
+    riskTolerance:
+      min: 0.05
+      max: 0.2
+    hazardAvoidance:
+      min: 0.85
+      max: 1
+    objectiveAttraction:
+      min: 0.25
+      max: 0.4
+    separationWeight:
+      min: 0.6
+      max: 0.8
+    sprintPreference:
+      min: 0.15
+      max: 0.35
+    jumpPreference:
+      min: 0.15
+      max: 0.3
+    slidePreference:
+      min: 0.05
+      max: 0.15
+    directionPersistence:
+      min: 0.3
+      max: 0.45
+    decisionNoise:
+      min: 0.03
+      max: 0.07
+  - archetype: 2
+    count: 4
+    awarenessRadius:
+      min: 8
+      max: 11
+    reactionDelay:
+      min: 0.2
+      max: 0.32
+    decisionInterval:
+      min: 0.18
+      max: 0.28
+    missChance:
+      min: 0.02
+      max: 0.05
+    riskTolerance:
+      min: 0.45
+      max: 0.65
+    hazardAvoidance:
+      min: 0.55
+      max: 0.75
+    objectiveAttraction:
+      min: 0.85
+      max: 1
+    separationWeight:
+      min: 0.3
+      max: 0.45
+    sprintPreference:
+      min: 0.5
+      max: 0.75
+    jumpPreference:
+      min: 0.2
+      max: 0.4
+    slidePreference:
+      min: 0.2
+      max: 0.4
+    directionPersistence:
+      min: 0.4
+      max: 0.55
+    decisionNoise:
+      min: 0.05
+      max: 0.1
+  - archetype: 3
+    count: 4
+    awarenessRadius:
+      min: 5.5
+      max: 8
+    reactionDelay:
+      min: 0.38
+      max: 0.6
+    decisionInterval:
+      min: 0.28
+      max: 0.45
+    missChance:
+      min: 0.12
+      max: 0.25
+    riskTolerance:
+      min: 0.3
+      max: 0.6
+    hazardAvoidance:
+      min: 0.45
+      max: 0.7
+    objectiveAttraction:
+      min: 0.3
+      max: 0.6
+    separationWeight:
+      min: 0.2
+      max: 0.45
+    sprintPreference:
+      min: 0.2
+      max: 0.6
+    jumpPreference:
+      min: 0.25
+      max: 0.55
+    slidePreference:
+      min: 0.05
+      max: 0.3
+    directionPersistence:
+      min: 0.15
+      max: 0.35
+    decisionNoise:
+      min: 0.15
+      max: 0.3
+  - archetype: 4
+    count: 3
+    awarenessRadius:
+      min: 10
+      max: 12
+    reactionDelay:
+      min: 0.16
+      max: 0.24
+    decisionInterval:
+      min: 0.15
+      max: 0.22
+    missChance:
+      min: 0
+      max: 0.02
+    riskTolerance:
+      min: 0.35
+      max: 0.5
+    hazardAvoidance:
+      min: 0.75
+      max: 0.9
+    objectiveAttraction:
+      min: 0.6
+      max: 0.8
+    separationWeight:
+      min: 0.45
+      max: 0.6
+    sprintPreference:
+      min: 0.45
+      max: 0.65
+    jumpPreference:
+      min: 0.3
+      max: 0.5
+    slidePreference:
+      min: 0.25
+      max: 0.45
+    directionPersistence:
+      min: 0.4
+      max: 0.55
+    decisionNoise:
+      min: 0.02
+      max: 0.05
+  separationDistance: 1.6
+  turnRateDegrees: 600
+  homingUncertaintyMargin: 0.6
+  predictionHorizon: 1.2
+  wallMargin: 1.6
+  stuckWindow: 0.9
+  stuckDistance: 0.3
+  escapeSeconds: 0.7
+  humanTargetWeight: 3
+  npcTargetWeight: 1
+  doubleTurrets: 1
+  scaleWavesWithTurrets: 1
+  impactImpulse: 600
+  impactUpwardBias: 0.8
+  ragdollMinDamage: 0
+  knockdownMinSeconds: 1.2
+  knockdownMaxSeconds: 6
+  getUpSeconds: 2
+  knockdownWatchdogSeconds: 12
+  humanRagdoll: 1
+  humanKnockdownCamera: 1
+  populationMultiplierPerNpc: 0
+  populationMultiplierMax: 1.75
+  extraShotLiveCap: 10
+  ragdollOnElimination: 1
+  bodyRemoveSeconds: 3
+  maxFeedLines: 4
+  feedSeconds: 3.5
+  showContestantHud: 1
+  showDebugLabels: 0
+  showDebugGizmos: 0
+  qaHumanAutopilot: 0
+  qaHumanInvulnerable: 0

@@ -42,6 +42,12 @@ namespace DeathDebt
         bool aimFlat;
         bool ignoringPlayer, pinned, crushReported;
 
+        // ---- TNC-NPC-001 (opt-in): the moving body may also strike other contestants (hooks on the owning registry) ----
+        CannonRegistry owner;
+        readonly HashSet<Collider> struckThisActivation = new HashSet<Collider>();
+        static readonly List<Collider> ContestantTouches = new List<Collider>();
+        internal void SetOwner(CannonRegistry registry) => owner = registry;
+
         public PlacedCannon Record { get; private set; }
         public MountState State { get; private set; } = MountState.Hidden;
         public bool IsArmed => State == MountState.Armed;
@@ -223,6 +229,7 @@ namespace DeathDebt
             stateTime = 0f;
             ActivationCount++;
             hitsThisActivation = 0;
+            struckThisActivation.Clear();
             lastHitTime = double.NegativeInfinity;
             haveLast = false;
             pinned = false;
@@ -240,6 +247,7 @@ namespace DeathDebt
             State = MountState.Hidden;
             stateTime = 0f;
             hitsThisActivation = 0;
+            struckThisActivation.Clear();
             lastHitTime = double.NegativeInfinity;
             haveLast = false;
             nextMuzzle = 0;
@@ -366,6 +374,7 @@ namespace DeathDebt
             Vector3 prev = haveLast ? lastCenter : center;
             lastCenter = center;
             haveLast = true;
+            SweepForContestants(center, prev, dt); // TNC-NPC-001: no-op unless the registry has the hooks
             if (dt <= 1e-5f || playerCollider == null || receiver == null || profile == null) return;
             if (hitsThisActivation >= profile.maxHitsPerActivation) return;
             double now = Time.timeAsDouble;
@@ -404,6 +413,60 @@ namespace DeathDebt
                 knockdownImmunitySeconds = profile.knockdownImmunitySeconds,
                 separationSpeed = profile.separationSpeed,
             });
+        }
+
+        /// <summary>
+        /// TNC-NPC-001 (opt-in): the same swept body test against the registry's extra contestant bodies. Each body is struck at
+        /// most once per activation and gets the same impact request (and closing-speed rule) as the player. No-op without hooks.
+        /// </summary>
+        static bool Has(IReadOnlyList<Collider> list, Collider c)
+        {
+            if (c == null) return false;
+            for (int i = 0; i < list.Count; i++) if (list[i] == c) return true;
+            return false;
+        }
+
+        void SweepForContestants(Vector3 center, Vector3 prev, float dt)
+        {
+            if (owner == null || owner.ExtraImpactBodies == null || owner.ExtraImpactHandler == null || profile == null || dt <= 1e-5f) return;
+            var bodies = owner.ExtraImpactBodies();
+            if (bodies == null || bodies.Count == 0) return;
+            Vector3 half = localBounds.extents + Vector3.one * profile.contactPadding;
+            Quaternion rot = body.rotation;
+            ContestantTouches.Clear();
+            int n = Physics.OverlapBoxNonAlloc(center, half, OverlapBuffer, rot, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (Has(bodies, OverlapBuffer[i]) && !ContestantTouches.Contains(OverlapBuffer[i])) ContestantTouches.Add(OverlapBuffer[i]);
+            Vector3 delta = center - prev;
+            if (delta.sqrMagnitude > 1e-8f)
+            {
+                int c = Physics.BoxCastNonAlloc(prev, half, delta.normalized, CastBuffer, rot, delta.magnitude, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < c; i++) if (Has(bodies, CastBuffer[i].collider) && !ContestantTouches.Contains(CastBuffer[i].collider)) ContestantTouches.Add(CastBuffer[i].collider);
+            }
+            if (ContestantTouches.Count == 0) return;
+            Vector3 bodyVel = delta / dt;
+            foreach (var col in ContestantTouches)
+            {
+                if (struckThisActivation.Contains(col)) continue;
+                var cc = col as CharacterController;
+                Vector3 v = cc != null ? cc.velocity : Vector3.zero;
+                Vector3 target = col.transform.position + Vector3.up * profile.aimHeight;
+                var eval = CannonImpact.Evaluate(profile, bodyVel, v, target - center, target - transform.position);
+                if (!eval.counts) continue;
+                struckThisActivation.Add(col);
+                owner.ExtraImpactHandler(col, new ImpactRequest
+                {
+                    damage = profile.impactDamage,
+                    cause = "Cannon impact",
+                    from = center,
+                    knockHorizontal = eval.knockHorizontal,
+                    knockUp = profile.knockbackUpSpeed,
+                    knockbackDamping = profile.knockbackDamping,
+                    requestKnockdown = eval.requestsKnockdown,
+                    knockdownSeconds = profile.knockdownSeconds,
+                    knockdownImmunitySeconds = profile.knockdownImmunitySeconds,
+                    separationSpeed = profile.separationSpeed,
+                });
+            }
         }
     }
 }

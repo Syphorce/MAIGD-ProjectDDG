@@ -87,3 +87,19 @@ Health's 0.5 s i-frames are unchanged. All lab values are TEMP. Nothing here is 
 | Evidence, QA, issues, Gate 7 package | `D:\3 - MAIGD\MAIGD-ProjectDDG-logs\TNC-LEP-003_2026-11-18\` (outside the repo); closure index in `closure\` |
 
 Commits `681f9fd` (code, assets, tests) and `b9b4a8e` (scene). Gate 8 HCD review and knowledge-transfer acceptance are pending. The LEP-003 QA suites are committed, not archived (see the closure index).
+
+## Three-stage contestant competition (`TNC_NPC001_ART03_Survival_Exp`, TNC-NPC-001 → NPC-006 + Addendum 01, experimental)
+
+`Experimental Scenes/TNC_NPC001_ART03_Survival_Exp.unity` is a copy of ART03 that holds 1 human and 19 AI contestants. The competition has three stages: the Stage 1 Elimination Gauntlet (`L02`), the Stage 2 Obstacle Track (`S2`), then the ART03 Final Survival Arena. Open it with **Death Debt ▸ TNC-NPC-001 ▸ Open Experiment Scene**. Choose **Death Debt ▸ TNC-NPC-006 ▸ Launch ▸ Full Competition (playtest, Standard)**, then press Play and Space. **V** toggles first/third person. All values are TEMP; nothing here is production-integrated.
+
+| What | Where |
+|---|---|
+| Runtime (Director, Agent, Brain, navigator, courses, competition rules) | `Experimental/Contestants/Scripts/` (`Levels/`, `Competition/`, `Style/`) |
+| Config | `Contestants/Config/` (`NPC005_Sequence_ThreeStage.asset` = stage order and experiment), `Contestants/Level02/` (course configs, module prefabs, presets) |
+| Builders, launches, dressing (Editor) | `Contestants/Editor/` (`Npc003Level02Builder`, `Npc005Stage02Builder`, `Npc006AddendumContent`, `DeathDebtDressingBuilder`, `Npc006Launch`) |
+| QA tooling kept active | `Npc005TestHarness` (async EditMode, watchdog), `Npc006BatchRunner`, `Npc003JourneyProbe`, `Npc005LifecycleProbe`, `Npc006ContinuousProbe`, `Npc003StandalonePerfDriver` (`-npc003Perf`) |
+| Tests | EditMode in `Contestants/Tests/EditMode`: run them through `Npc005TestHarness` (EditMode only) with the regex `^DeathDebt\.Experimental\.Contestants\.Tests\.(?!Npc005QA003StallProbe)`. PlayMode `Npc001MotorSeamTests` is in `Tests/PlayMode` and runs from the Test Runner. |
+| NPC-004 comparison course | B4 (`*_NPC004.prefab`, **Launch ▸ NPC-004 Baseline**), kept active |
+| Evidence, handoffs, closure | `D:\3 - MAIGD\MAIGD-ProjectDDG-logs\TNC-NPC-00{1,3,4,5,6}_2026-11-28\` and `TNC-CLOSURE-006_2026-11-29\` (outside the repo) |
+
+TNC-CLOSURE-006 archived seven superseded one-time QA/capture tools outside the repo (NPC-001…005 probes, recorders, capture menus). Restore one with `tools\ddg-archive.ps1 -Action restore -Suite <suite>` from the closure folder (`-Action list` shows the suites), and remove it again with `-Action unload`. HCD gameplay, knowledge-transfer and final acceptance are pending.

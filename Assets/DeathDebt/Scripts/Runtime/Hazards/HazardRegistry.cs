@@ -30,6 +30,13 @@ namespace DeathDebt
         /// <summary>Decides whether a contact counts (health/shield/immunity). Null = contacts are ignored.</summary>
         public Func<Hazard, bool> HitHandler { get; set; }
 
+        /// <summary>
+        /// TNC-NPC-001 (opt-in): with several contestants in the arena, decides a contact per touched motor (the experiment routes
+        /// the human's motor to <see cref="HitHandler"/> and each NPC motor to its own health). Null (default, every production
+        /// scene) = every motor contact goes to <see cref="HitHandler"/>, exactly as before. Applied to hazards launched after it is set.
+        /// </summary>
+        public Func<Hazard, FirstPersonPlayerMotor, bool> ContactRouter { get; set; }
+
         public event Action<Hazard> HazardLaunched;
         public event Action<Hazard> HazardFinished;
         /// <summary>A hazard ended on level geometry (raised before <see cref="HazardFinished"/>); read its BlockedBy / BlockPoint.</summary>
@@ -74,6 +81,7 @@ namespace DeathDebt
             h.definition = def; // prefabs can be shared between definitions (cannon hazards): damage must come from the one launched
             activeHazards.Add(h);
             h.ConfigureWorld(geometryBlocksHazards ? blockingLayers.value : 0, cullAtArenaRadius, launcher);
+            h.SetContactRouter(ContactRouter);
             h.Launch(flight, playerTarget, arenaRadius, OnHit, OnFinished, viewer, aimOffset);
             HazardLaunched?.Invoke(h);
             if (h.SmotheredAtLaunch) h.Finish(); // muzzle inside solid cover: never active in physics, ends as blocked

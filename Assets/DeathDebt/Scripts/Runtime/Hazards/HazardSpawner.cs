@@ -53,6 +53,36 @@ namespace DeathDebt
 
         public void SetSeed(int seed) => rng = new System.Random(seed);
 
+        // ---- TNC-NPC-001: target selection (opt-in; null = the player, exactly as before) ----
+
+        /// <summary>
+        /// TNC-NPC-001 (opt-in): picks the body a new shot is aimed at, ONCE, when its warning starts. The warning line, the
+        /// cannon's tracking aim, the launch and any homing all use that one pick, so the telegraph stays truthful (a shot is
+        /// never silently re-targeted). Returning null, or leaving this unset (production), aims at <see cref="player"/>.
+        /// </summary>
+        public System.Func<HazardDefinition, Transform> TargetSelector { get; set; }
+
+        /// <summary>
+        /// TNC-NPC-006 (opt-in; null = production behaviour): may this placed cannon start a shot now? False = no warning, nothing
+        /// launched (the emission is skipped exactly like a disabled binding). Used by continuous course stages so a cannon only fires
+        /// while a contestant is inside its own module.
+        /// </summary>
+        public System.Func<CannonMount, bool> CannonFilter { get; set; }
+
+        /// <summary>TNC-NPC-006: world position of the cannon whose target is being picked (set only during <see cref="TargetSelector"/>).</summary>
+        public Vector3? PickOrigin { get; private set; }
+
+        /// <summary>TNC-NPC-001 telemetry: a shot's warning started aimed at this target (def, target, fromCannon).</summary>
+        public event System.Action<HazardDefinition, Transform, bool> ShotTargeted;
+
+        Transform PickTarget(HazardDefinition def, bool cannon)
+        {
+            Transform t = TargetSelector != null ? TargetSelector(def) : null;
+            if (t == null) t = player.transform;
+            ShotTargeted?.Invoke(def, t, cannon);
+            return t;
+        }
+
         float EntryRadius => tuning.arenaRadius - entryInset;
 
         // ---- TNC-INTEG-003 F03: truthful cannon cues (raised from the real simulation, never from a separate timer) ----
@@ -172,10 +202,11 @@ namespace DeathDebt
             }
 
             var platePos = SpawnGeometry.PlatePosition(bearing, tuning.arenaRadius, plateInset, tuning.eyeHeight);
+            var wallTarget = PickTarget(def, false);
             var warning = registry.TakeWarning(def);
             warning.EntryBearing = bearing;
             warning.Begin(def, platePos, SpawnGeometry.PlateRotation(bearing), def.warningTime + warningBonusSeconds,
-                          cubeHeading, () => TryActivate(def, warning, entry, cubeHeading, default, null), registry.ReleaseWarning);
+                          cubeHeading, () => TryActivate(def, warning, entry, cubeHeading, default, null, wallTarget), registry.ReleaseWarning);
             return true;
         }
 
@@ -235,10 +266,11 @@ namespace DeathDebt
             float warn = (s.overrides.warningDuration > 0f ? s.overrides.warningDuration : def.warningTime) + warningBonusSeconds;
 
             var platePos = SpawnGeometry.PlatePosition(s.bearing, tuning.arenaRadius, plateInset, tuning.eyeHeight);
+            var wallTarget = PickTarget(def, false);
             var warning = registry.TakeWarning(def);
             warning.EntryBearing = s.bearing;
             warning.Begin(def, platePos, SpawnGeometry.PlateRotation(s.bearing), warn, floorHeading,
-                          () => TryActivate(def, warning, entry, heading, s.overrides, s), registry.ReleaseWarning);
+                          () => TryActivate(def, warning, entry, heading, s.overrides, s, wallTarget), registry.ReleaseWarning);
             return true;
         }
 
@@ -246,13 +278,15 @@ namespace DeathDebt
         public float WarningSecondsFor(HazardDefinition def, SpawnOverrides ov) =>
             (ov.warningDuration > 0f ? ov.warningDuration : def.warningTime) + warningBonusSeconds;
 
-        bool TryActivate(HazardDefinition def, HazardWarning warning, Vector3 entry, Vector3? heading, SpawnOverrides ov, AuthoredSpawn authored)
+        bool TryActivate(HazardDefinition def, HazardWarning warning, Vector3 entry, Vector3? heading, SpawnOverrides ov, AuthoredSpawn authored,
+                         Transform shotTarget)
         {
             // WP2: no player-proximity hold. The warning always completes into a launch.
-            var p = player.transform.position;
+            var targetT = shotTarget != null ? shotTarget : player.transform; // TNC-NPC-001: the target picked at warning start
+            var p = targetT.position;
             float y = eyeLevelMode == EyeLevelMode.LiveEyeAtActivation ? eye.transform.position.y : tuning.eyeHeight;
             var start = new Vector3(entry.x, y, entry.z);
-            var h = registry.Launch(def, def.Launch(start, heading ?? -entry, p, ov), player.transform, tuning.arenaRadius);
+            var h = registry.Launch(def, def.Launch(start, heading ?? -entry, p, ov), targetT, tuning.arenaRadius);
             authored?.onLaunched?.Invoke(h);
             return true;
         }
@@ -261,6 +295,7 @@ namespace DeathDebt
 
         bool StartCannonShot(CannonMount cannon, HazardDefinition def, SpawnOverrides ov, AuthoredSpawn authored)
         {
+            if (CannonFilter != null && !CannonFilter(cannon)) return false; // TNC-NPC-006 opt-in (null in production)
             float warn = (ov.warningDuration > 0f ? ov.warningDuration : def.warningTime) + warningBonusSeconds;
             cannon.ScheduleDeploy(Mathf.Min(cannon.profile.cueLeadSeconds, warn)); // no-op when already out
             var warning = registry.TakeWarning(def);
@@ -268,14 +303,18 @@ namespace DeathDebt
             warning.EntryBearing = Mathf.Repeat(Mathf.Atan2(pos.x, pos.z) * Mathf.Rad2Deg, 360f);
             var releaseTo = registry;
             int shotId = 0; // cue id, assigned below once the warning is set up; the closures read it when they run
+            PickOrigin = cannon.transform.position;
+            Transform shotTarget;
+            try { shotTarget = PickTarget(def, true); } // TNC-NPC-001: chosen once; the player unless a selector is installed
+            finally { PickOrigin = null; }
             warning.Begin(def, cannon.CuePosition, cannon.CueRotation, warn, null,
-                          () => TryFireCannon(def, warning, cannon, ov, authored, shotId),
+                          () => TryFireCannon(def, warning, cannon, ov, authored, shotId, shotTarget),
                           w => { releaseTo.ReleaseWarning(w); if (shotId != 0) cueTracker?.WarningReleased(shotId); });
 
             // Truthful 3D warning: the line and the barrel follow exactly what TryFireCannon will launch at, until launch.
             bool flat = def.steering == HazardSteering.Linear;
             float aimHeight = cannon.profile.aimHeight;
-            System.Func<Vector3> target = () => player.transform.position + Vector3.up * aimHeight;
+            System.Func<Vector3> target = () => shotTarget.position + Vector3.up * aimHeight;
             cannon.TrackAim(target, flat);
             warning.SetLiveAim(() => cannon != null ? cannon.PredictedMuzzle : warning.transform.position,
                                () => AimEnd(cannon != null ? cannon.PredictedMuzzle : warning.transform.position, target(), flat));
@@ -296,8 +335,10 @@ namespace DeathDebt
         public static Vector3 AimEnd(Vector3 muzzle, Vector3 target, bool flat) =>
             flat ? new Vector3(target.x, muzzle.y, target.z) : target;
 
-        bool TryFireCannon(HazardDefinition def, HazardWarning warning, CannonMount cannon, SpawnOverrides ov, AuthoredSpawn authored, int shotId)
+        bool TryFireCannon(HazardDefinition def, HazardWarning warning, CannonMount cannon, SpawnOverrides ov, AuthoredSpawn authored, int shotId,
+                           Transform shotTarget)
         {
+            var targetT = shotTarget != null ? shotTarget : player.transform;
             if (cannon == null) return true; // the level was rebuilt under this warning: drop it
             if (!CanEverFire(cannon))
             {
@@ -314,7 +355,7 @@ namespace DeathDebt
                 return false;
             }
             var profile = cannon.profile;
-            Vector3 aimPoint = player.transform.position + Vector3.up * profile.aimHeight;
+            Vector3 aimPoint = targetT.position + Vector3.up * profile.aimHeight;
             Vector3 rough = aimPoint - cannon.Body.position;
             var muzzle = cannon.TakeMuzzle(rough);
             Vector3 dir = aimPoint - muzzle.position;
@@ -334,7 +375,7 @@ namespace DeathDebt
             Hazard h;
             try
             {
-                h = registry.Launch(def, def.LaunchFromMuzzle(muzzle.position, dir, aimPoint, ov), player.transform, tuning.arenaRadius,
+                h = registry.Launch(def, def.LaunchFromMuzzle(muzzle.position, dir, aimPoint, ov), targetT, tuning.arenaRadius,
                                     Vector3.up * profile.aimHeight, cannon.transform);
             }
             finally { pendingLaunch = null; }

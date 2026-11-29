@@ -128,6 +128,15 @@ namespace DeathDebt
         public RunSession Session { get; private set; }
         public RunBalanceSettings BalanceSettings => balanceSettings;
         public IObjectiveEvaluator Objective { get; private set; }
+
+        /// <summary>
+        /// TNC-NPC-004 (opt-in seam, runtime only): an experiment scene may supply the evaluator for a (non-external) minigame spec,
+        /// e.g. an individual objective that only counts the human's own progress. Null (default, every production scene) or a
+        /// null return = <see cref="ObjectiveFactory.Create"/>, unchanged. Also used for a Contract's scaled Game Clock spec.
+        /// </summary>
+        [field: System.NonSerialized] public System.Func<ObjectiveSpec, IObjectiveEvaluator> ObjectiveFactoryOverride { get; set; }
+
+        IObjectiveEvaluator CreateObjective(ObjectiveSpec spec) => ObjectiveFactoryOverride?.Invoke(spec) ?? ObjectiveFactory.Create(spec);
         public DeathDebtLevelDefinition CurrentMinigame => currentMinigame;
         public int MinigameIndex => Session != null ? Session.Index : 0;
         public int MinigameCount => minigames.Count;
@@ -563,7 +572,7 @@ namespace DeathDebt
             wavesExhausted = false;
             ObjectiveSpec spec = currentMinigame.ToObjectiveSpec();
             // TNC-INTEG-003: an external-ruleset level (race) never throws here and never falls back to Survival.
-            try { Objective = currentMinigame.UsesExternalRuleset ? CreateExternalObjective(currentMinigame, spec) : ObjectiveFactory.Create(spec); }
+            try { Objective = currentMinigame.UsesExternalRuleset ? CreateExternalObjective(currentMinigame, spec) : CreateObjective(spec); }
             catch (ArgumentException e)
             {
                 // Validation already reported it; play it as Survival over its waves so the run can't stall.
@@ -654,7 +663,7 @@ namespace DeathDebt
         {
             var scaled = contractHost != null ? contractHost.ScaledObjectiveForLive() : null;
             if (scaled == null) return;
-            try { Objective = ObjectiveFactory.Create(scaled); }
+            try { Objective = CreateObjective(scaled); }
             catch (ArgumentException e)
             {
                 Debug.LogError("[RunStateMachine] Contract Game Clock could not be applied; Contract cancelled: " + e.Message);

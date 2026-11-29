@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 185443cc16f6db147a801fc6126f572a, type: 3}
+  m_Name: DD_StyleProfile
+  m_EditorClassIdentifier: DeathDebt.Experimental.Contestants::DeathDebt.Experimental.Contestants.DeathDebtStyleProfile
+  seed: 404
+  level02Materials:
+  - material: L02_Pink
+    color: {r: 0.4, g: 0.14, b: 0.13, a: 1}
+    grime: 0.85
+    smoothness: 0.15
+    emission: {r: 0, g: 0, b: 0, a: 1}
+  - material: L02_Magenta
+    color: {r: 0.3, g: 0.1, b: 0.11, a: 1}
+    grime: 0.85
+    smoothness: 0.15
+    emission: {r: 0, g: 0, b: 0, a: 1}
+  - material: L02_Purple
+    color: {r: 0.2, g: 0.2, b: 0.22, a: 1}
+    grime: 0.9
+    smoothness: 0.3
+    emission: {r: 0, g: 0, b: 0, a: 1}
+  - material: L02_DeepPurple
+    color: {r: 0.11, g: 0.11, b: 0.13, a: 1}
+    grime: 0.9
+    smoothness: 0.3
+    emission: {r: 0, g: 0, b: 0, a: 1}
+  - material: L02_Yellow
+    color: {r: 0.58, g: 0.44, b: 0.1, a: 1}
+    grime: 0.85
+    smoothness: 0.15
+    emission: {r: 0, g: 0, b: 0, a: 1}
+  - material: L02_Orange
+    color: {r: 0.44, g: 0.22, b: 0.1, a: 1}
+    grime: 0.9
+    smoothness: 0.15
+    emission: {r: 0, g: 0, b: 0, a: 1}
+  - material: L02_Blue
+    color: {r: 0.22, g: 0.33, b: 0.5, a: 1}
+    grime: 0.7
+    smoothness: 0.3
+    emission: {r: 0, g: 0, b: 0, a: 1}
+  - material: L02_Red
+    color: {r: 0.66, g: 0.09, b: 0.07, a: 1}
+    grime: 0.6
+    smoothness: 0.15
+    emission: {r: 0, g: 0, b: 0, a: 1}
+  - material: L02_White
+    color: {r: 0.86, g: 0.83, b: 0.76, a: 1}
+    grime: 0.5
+    smoothness: 0.15
+    emission: {r: 0, g: 0, b: 0, a: 1}
+  - material: L02_Disc
+    color: {r: 0.36, g: 0.25, b: 0.13, a: 1}
+    grime: 0.9
+    smoothness: 0.15
+    emission: {r: 0, g: 0, b: 0, a: 1}
+  - material: L02_Abyss
+    color: {r: 0.02, g: 0.02, b: 0.03, a: 1}
+    grime: 0
+    smoothness: 0.15
+    emission: {r: 0, g: 0, b: 0, a: 1}
+  floorDecalsPerModule: 16
+  contestantTagsPerModule: 4
+  sideSpacing: 6
+  collapseCrackFraction: 0.35
+  beaconColor: {r: 1, g: 0.04, b: 0.02, a: 1}
+  beaconEmission: 2.2
+  beaconLightIntensity: 2.2
+  floodColor: {r: 1, g: 0.92, b: 0.78, a: 1}
+  floodIntensity: 24
+  art03CatwalkSpectators: 40
+  art03GallerySpectators: 6
+  art03FloorDecals: 22
+  art03Banners: 8
+  art03Ambient: {r: 0.19, g: 0.19, b: 0.22, a: 1}
+  art03EmergencyLights: 2
+  level02Sky: {r: 0.035, g: 0.035, b: 0.05, a: 1}
+  level02Ambient: {r: 0.3, g: 0.28, b: 0.32, a: 1}
+  level02Fog: 1
+  level02FogColor: {r: 0.07, g: 0.05, b: 0.06, a: 1}
+  level02FogStart: 35
+  level02FogEnd: 140
+  level02SunIntensity: 0.55

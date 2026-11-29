@@ -22,6 +22,14 @@ namespace DeathDebt
         public IReadOnlyList<CannonMount> Mounts => mounts;
         public bool HasAny => mounts.Count > 0;
 
+        /// <summary>
+        /// TNC-NPC-001 (opt-in): other bodies (living NPC controllers) a deploying cannon body can strike, in addition to the
+        /// player. Null (default, every production scene) = the player only, exactly as before.
+        /// </summary>
+        public System.Func<IReadOnlyList<Collider>> ExtraImpactBodies { get; set; }
+        /// <summary>TNC-NPC-001: receives a cannon-body impact on one of <see cref="ExtraImpactBodies"/> (same request the player gets).</summary>
+        public System.Action<Collider, ImpactRequest> ExtraImpactHandler { get; set; }
+
         void OnEnable() { if (restart != null) restart.Restarted += ResetAll; }
         void OnDisable() { if (restart != null) restart.Restarted -= ResetAll; }
 
@@ -39,6 +47,7 @@ namespace DeathDebt
                 go.transform.SetParent(transform, false);
                 var m = go.AddComponent<CannonMount>();
                 m.Configure(rec, profile, player, receiver);
+                m.SetOwner(this);
                 m.gameObject.SetActive(rec.enabled);
                 mounts.Add(m);
             }

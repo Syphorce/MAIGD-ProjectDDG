@@ -46,6 +46,10 @@ namespace DeathDebt
         [Tooltip("Debt of a NEW profile (APPROVED D14: $1,000,000). Existing profiles keep their saved debt.")]
         [Min(0)] public long newProfileStartingDebt = ProfileData.StartingDebt;
 
+        [Tooltip("TNC-NPC-001 (experiment scenes only): save slot this scene always uses, overriding -ddProfile and the Editor profile menu. " +
+                 "Empty (default) = the normal slot resolution. Letters, digits, '-' and '_'.")]
+        public string sceneSlotOverride = "";
+
         public ProfileService Service { get; private set; }
         public ProfileLoadResult LoadResult => Service?.LastLoad;
         /// <summary>The save file, or empty when an override store is in use.</summary>
@@ -75,7 +79,9 @@ namespace DeathDebt
             }
             else
             {
-                Slot = ResolveSlot();
+                // TNC-NPC-001 (opt-in): an experiment scene names its own isolated slot, so it can never write the player's
+                // real profile (or a QA slot chosen in the Editor menu). Empty (every production scene) = the usual resolution.
+                Slot = !string.IsNullOrWhiteSpace(sceneSlotOverride) ? SanitizeSlot(sceneSlotOverride) : ResolveSlot();
                 ProfilePath = PathForSlot(Slot);
                 store = new FileProfileStore(ProfilePath);
             }

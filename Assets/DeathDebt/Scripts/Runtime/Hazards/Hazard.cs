@@ -220,10 +220,23 @@ namespace DeathDebt
             return flat.magnitude > arenaRadius - definition.size * 0.5f && Vector3.Dot(flat, flight.Direction) > 0f;
         }
 
+        /// <summary>
+        /// TNC-NPC-001 (opt-in, set by <see cref="HazardRegistry"/> per launch): when non-null, a contact is routed to the
+        /// contestant whose motor was touched (true = counted, the hazard finishes). Null (production) = the original handler.
+        /// </summary>
+        Func<Hazard, FirstPersonPlayerMotor, bool> contactRouter;
+        internal void SetContactRouter(Func<Hazard, FirstPersonPlayerMotor, bool> router) => contactRouter = router;
+
+        /// <summary>The motor this hazard is homing on / was aimed at (TNC-NPC-001 telemetry; the player in production).</summary>
+        public Transform Target => target;
+
         void OnTriggerEnter(Collider other)
         {
-            if (!IsActive || other.GetComponentInParent<FirstPersonPlayerMotor>() == null) return;
-            if (hitHandler != null && hitHandler(this)) Finish();
+            if (!IsActive) return;
+            var motor = other.GetComponentInParent<FirstPersonPlayerMotor>();
+            if (motor == null) return;
+            bool counted = contactRouter != null ? contactRouter(this, motor) : hitHandler != null && hitHandler(this);
+            if (counted) Finish();
         }
 
         /// <summary>Removes the hazard from play and returns it to its pool. Idempotent.</summary>
@@ -235,6 +248,7 @@ namespace DeathDebt
             var callback = finished;
             finished = null;
             hitHandler = null;
+            contactRouter = null;
             callback?.Invoke(this);
         }
     }
