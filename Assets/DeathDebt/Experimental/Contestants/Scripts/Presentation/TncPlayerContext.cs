@@ -102,9 +102,17 @@ namespace DeathDebt.Experimental.Contestants
         /// the finale has a result (its resolve banner belongs to the results).
         /// </summary>
         public static PlayerContext Derive(RunState state, bool inFinale, bool humanQualified, bool finaleResolved)
+            => Derive(state, inFinale, humanQualified, finaleResolved, false);
+
+        /// <summary>
+        /// RC5 (QA-UI3 D-UI3-01): <paramref name="afterFinalShop"/> = the final shop has been left. The run passes through Resolve once
+        /// more to bank the victory; that moment belongs to the victory, never to Race 3 (its header flashed back for one frame).
+        /// </summary>
+        public static PlayerContext Derive(RunState state, bool inFinale, bool humanQualified, bool finaleResolved, bool afterFinalShop)
         {
             switch (state)
             {
+                case RunState.Resolve when afterFinalShop && !inFinale && !finaleResolved: return PlayerContext.Victory;
                 case RunState.Ready: return PlayerContext.Menu;
                 case RunState.Intro: return inFinale ? PlayerContext.FinalGauntlet : PlayerContext.Intro;
                 case RunState.Wave: return inFinale ? PlayerContext.FinalGauntlet : humanQualified ? PlayerContext.TreasureDig : PlayerContext.Race;

@@ -238,7 +238,8 @@ namespace DeathDebt.Experimental.Contestants
             bool qualified = lv != null && lv.IsCurrentLevel && lv.HumanQualified && run.State == RunState.Wave && !run.InFinale;
             var s = run.Session;
             bool finaleResolved = s != null && (s.Finale == DeathDebt.Core.Run.FinaleStage.Won || s.Finale == DeathDebt.Core.Run.FinaleStage.Failed);
-            TncPlayerContext.Set(TncPlayerContext.Derive(run.State, run.InFinale, qualified, finaleResolved), run.MinigameIndex);
+            bool afterFinalShop = s != null && s.FinalShopDone; // RC5 D-UI3-01: the post-Shop-3 banking Resolve is the victory's
+            TncPlayerContext.Set(TncPlayerContext.Derive(run.State, run.InFinale, qualified, finaleResolved, afterFinalShop), run.MinigameIndex);
         }
 
         // A04 (after-evidence A02_E1 p_00030: "TREASURE DIG", FINISH and door "?" signs read back-to-front from the dig): a TextMesh is

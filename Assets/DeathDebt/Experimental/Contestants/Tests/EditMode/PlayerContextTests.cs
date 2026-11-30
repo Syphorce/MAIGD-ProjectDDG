@@ -169,6 +169,16 @@ namespace DeathDebt.Experimental.Contestants.Tests
             Assert.IsTrue(ContestantNavigator.IsBehindPace(7.9f, 0f, 6f), "the fixed window alone still applies");
         }
 
+        [Test] public void Derive_ResolveAfterFinalShop_IsVictory_NotRaceComplete()
+        {
+            // RC5 (D-UI3-01): Race 3's own Resolve is RaceComplete; the banking Resolve after Shop 3 belongs to the victory
+            Assert.AreEqual(PlayerContext.RaceComplete, TncPlayerContext.Derive(RunState.Resolve, false, false, false, false));
+            Assert.AreEqual(PlayerContext.Victory, TncPlayerContext.Derive(RunState.Resolve, false, false, false, true));
+            Assert.AreEqual(PlayerContext.Results, TncPlayerContext.Derive(RunState.Resolve, true, false, false, true), "the finale's own resolve stays Results");
+            Assert.AreEqual(PlayerContext.Shop, TncPlayerContext.Derive(RunState.Intermission, false, false, false, true));
+            Assert.IsFalse(TncGameShowHud.ShownIn(PlayerContext.Victory), "the game-show HUD is hidden in that moment");
+        }
+
         [Test] public void FinaleCountdownHeader_NamesTheGauntlet_NotARace()
         {
             // RC4 (D-UI-01): the header during the Final Gauntlet countdown is its own, never Race 3's

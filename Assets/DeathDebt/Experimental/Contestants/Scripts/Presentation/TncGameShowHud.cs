@@ -122,7 +122,7 @@ namespace DeathDebt.Experimental.Contestants
         /// results screens (it used to stay on top of them, e.g. "LOW HEALTH 0" over YOU DIED). Unknown context = legacy (shown).
         /// </summary>
         public const string FinaleCountdownTitle = "FINAL GAUNTLET";
-        public const string FinaleCountdownBody = "GET READY — SURVIVE UNTIL THE TIMER ENDS";
+        public const string FinaleCountdownBody = "GET READY · SURVIVE UNTIL THE TIMER ENDS"; // RC5 D-UI3-03: the HUD font has no em dash
 
         /// <summary>A04 D-UI-01: the Final Gauntlet has begun (intro countdown) but is not live yet.</summary>
         public static bool FinaleCountdown(RunStateMachine run) => run != null && run.InFinale && run.State != RunState.Wave;
