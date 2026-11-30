@@ -246,7 +246,7 @@ namespace DeathDebt.Experimental.Contestants
         // module titles keep their own lifecycle (never touched here) and nothing physical changes (renderer only, restored when faced).
         readonly List<MeshRenderer> mirrorHidden = new List<MeshRenderer>();
         readonly List<TextMesh> courseTexts = new List<TextMesh>();
-        Level02Controller mirrorFor; float nextMirror;
+        Level02Controller mirrorFor; float nextMirror, nextMirrorScan;
         /// <summary>QA: course signs currently hidden because the human sees them from behind.</summary>
         public int MirroredTextHidden => mirrorHidden.Count;
 
@@ -257,7 +257,15 @@ namespace DeathDebt.Experimental.Contestants
             var lv = director.Level02;
             var h = director.human;
             var cam = h != null && h.cameraRig != null ? h.cameraRig.GetComponentInChildren<Camera>() : null;
-            if (lv != mirrorFor) { RestoreMirrored(); courseTexts.Clear(); mirrorFor = lv; if (lv != null && lv.levelRoot != null) CollectCourseTexts(lv.levelRoot); }
+            if (lv != mirrorFor) { RestoreMirrored(); courseTexts.Clear(); mirrorFor = lv; nextMirrorScan = 0f; }
+            // A04 D-UI-03 (RC4): signs built at runtime under the course (the qualification board, the FINISH marquee) appear after
+            // the course is first seen, so the list is rescanned every second rather than once per course.
+            if (lv != null && lv.levelRoot != null && Time.unscaledTime >= nextMirrorScan)
+            {
+                nextMirrorScan = Time.unscaledTime + 1f;
+                courseTexts.Clear();
+                CollectCourseTexts(lv.levelRoot);
+            }
             if (cam == null || lv == null || !lv.IsCurrentLevel) { RestoreMirrored(); return; }
             Vector3 eye = cam.transform.position;
             foreach (var tm in courseTexts)

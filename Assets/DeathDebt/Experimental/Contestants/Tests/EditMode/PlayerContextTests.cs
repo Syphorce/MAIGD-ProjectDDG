@@ -160,5 +160,22 @@ namespace DeathDebt.Experimental.Contestants.Tests
             int mid = f.Index(2, 2, 0);
             Assert.AreEqual(8, A7MultiBlock.SelectExtra(f, mid, 100).Count);
         }
+
+        [Test] public void BehindPace_HurriesWhenExitTimeEatsTheWarningWindow()
+        {
+            // RC4 (FINAL-BUG-002): 6 s warning window + 2 s margin
+            Assert.IsTrue(ContestantNavigator.IsBehindPace(12f, 5f, 6f), "12 s left, 5 s to exit: 12 < 13, hurry");
+            Assert.IsFalse(ContestantNavigator.IsBehindPace(20f, 5f, 6f), "plenty of time: no hurry");
+            Assert.IsTrue(ContestantNavigator.IsBehindPace(7.9f, 0f, 6f), "the fixed window alone still applies");
+        }
+
+        [Test] public void FinaleCountdownHeader_NamesTheGauntlet_NotARace()
+        {
+            // RC4 (D-UI-01): the header during the Final Gauntlet countdown is its own, never Race 3's
+            StringAssert.Contains("FINAL GAUNTLET", TncGameShowHud.FinaleCountdownTitle);
+            StringAssert.DoesNotContain("RACE", TncGameShowHud.FinaleCountdownTitle);
+            StringAssert.DoesNotContain("RACE", TncGameShowHud.FinaleCountdownBody);
+            Assert.IsFalse(TncGameShowHud.FinaleCountdown(null));
+        }
     }
 }

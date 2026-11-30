@@ -34,7 +34,7 @@ namespace DeathDebt.Experimental.Contestants
         /// <summary>Continuous-stage steering before the normal route switch. Returns a goal to use now, or null for the normal route.</summary>
         Vector3? ContinuousGoal(Level02Controller lv, Vector3 pos, Vector3 personalOffset, ref float arriveRadius)
         {
-            Urgent = lv.Pursuit && lv.CollapseUrgentAt(pos);
+            Urgent = lv.Pursuit && (lv.CollapseUrgentAt(pos) || BehindPace(lv, pos));
             var pen = lv.LastModule != null && lv.config.useQualifiedPen ? lv.LastModule.qualifyNode : null;
             if (IsQualified)
             {
@@ -50,6 +50,27 @@ namespace DeathDebt.Experimental.Contestants
             if (pen != null && target != null && target.kind == L02NodeKind.Finish && target != pen) { from = target; target = pen; targetSince = Time.time; }
             return CashDetour(lv, pos, ref arriveRadius);
         }
+
+        /// <summary>
+        /// TNC-FINAL-001 RC4 (FINAL-BUG-002, D-F-01 "traversal fixes first"): pace-aware urgency. The fixed warning window (about 8 s
+        /// before a module's deadline) let a slow contestant still far from the module's end dawdle until it was too late (QA-A2 gate:
+        /// 14 of 33 R1 losses were contestants 1-3 s short of leaving Slide Gate Run). A contestant whose estimated time to the module's
+        /// end, at its own run speed with a slack factor for obstacles, would eat into that window hurries now: sprint, no cash detours,
+        /// tighter sweeper gaps. Same rule for every contestant; the schedule itself is unchanged.
+        /// </summary>
+        public static float PaceSlack = 1.6f;
+
+        bool BehindPace(Level02Controller lv, Vector3 pos)
+        {
+            var m = lv.ModuleAlong(pos);
+            if (m == null || m.isStartPad) return false;
+            float remaining = Mathf.Max(0f, m.length - m.transform.InverseTransformPoint(pos).z);
+            float eta = remaining / Mathf.Max(2f, motor.EffectiveMoveSpeed) * PaceSlack;
+            return IsBehindPace(lv.DeadlineAt(pos) - lv.LevelSeconds, eta, lv.ActiveWarningSeconds);
+        }
+
+        /// <summary>Pure rule (tested): hurry when the time left is less than the estimated exit time plus the warning window.</summary>
+        public static bool IsBehindPace(float secondsLeft, float etaSeconds, float warningSeconds) => secondsLeft < etaSeconds + warningSeconds + 2f;
 
         /// <summary>TNC-NPC-007 F4: steer an unqualified finisher to a spread point that is guaranteed INSIDE the module's qualify box
         /// (half-size minus a body margin), never set <see cref="Waiting"/> (stuck detection and the target timeout stay active).</summary>

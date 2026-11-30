@@ -121,6 +121,12 @@ namespace DeathDebt.Experimental.Contestants
         /// Treasure Dig, the race result, the Final Gauntlet); it is hidden on the title, in the shop and on the victory / defeat /
         /// results screens (it used to stay on top of them, e.g. "LOW HEALTH 0" over YOU DIED). Unknown context = legacy (shown).
         /// </summary>
+        public const string FinaleCountdownTitle = "FINAL GAUNTLET";
+        public const string FinaleCountdownBody = "GET READY — SURVIVE UNTIL THE TIMER ENDS";
+
+        /// <summary>A04 D-UI-01: the Final Gauntlet has begun (intro countdown) but is not live yet.</summary>
+        public static bool FinaleCountdown(RunStateMachine run) => run != null && run.InFinale && run.State != RunState.Wave;
+
         public static bool ShownIn(PlayerContext c) =>
             c == PlayerContext.Unknown || c == PlayerContext.Intro || c == PlayerContext.Race || c == PlayerContext.TreasureDig ||
             c == PlayerContext.RaceComplete || c == PlayerContext.FinalGauntlet;
@@ -182,6 +188,15 @@ namespace DeathDebt.Experimental.Contestants
                     float left = lv.DeadlineAt(director.human.transform.position) - lv.LevelSeconds;
                     if (left < lv.ActiveWarningSeconds + 2.5f && left > 0f) thr = $"⚠ FLOOR COLLAPSES IN {Mathf.CeilToInt(left)} — MOVE ON!";
                 }
+            }
+            else if (FinaleCountdown(director.run))
+            {
+                // A04 D-UI-01 (RC4): during the Final Gauntlet countdown the loop HUD's objective panel still holds Race 3's last
+                // status (it refreshes only once the finale is live), so this header must not mirror it.
+                objTitle.text = FinaleCountdownTitle;
+                objBody.text = FinaleCountdownBody;
+                timer.text = "--:--";
+                compTop.text = $"ALIVE {director.LivingContestants} / {director.AttemptPopulation}";
             }
             else
             {

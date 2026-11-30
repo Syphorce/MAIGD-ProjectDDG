@@ -1921,6 +1921,9 @@ namespace DeathDebt.Experimental.Contestants
                         qaHealDecidedVisit = qaVisitSerial;
                         int hb = humanHealth.Current; long cb = run.Economy.CarriedCash;
                         bool want = NpcHealParity.Wants(config.npcHealPolicy, hb, humanHealth.Max, cb, run.Session.HealPrice, humanBrainRisk, out var why);
+                        // RC4 QA DRIVER ONLY (QA-A2 D-A2-05): with the A02 buy policy on, the scripted human tops up whenever it is hurt and
+                        // can pay, as a player preparing for the Final Gauntlet would (the parity policy declined at 70 % HP).
+                        if (!want && QaShopBuyCards && hb < humanHealth.Max && cb >= run.Session.HealPrice) { want = true; why = "QA driver: top up before the next race"; }
                         var rec = new HealRecord { minigame = run.MinigameIndex, who = "YOU", archetype = "Human (autopilot)", risk = humanBrainRisk, healthBefore = hb, maxHealth = humanHealth.Max, cashBefore = cb, price = run.Session.HealPrice, amount = run.Session.HealAmount, why = why };
                         if (want)
                         {
@@ -1944,7 +1947,8 @@ namespace DeathDebt.Experimental.Contestants
         /// <summary>
         /// TNC-FINAL-001 A02 QA ONLY (dev builds / Editor journeys; off by default; never in a release build's normal flow): the scripted
         /// human also spends its legitimately earned cash on cards, the way a player would, through the production shop request
-        /// (<see cref="RunStateMachine.BuyOffer"/>): one purchase per QA tick, preferring movement and Guard, up to
+        /// (<see cref="RunStateMachine.BuyOffer"/>): one purchase per QA tick, preferring Guard, then a little movement
+        /// (<see cref="QaMovementOwnedCap"/>), then mining and money cards, up to
         /// <see cref="QaShopMaxBuysPerVisit"/> per visit, keeping <see cref="QaShopReserve"/> cash. No cash is injected.
         /// </summary>
         public static bool QaShopBuyCards;
@@ -1984,10 +1988,23 @@ namespace DeathDebt.Experimental.Contestants
         public readonly List<string> QaBuyLedger = new List<string>();
         int qaVisitSerial, qaHealDecidedVisit = -1, qaBuysThisVisit;
 
+        /// <summary>
+        /// QA DRIVER ONLY (RC4, QA-B2 D-B2-06): the scripted driver steers by fixed waypoints and loses control above about ×1.7
+        /// horizontal speed (A02 stacking stress), so its buy policy stops buying a movement card once it owns this many of it and
+        /// spends the rest on Guard, mining and money cards. A player chooses freely; the game itself has no such limit. -1 = off.
+        /// </summary>
+        public static int QaMovementOwnedCap = 2;
+
+        static bool QaIsEconomy(CardEffect e) =>
+            e == CardEffect.TreasureBoost || e == CardEffect.CashPickupBoost || e == CardEffect.ContractBoost;
+
+        static bool QaIsMovement(CardEffect e) =>
+            e == CardEffect.RunSpeed || e == CardEffect.JumpHeight || e == CardEffect.FleetFeet || e == CardEffect.SlideSpeed;
+
         static readonly CardEffect[] QaBuyPreference =
         {
-            CardEffect.RunSpeed, CardEffect.JumpHeight, CardEffect.SpareLife, CardEffect.FleetFeet, CardEffect.SlideSpeed,
-            CardEffect.MiningSpeed, CardEffect.MultiBlockMining, CardEffect.TreasureBoost, CardEffect.CashPickupBoost,
+            CardEffect.SpareLife, CardEffect.JumpHeight, CardEffect.RunSpeed, CardEffect.MiningSpeed, CardEffect.MultiBlockMining,
+            CardEffect.TreasureBoost, CardEffect.CashPickupBoost, CardEffect.FleetFeet, CardEffect.SlideSpeed,
             CardEffect.EarlyWarning, CardEffect.ContractBoost, CardEffect.HeadingTriangle,
         };
 
@@ -2001,7 +2018,10 @@ namespace DeathDebt.Experimental.Contestants
                 var c = run.Offers[i];
                 if (c == null || run.Economy.CarriedCash - c.price < QaShopReserve) continue;
                 if (!run.Session.CanBuy(c.id, c.price) || cardsCtl != null && !cardsCtl.IsEligible(c)) continue;
+                if (QaMovementOwnedCap >= 0 && QaIsMovement(c.effect) && cardsCtl != null && cardsCtl.PickCount(c) >= QaMovementOwnedCap) continue;
                 int rank = Array.IndexOf(QaBuyPreference, c.effect); if (rank < 0) rank = 99;
+                // RC4 QA DRIVER ONLY: after the last race, money cards earn nothing more; the driver keeps the cash instead.
+                if (run.Session.IsLastMinigame && QaIsEconomy(c.effect)) continue;
                 if (rank < bestRank) { bestRank = rank; best = i; }
             }
             if (best < 0) return false;
