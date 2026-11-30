@@ -49,6 +49,9 @@ namespace DeathDebt
         public InputAction MenuChoice6 { get; private set; }
         public InputAction MenuHeal { get; private set; }
         public InputAction MenuContinue { get; private set; }
+        /// <summary>TNC-FINAL-001 A02 (HCD-approved): explicit shop Continue, C or gamepad North (Y / Triangle). Read only by the
+        /// intermission; never owned by a focused UI button (unlike Enter). Null if the asset predates the binding.</summary>
+        public InputAction MenuShopContinue { get; private set; }
 
         void Awake()
         {
@@ -76,6 +79,7 @@ namespace DeathDebt
             MenuChoice6 = menu.FindAction("Choice6", false);
             MenuHeal = menu.FindAction("Heal", true);
             MenuContinue = menu.FindAction("Continue", true);
+            MenuShopContinue = menu.FindAction("ShopContinue", false);
         }
 
         void OnEnable() => SetMode(Mode.Gameplay);

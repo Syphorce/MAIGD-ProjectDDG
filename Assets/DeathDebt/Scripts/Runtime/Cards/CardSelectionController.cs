@@ -44,14 +44,33 @@ namespace DeathDebt
 
         public int PickCount(CardDefinition card) => picks.TryGetValue(card, out int n) ? n : 0;
 
-        public bool IsEligible(CardDefinition card)
+        /// <summary>TNC-FINAL-001 (HCD D-F-06; opt-in, default false): card maxPicks is ignored (cash is the only purchase limit).
+        /// Capability limits (Spare Life charges, the one-off heading triangle) still apply.</summary>
+        public static bool IgnoreMaxPicks;
+
+        /// <summary>
+        /// TNC-FINAL-001 A02 (HCD §4 capability limits): an experiment owner of an external effect may say that one more pick would
+        /// add nothing (e.g. a mining card at its verified technical capacity). Return a short player-facing reason, or null when the
+        /// card can still apply. Never a purchase-count cap.
+        /// </summary>
+        public static Func<CardDefinition, int, string> ExternalCapacityReason;
+
+        public bool IsEligible(CardDefinition card) => IneligibleReason(card) == null;
+
+        /// <summary>
+        /// Why <paramref name="card"/> can't be picked or bought right now (short, player-facing), or null when it can.
+        /// The per-card <c>maxPicks</c> cap applies unless <see cref="IgnoreMaxPicks"/>; capability limits always apply.
+        /// </summary>
+        public string IneligibleReason(CardDefinition card)
         {
-            if (card.maxPicks > 0 && PickCount(card) >= card.maxPicks) return false;
+            if (card == null) return "NOT AVAILABLE";
+            if (!IgnoreMaxPicks && card.maxPicks > 0 && PickCount(card) >= card.maxPicks) return $"AT ITS LIMIT ({card.maxPicks})";
             switch (card.effect)
             {
-                case CardEffect.SpareLife: return health.GuardCharges < health.maxGuardCharges;
-                case CardEffect.HeadingTriangle: return !mapUpgrades.HeadingTriangle;
-                default: return true;
+                case CardEffect.SpareLife: return health.GuardCharges < health.maxGuardCharges ? null : $"GUARDS FULL {health.GuardCharges}/{health.maxGuardCharges}";
+                case CardEffect.HeadingTriangle: return !mapUpgrades.HeadingTriangle ? null : "ALREADY OWNED";
+                case CardEffect.FleetFeet: case CardEffect.EarlyWarning: return null;
+                default: return ExternalCapacityReason?.Invoke(card, PickCount(card));
             }
         }
 

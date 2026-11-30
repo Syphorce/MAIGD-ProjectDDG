@@ -102,6 +102,9 @@ namespace DeathDebt.Experimental.Contestants
             CardSelectionController.ExternalEffectApplied += OnCard;
             cardsCtl = FindFirstObjectByType<CardSelectionController>();
             if (cardsCtl != null) cardsCtl.PicksReset += ResetCards;
+            CardSelectionController.ExternalCapacityReason = CapacityReason; // TNC-FINAL-001 A02: mining cards stop at their verified capacity
+            TncPlayerContext.Changed += OnPlayerContext;                       // TNC-FINAL-001 A04: this show drives the human's context
+            DriveContext();
             MinigameContractHost.CompactAfterDecision = true;
             MinigameContractHost.MultiplierFilter = m => 1m + (m - 1m) * (1m + (decimal)A7Economy.Human.contractPercent / 100m);
             NarrativeDirector.CompetitionName = () => CurrentTitle(true);
@@ -115,6 +118,9 @@ namespace DeathDebt.Experimental.Contestants
             if (contracts != null) contracts.Changed -= OnContract;
             CardSelectionController.ExternalEffectApplied -= OnCard;
             if (cardsCtl != null) cardsCtl.PicksReset -= ResetCards;
+            if (CardSelectionController.ExternalCapacityReason == (System.Func<CardDefinition, int, string>)CapacityReason) CardSelectionController.ExternalCapacityReason = null;
+            TncPlayerContext.Changed -= OnPlayerContext;
+            TncPlayerContext.Release();
             RestoreMovement();
             MinigameContractHost.CompactAfterDecision = false; MinigameContractHost.MultiplierFilter = null;
             NarrativeDirector.CompetitionName = null; QualificationShow.SuppressCrown = false;
@@ -137,6 +143,10 @@ namespace DeathDebt.Experimental.Contestants
 
         void OnRunStarted()
         {
+            TncPlayerContext.BeginRun(); // A04: everything shown or queued for the previous run is stale
+            if (showCam != null) showCam.enabled = false; // A04: a restart during the opening never leaves the show camera on
+            if (beat == Beat.Intro) beat = Beat.None;
+            TncLowerThird.Hide();
             A7Economy.ResetForRun();
             RestoreMovement();
             markers.Reset();
@@ -149,6 +159,7 @@ namespace DeathDebt.Experimental.Contestants
 
         void OnState(RunState s)
         {
+            DriveContext(); // A04: the human's context follows the run state at once (also re-derived every frame)
             if (s == RunState.Intro && director != null && director.CurrentStage != null && director.CurrentStage.number == 1 && !introDone && !run.InFinale) BeginIntro();
             if (s == RunState.Intermission) BeginStandings();
             if (s != RunState.Intermission && (beat == Beat.Shop || beat == Beat.Standings || beat == Beat.Video)) EndShop();
@@ -162,6 +173,8 @@ namespace DeathDebt.Experimental.Contestants
         void Update()
         {
             if (director == null || run == null) return;
+            DriveContext();
+            TickMirroredText();
             TickHud();
             TickMarkers();
             switch (beat)
@@ -211,6 +224,114 @@ namespace DeathDebt.Experimental.Contestants
             return source.Replace(key, key + ThirdCardHintSuffix);
         }
 
+        // =========================================================================================== A04: the human's presentation context
+
+        /// <summary>
+        /// TNC-FINAL-001 A04: derives the HUMAN's context (not the global race) from the run state, the finale and the human's own
+        /// qualification on the current course, and publishes it to <see cref="TncPlayerContext"/>. Cheap; runs every frame and on
+        /// every state change.
+        /// </summary>
+        void DriveContext()
+        {
+            if (run == null || director == null) return;
+            var lv = director.Level02;
+            bool qualified = lv != null && lv.IsCurrentLevel && lv.HumanQualified && run.State == RunState.Wave && !run.InFinale;
+            var s = run.Session;
+            bool finaleResolved = s != null && (s.Finale == DeathDebt.Core.Run.FinaleStage.Won || s.Finale == DeathDebt.Core.Run.FinaleStage.Failed);
+            TncPlayerContext.Set(TncPlayerContext.Derive(run.State, run.InFinale, qualified, finaleResolved), run.MinigameIndex);
+        }
+
+        // A04 (after-evidence A02_E1 p_00030: "TREASURE DIG", FINISH and door "?" signs read back-to-front from the dig): a TextMesh is
+        // double-sided, so a sign seen from BEHIND shows mirrored text. Course signs the human sees from behind are hidden while seen so;
+        // module titles keep their own lifecycle (never touched here) and nothing physical changes (renderer only, restored when faced).
+        readonly List<MeshRenderer> mirrorHidden = new List<MeshRenderer>();
+        readonly List<TextMesh> courseTexts = new List<TextMesh>();
+        Level02Controller mirrorFor; float nextMirror;
+        /// <summary>QA: course signs currently hidden because the human sees them from behind.</summary>
+        public int MirroredTextHidden => mirrorHidden.Count;
+
+        void TickMirroredText()
+        {
+            if (Time.unscaledTime < nextMirror) return;
+            nextMirror = Time.unscaledTime + 0.1f;
+            var lv = director.Level02;
+            var h = director.human;
+            var cam = h != null && h.cameraRig != null ? h.cameraRig.GetComponentInChildren<Camera>() : null;
+            if (lv != mirrorFor) { RestoreMirrored(); courseTexts.Clear(); mirrorFor = lv; if (lv != null && lv.levelRoot != null) CollectCourseTexts(lv.levelRoot); }
+            if (cam == null || lv == null || !lv.IsCurrentLevel) { RestoreMirrored(); return; }
+            Vector3 eye = cam.transform.position;
+            foreach (var tm in courseTexts)
+            {
+                if (tm == null) continue;
+                var r = tm.GetComponent<MeshRenderer>();
+                if (r == null) continue;
+                bool behind = Vector3.Dot(tm.transform.forward, eye - tm.transform.position) > 0f;
+                bool hiddenByUs = mirrorHidden.Contains(r);
+                if (behind && r.enabled && !hiddenByUs) { r.enabled = false; mirrorHidden.Add(r); }
+                else if (!behind && hiddenByUs) { r.enabled = true; mirrorHidden.Remove(r); }
+            }
+        }
+
+        void CollectCourseTexts(GameObject root)
+        {
+            foreach (var tm in root.GetComponentsInChildren<TextMesh>(true))
+            {
+                var title = tm.GetComponentInParent<TncModuleTitle>(true);
+                if (title != null && System.Array.IndexOf(title.titles, tm) >= 0) continue; // module titles: their own lifecycle
+                courseTexts.Add(tm);
+            }
+        }
+
+        void RestoreMirrored()
+        {
+            foreach (var r in mirrorHidden) if (r != null) r.enabled = true;
+            mirrorHidden.Clear();
+        }
+
+        /// <summary>QA: context changes this show has published (run lifetime of the scene).</summary>
+        public int ContextChanges { get; private set; }
+
+        void OnPlayerContext(PlayerContext from, PlayerContext to)
+        {
+            ContextChanges++;
+            if (to == PlayerContext.Race || to == PlayerContext.Intro) return;
+            // The human left the race (dig, results, shop, finale, end screens): its module introductions and race prompts end now.
+            TncModuleBanner.HideNow();
+            if (to != PlayerContext.TreasureDig) TncControlPrompt.HideAll();
+            else { TncControlPrompt.Hide("move"); TncControlPrompt.Hide("sprint"); TncControlPrompt.Hide("jump"); TncControlPrompt.Hide("slide"); }
+            Note($"context {from} -> {to}: race presentation cleared");
+        }
+
+        /// <summary>
+        /// TNC-FINAL-001 A02 (HCD §4 capability limits): a mining card that can no longer add anything says why (and is not sold).
+        /// Mining Speed stops at the fastest supported dig (<see cref="A7CardMath.MinDigSeconds"/>); Multi-Block at the 8 neighbours a dig
+        /// can reach (<see cref="A7MultiBlock.MaxExtra"/>). Every other A7 card has no capacity limit.
+        /// </summary>
+        static string CapacityReason(CardDefinition card, int picks)
+        {
+            if (card == null) return null;
+            switch (card.effect)
+            {
+                case CardEffect.MiningSpeed:
+                    return A7CardMath.MiningSpeedHelps(BaseDigSeconds(), A7Economy.Human.miningSpeedPercent, card.amount * 100f)
+                        ? null : $"MAX DIG SPEED ({A7CardMath.MinDigSeconds:0.00} s PER BLOCK)";
+                case CardEffect.MultiBlockMining:
+                    return A7CardMath.MultiBlockHelps(A7Economy.Human.extraBlocks) ? null : $"MAX +{A7MultiBlock.MaxExtra} BLOCKS (ALL NEIGHBOURS)";
+                default: return null;
+            }
+        }
+
+        static float baseDig = -1f;
+        /// <summary>The slowest human dig time among the scene's Treasure Digs (so Mining Speed is sold while it still helps anywhere).</summary>
+        static float BaseDigSeconds()
+        {
+            if (baseDig > 0f) return baseDig;
+            float b = 0f;
+            foreach (var d in FindObjectsByType<TreasureDig>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (d != null) b = Mathf.Max(b, d.digSeconds);
+            baseDig = b > 0f ? b : 0.6f;
+            return baseDig;
+        }
+
         // ---- HUD: status stack, module banner, tutorial
         void TickHud()
         {
@@ -227,9 +348,9 @@ namespace DeathDebt.Experimental.Contestants
             HideToolkitHealth();
             var lv = director.Level02;
             var h = director.human;
-            if (lv == null || h == null || !lv.IsLive || lv.HumanQualified || run.State != RunState.Wave)
+            if (lv == null || h == null || !lv.IsLive || lv.HumanQualified || run.State != RunState.Wave || !TncPlayerContext.HumanRacing)
             {
-                if (TncModuleBanner.Current != null) TncModuleBanner.Hide();
+                if (TncModuleBanner.Current != null) { if (TncPlayerContext.RaceConcludedForHuman) TncModuleBanner.HideNow(); else TncModuleBanner.Hide(); }
                 if (run.State != RunState.Wave) TncControlPrompt.HideAll();
                 return;
             }
@@ -242,15 +363,18 @@ namespace DeathDebt.Experimental.Contestants
                 if (m == null) continue;
                 var l = m.transform.InverseTransformPoint(pos);
                 if (bannerConsumed.Contains(m)) continue;
-                if (bannerStartedAt.ContainsKey(m) && l.z >= 0f && Mathf.Abs(l.y) < 6f) { bannerConsumed.Add(m); continue; } // entered: consumed
+                // A04: the shared module authority (world sign + this banner agree): consumed by either renderer = consumed for both
+                if (TncModulePresentation.Get(m) == TncModulePresentation.Intro.Consumed) { bannerConsumed.Add(m); continue; }
+                if (bannerStartedAt.ContainsKey(m) && l.z >= 0f && Mathf.Abs(l.y) < 6f) { Consume(m); continue; } // entered: consumed
                 if (l.z < 0f && l.z > -moduleBannerDistance && Mathf.Abs(l.y) < 6f)
                 {
-                    if (!bannerStartedAt.TryGetValue(m, out float t0)) { t0 = Time.unscaledTime; bannerStartedAt[m] = t0; }
-                    if (Time.unscaledTime - t0 > moduleBannerSeconds) { bannerConsumed.Add(m); continue; }
+                    if (!bannerStartedAt.TryGetValue(m, out float t0)) { t0 = Time.unscaledTime; bannerStartedAt[m] = t0; TncModulePresentation.MarkIntroducing(m); }
+                    if (Time.unscaledTime - t0 > moduleBannerSeconds) { Consume(m); continue; }
                     show = m.displayName.ToUpperInvariant(); header = $"MODULE {i + 1} OF {lv.PhaseCount}"; break;
                 }
             }
-            if (show != null) TncModuleBanner.Show(header, show); else if (TncModuleBanner.Current != null) TncModuleBanner.Hide();
+            // A04 (T2): the banner's own hold equals the introduction window, so it never restarts while the window is still open
+            if (show != null) TncModuleBanner.Show(header, show, moduleBannerSeconds); else if (TncModuleBanner.Current != null) TncModuleBanner.Hide();
             // tutorial marks of this course (human only, once per run, in course order)
             if (marksFor != lv) { marks.Clear(); if (lv.levelRoot != null) marks.AddRange(lv.levelRoot.GetComponentsInChildren<TncTutorialMark>(true)); marksFor = lv; }
             foreach (var mk in marks)
@@ -263,6 +387,8 @@ namespace DeathDebt.Experimental.Contestants
             }
             ClearPromptOnUse();
         }
+
+        void Consume(L02Module m) { bannerConsumed.Add(m); TncModulePresentation.MarkConsumed(m); }
 
         string promptKey;
         void ShowPrompt(TncTutorialMark.Action a, float seconds)

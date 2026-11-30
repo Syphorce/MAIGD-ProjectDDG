@@ -467,7 +467,7 @@ namespace DeathDebt.Experimental.Contestants
                 }
             }
             if (mod != null) mod.SetHazardsActive(true);
-            director.Announce(mod != null ? $"MODULE {phase + 1}/{PhaseCount}: {mod.displayName.ToUpperInvariant()} — {(prev != null ? "GATE OPEN, ADVANCE!" : "GO!")}" : "", 3f);
+            director.Announce(mod != null ? $"MODULE {phase + 1}/{PhaseCount}: {mod.displayName.ToUpperInvariant()} — {(prev != null ? "GATE OPEN, ADVANCE!" : "GO!")}" : "", 3f, PresentationScope.Race); // A04: race-scoped
             Debug.Log($"[NPC003] Phase {phase + 1}/{PhaseCount} {mod?.moduleId} at level t={LevelSeconds:0.0}s");
         }
 
@@ -481,7 +481,7 @@ namespace DeathDebt.Experimental.Contestants
                 {
                     c.warned = true;
                     c.module.BeginCollapseWarning(config.warningSeconds);
-                    director.Announce($"{c.module.displayName.ToUpperInvariant()} IS COLLAPSING — GET OUT!", config.warningSeconds);
+                    director.Announce($"{c.module.displayName.ToUpperInvariant()} IS COLLAPSING — GET OUT!", config.warningSeconds, PresentationScope.Race); // A04: race-scoped
                 }
                 if (c.warned && Time.time >= c.collapseAt)
                 {

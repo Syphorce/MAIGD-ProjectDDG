@@ -89,6 +89,26 @@ namespace DeathDebt.Experimental.Contestants
         }
 
         void Consume() { State = ModuleTitleState.Consumed; Alpha = 0f; }
+
+        /// <summary>
+        /// TNC-FINAL-001 A04: the introduction is over for this run whatever its state (the human's race concluded, or the shared
+        /// module authority consumed it). Hidden at once and sticky. Returns true when State or Alpha changed.
+        /// </summary>
+        public bool Expire()
+        {
+            if (State == ModuleTitleState.Consumed) return false;
+            Consume();
+            return true;
+        }
+
+        /// <summary>A04: begin the normal fade now (the other renderer finished this module's introduction). True when changed.</summary>
+        public bool FinishSoon(float now)
+        {
+            if (State == ModuleTitleState.NotIntroduced) { Consume(); return true; }
+            if (State != ModuleTitleState.Showing) return false;
+            BeginFade(now);
+            return true;
+        }
     }
 
     /// <summary>
@@ -212,9 +232,20 @@ namespace DeathDebt.Experimental.Contestants
             Apply(true); // a (re)activated module shows exactly its current state: consumed stays hidden
         }
 
+        /// <summary>
+        /// TNC-FINAL-001 A04: module signs copied from the Stage 2 lab still read "S2·02 · SLIDE GATE RUN"; in the A7 races the number
+        /// is already the module's own position, so the lab prefix is dropped ("02 · SLIDE GATE RUN"). Pure text; other titles unchanged.
+        /// </summary>
+        public static string NormalizeTitle(string s)
+        {
+            if (string.IsNullOrEmpty(s) || !s.StartsWith("S2·", StringComparison.Ordinal) || s.Length < 4 || !char.IsDigit(s[3])) return s;
+            return s.Substring(3);
+        }
+
         void CacheRenderers()
         {
             titles = titles ?? new TextMesh[0];
+            foreach (var tm in titles) if (tm != null) { var n = NormalizeTitle(tm.text); if (n != tm.text) tm.text = n; }
             baseColors = new Color[titles.Length];
             titleRenderers = new MeshRenderer[titles.Length];
             for (int i = 0; i < titles.Length; i++)
@@ -238,21 +269,45 @@ namespace DeathDebt.Experimental.Contestants
         void Update()
         {
             float now = Time.time;
+            // TNC-FINAL-001 A04: the human's own context decides first, every frame (not throttled): once the human's race is over
+            // (qualified / digging, results, shop, Final Gauntlet, end screens) no title of it may be visible or start again.
+            // An introduction still running ends at once (consumed); one never started stays available but blocked, so a course that
+            // is (re)activated for a later race is unaffected. Only the human's return to Race (a new race / new run) unblocks it.
+            if (TncPlayerContext.RaceConcludedForHuman)
+            {
+                var cur = life.State;
+                if ((cur == ModuleTitleState.Showing || cur == ModuleTitleState.Fading) && life.Expire()) { Apply(true); TncModulePresentation.MarkConsumed(module); }
+                else if (lastVisible) Apply(true);
+                return;
+            }
             var st = life.State;
             if (st == ModuleTitleState.Showing || st == ModuleTitleState.Fading)
             {
                 if (life.Advance(now)) Apply(false);
+                // the HUD banner (or anything else) finished this module's introduction: fade with it
+                if (life.State == ModuleTitleState.Showing && TncModulePresentation.Get(module) == TncModulePresentation.Intro.Consumed && life.FinishSoon(now)) Apply(false);
+                if (life.State == ModuleTitleState.Consumed) TncModulePresentation.MarkConsumed(module);
             }
             if (now < nextCheck) return;
             nextCheck = now + Mathf.Max(0.02f, checkInterval);
             if (epochSeen != TncModuleTitleHub.Epoch) { life.Reset(); epochSeen = TncModuleTitleHub.Epoch; Apply(true); }
             TncModuleTitleHub.EnsureBound();
             if (life.State == ModuleTitleState.Consumed) return;
+            if (life.State == ModuleTitleState.NotIntroduced)
+            {
+                if (TncModulePresentation.Get(module) == TncModulePresentation.Intro.Consumed) { life.Expire(); Apply(true); return; }
+                if (!TncPlayerContext.HumanRacing) return; // menu / race intro: never introduce yet (and never consume)
+            }
             var human = TncModuleTitleHub.Human();
             if (human == null) return;
             Vector3 p = transform.InverseTransformPoint(human.position);
             bool inLane = Mathf.Abs(p.x) <= corridorHalfWidth && Mathf.Abs(p.y) <= corridorHalfHeight;
-            if (life.ObserveActor(true, inLane, p.sqrMagnitude, p.z, now)) Apply(false);
+            if (life.ObserveActor(true, inLane, p.sqrMagnitude, p.z, now))
+            {
+                Apply(false);
+                if (life.State == ModuleTitleState.Showing) TncModulePresentation.MarkIntroducing(module);
+                else if (life.State == ModuleTitleState.Consumed) TncModulePresentation.MarkConsumed(module);
+            }
         }
 
         /// <summary>Test/diagnostic hook: reset this title now (the hub does this for every title on a new run).</summary>

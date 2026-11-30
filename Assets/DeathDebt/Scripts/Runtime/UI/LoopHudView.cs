@@ -481,7 +481,9 @@ namespace DeathDebt
             var s = run.Session;
             var r = s.LastResolution;
             var m = run.CurrentMinigame;
-            intermissionTitle.text = $"INTERMISSION {s.Index + 1} / {s.MinigameCount - 1} · THE SHOW IS PAUSED";
+            intermissionTitle.text = s.IsLastMinigame && s.IntermissionBeforeVictory
+                ? "FINAL SHOP · POWER UP FOR THE FINAL GAUNTLET" // TNC-FINAL-001 D-F-05
+                : $"INTERMISSION {s.Index + 1} / {s.MinigameCount - (s.IntermissionBeforeVictory ? 0 : 1)} · THE SHOW IS PAUSED";
             receiptResult.text = $"MINIGAME {s.Index + 1} · {TypeName(m.objective.type)} · {(r != null && r.Success ? "COMPLETE" : "FAILED")}";
             if (r != null && r.Success)
             {
@@ -582,7 +584,7 @@ namespace DeathDebt
         string Owned(CardDefinition card)
         {
             if (card.effect == CardEffect.SpareLife) return $"owned {health.GuardCharges}/{health.maxGuardCharges}";
-            return card.maxPicks > 0 ? $"owned {cards.PickCount(card)}/{card.maxPicks}" : $"owned {cards.PickCount(card)}";
+            return card.maxPicks > 0 && !CardSelectionController.IgnoreMaxPicks ? $"owned {cards.PickCount(card)}/{card.maxPicks}" : $"owned {cards.PickCount(card)}";
         }
 
         void RefreshArming()
@@ -668,7 +670,11 @@ namespace DeathDebt
                 case RejectReason.ChoiceAlreadyMade: return $"NO: You already chose this intermission ({s.Choice.ToString().ToUpperInvariant()}). Heal is still open.";
                 case RejectReason.HealthFull: return "NO: HP is full. No charge.";
                 case RejectReason.NothingToRepay: return s.Debt <= 0 ? "NO: Debt is already $0." : "NO: Nothing to repay: you have no cash.";
-                case RejectReason.NotEligible: return $"NO: {(f.card != null ? f.card.displayName : "That card")} is at its limit.";
+                case RejectReason.NotEligible:
+                    // TNC-FINAL-001 A02: say the real reason (Guard full, owned, a mining card at capacity); a count cap only off the A7 shop
+                    return f.card != null && cards != null && cards.IneligibleReason(f.card) is string why
+                        ? $"NO: {f.card.displayName} can't be bought now: {why}. No charge."
+                        : $"NO: {(f.card != null ? f.card.displayName : "That card")} is at its limit.";
                 case RejectReason.InsufficientFunds:
                     return f.action == IntermissionAction.Heal
                         ? $"NO: Can't afford Heal: costs {Money(s.HealPrice)}, you have {cash}."

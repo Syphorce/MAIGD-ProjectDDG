@@ -805,16 +805,34 @@ namespace DeathDebt
             health.AcceptHazardHits = false;
         }
 
-        /// <summary>The outcome is committed: Health is sealed, run cards expire (GDD §8.1), the world is cleared.</summary>
+        /// <summary>The outcome is committed: Health is sealed, run cards expire (GDD §8.1), the world is cleared.
+        /// TNC-FINAL-001 A02 (<see cref="KeepRunCardsThroughFinale"/>): a normal-path Victory whose Final Gauntlet is offered keeps the
+        /// run's cards and remaining Guard charges; they expire when the finale resolves, on Restart or at the next run's start.</summary>
         void SealOutcome()
         {
-            health.Seal();
+            bool keep = KeepsCardsIntoFinale;
+            health.Seal(keep);
             health.AcceptHazardHits = false;
             scheduler.Stop();
             registry.ClearAll();
             objectiveWorld.Clear();
-            cards.ResetForAttempt();
+            if (keep)
+            {
+                CardsKeptIntoFinale++;
+                Debug.Log($"[RunStateMachine] Victory bank: {cards.Picked.Count} run card pick(s) and {health.GuardCharges} Guard charge(s) carried into the Final Gauntlet (A02).");
+            }
+            else cards.ResetForAttempt();
         }
+
+        /// <summary>
+        /// TNC-FINAL-001 A02 (HCD mandatory gate; opt-in, default false = production rule unchanged): power-ups bought in the
+        /// shops stay active through the Final Gauntlet. Set by the TNC A7 director for its sequence at every run start.
+        /// </summary>
+        public bool KeepRunCardsThroughFinale { get; set; }
+        bool KeepsCardsIntoFinale => KeepRunCardsThroughFinale && Session != null && Session.Outcome == RunOutcome.NormalPathVictory
+                                     && Session.Finale == FinaleStage.Offered;
+        /// <summary>QA: victory banks that kept the run's cards for the finale.</summary>
+        public int CardsKeptIntoFinale { get; private set; }
 
         void EndPathRun(RunState result)
         {
@@ -839,7 +857,7 @@ namespace DeathDebt
 
         /// <summary>
         /// ENTER NOW: the finale level plays in the same arena at the Health the normal path ended with (no refill; run
-        /// cards already expired at the bank). Its intro → live → resolve reuse the minigame states; the result is the
+        /// cards already expired at the bank, unless <see cref="KeepRunCardsThroughFinale"/> kept them). Its intro → live → resolve reuse the minigame states; the result is the
         /// Ending (won) or the FinaleResult screen (failed). False unless the offer is open and armed.
         /// </summary>
         public bool EnterFinale()
@@ -931,6 +949,12 @@ namespace DeathDebt
             else if (input.MenuChoice5.WasPressedThisFrame()) { if (three) Repay(IntermissionAction.RepayAll); else SaveCash(); }
             else if (three && input.MenuChoice6 != null && input.MenuChoice6.WasPressedThisFrame()) SaveCash();
             else if (input.MenuHeal.WasPressedThisFrame()) BuyHeal();
+            else if (input.MenuShopContinue != null && input.MenuShopContinue.WasPressedThisFrame())
+            {
+                // TNC-FINAL-001 A02: C / gamepad North always means Continue (no UI button owns it); same-frame guard as Enter.
+                if (ShopActedThisFrame) ContinueKeySuppressedSameFrame++;
+                else ContinueRun();
+            }
             else if (input.MenuContinue.WasPressedThisFrame() && !(UiOwnsSubmit?.Invoke() ?? false))
             {
                 if (ShopActedThisFrame) ContinueKeySuppressedSameFrame++;
@@ -971,9 +995,32 @@ namespace DeathDebt
                 if (r.IsApplied && !cards.Grant(card))
                     Debug.LogError($"[RunStateMachine] Paid for '{card.displayName}' but it could not be applied.", card);
             }
+            if (r.IsApplied && Session.RepeatBuysPerVisit) RefreshUnusableOffers();
             Feedback(IntermissionAction.Buy, r, card);
             return r;
         }
+
+        /// <summary>
+        /// TNC-FINAL-001 A02 (HCD §4; repeat buys only): when EVERY offer has become unusable (its effect can't apply any more, e.g.
+        /// Guard full, a one-off owned, a mining card at its verified capacity) the slots are refilled, free, from the same eligible
+        /// pool. No reroll cost and no new cards. Nothing changes while at least one offer can still be bought.
+        /// </summary>
+        void RefreshUnusableOffers()
+        {
+            if (offers.Count == 0) return;
+            foreach (var o in offers) if (o != null && cards.IsEligible(o)) return;
+            var rest = new List<CardDefinition>();
+            foreach (var c in cards.pool) if (c != null && !offers.Contains(c)) rest.Add(c);
+            var fresh = cards.DrawFrom(rest, offers.Count, balance.Rarity, Session.EffectiveLuck);
+            if (fresh.Count == 0) return;
+            int k = 0;
+            for (int i = 0; i < offers.Count && k < fresh.Count; i++) offers[i] = fresh[k++];
+            OffersRefreshed++;
+            Debug.Log($"[RunStateMachine] All shop offers were unusable: {k} slot(s) refilled from the eligible pool (A02).");
+        }
+
+        /// <summary>QA: how often the shop refilled all-unusable offers.</summary>
+        public int OffersRefreshed { get; private set; }
 
         /// <summary>REPAY half or all of the carried cash (primary choice).</summary>
         public TransactionResult Repay(IntermissionAction which)
@@ -1020,6 +1067,24 @@ namespace DeathDebt
                 return false;
             }
             offers.Clear();
+            if (Session.Phase == RunPhase.Resolve || Session.Phase == RunPhase.RunResult)
+            {
+                // TNC-FINAL-001 D-F-05: the final shop after the last minigame: the victory was just banked (or pends a save
+                // retry); the Resolve state finishes it exactly like a last-minigame resolve (→ Victory → the finale offer).
+                commitRetryDelay = commitRetrySeconds;
+                commitRetryTimer = commitRetryDelay;
+                CommitRetryCount = 0;
+                resolveRemaining = 0.2f;
+                SetState(RunState.Resolve);
+                if (Session.HasPendingCommit)
+                {
+                    Debug.LogWarning($"[RunStateMachine] {Session.Pending} could not be saved ({profile?.LastSaveError}); holding the run and retrying.");
+                    CommitStatusChanged?.Invoke();
+                }
+                else if (Session.Outcome != RunOutcome.NormalPathVictory)
+                    Debug.LogError($"[RunStateMachine] Final shop Continue did not bank the victory (outcome {Session.Outcome}).");
+                return true;
+            }
             EnterIntro();
             return true;
         }

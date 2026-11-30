@@ -39,7 +39,7 @@ namespace DeathDebt.Experimental.Contestants
 
         void Awake()
         {
-            var canvas = gameObject.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 40;
+            canvas = gameObject.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 40;
             var sc = gameObject.AddComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 0.5f;
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var left = Box("Objective", new Vector2(0f, 1f), new Vector2(24f, -20f), new Vector2(430f, 104f), Yellow);
@@ -114,6 +114,25 @@ namespace DeathDebt.Experimental.Contestants
             if (ch != null) foreach (var n in new[] { "Contestants", "Level" }) { var t = ch.transform.Find(n); if (t != null && t.gameObject.activeSelf) t.gameObject.SetActive(false); }
         }
 
+        Canvas canvas;
+
+        /// <summary>
+        /// TNC-FINAL-001 A04: the game-show HUD is gameplay presentation. It shows only while the human is playing (race intro, race,
+        /// Treasure Dig, the race result, the Final Gauntlet); it is hidden on the title, in the shop and on the victory / defeat /
+        /// results screens (it used to stay on top of them, e.g. "LOW HEALTH 0" over YOU DIED). Unknown context = legacy (shown).
+        /// </summary>
+        public static bool ShownIn(PlayerContext c) =>
+            c == PlayerContext.Unknown || c == PlayerContext.Intro || c == PlayerContext.Race || c == PlayerContext.TreasureDig ||
+            c == PlayerContext.RaceComplete || c == PlayerContext.FinalGauntlet;
+
+        PlayerContext seenCtx;
+        void LateUpdate()
+        {
+            if (TncPlayerContext.Current != seenCtx) { seenCtx = TncPlayerContext.Current; next = 0f; Update(); } // A04: refresh this frame on a context change
+            bool on = ShownIn(TncPlayerContext.Current);
+            if (canvas != null && canvas.enabled != on) canvas.enabled = on;
+        }
+
         void Update()
         {
             if (Time.unscaledTime < next) return;
@@ -131,16 +150,21 @@ namespace DeathDebt.Experimental.Contestants
             var lv = director.Level02;
             bool a7 = TncA7Show.Active;
             // TNC-A7: the course texts also cover the race intro (no stale "Survival" objective from the course's level asset)
-            bool course = lv != null && lv.Free && (lv.IsLive || a7 && lv.IsCurrentLevel && director.run != null && director.run.State == RunState.Intro);
+            bool course = lv != null && lv.Free && (lv.IsLive || a7 && lv.IsCurrentLevel && director.run != null && director.run.State == RunState.Intro)
+                          && !(director.run != null && director.run.InFinale); // A04: the Final Gauntlet never shows Race 3's header (before-evidence f_01411)
             string oTitle = LoopLabel("objective-title"), oText = LoopLabel("objective-text"), oProg = LoopLabel("objective-progress-text");
             string time = LoopLabel("objective-time");
             string thr = "";
             if (course)
             {
-                bool q = lv.HumanQualified;
+                // A04: at a race intro the course may still hold the previous attempt's qualification: never show "QUALIFIED" then
+                bool q = lv.HumanQualified && lv.IsLive && TncPlayerContext.Current != PlayerContext.Intro;
                 if (a7)
                 {
-                    objTitle.text = director.CurrentStage != null ? $"RACE {director.CurrentStage.number} OF {director.StageTotal} · {director.CurrentStage.Title}" : "RACE";
+                    // TNC-FINAL-001 A04 (VIS-05): a qualified, digging human sees the dig as their current activity, not the race title
+                    bool digging = q && lv.Dig != null && lv.Dig.IsOpen;
+                    objTitle.text = digging ? (director.CurrentStage != null ? $"TREASURE DIG · RACE {director.CurrentStage.number} OF {director.StageTotal}" : "TREASURE DIG")
+                        : director.CurrentStage != null ? $"RACE {director.CurrentStage.number} OF {director.StageTotal} · {director.CurrentStage.Title}" : "RACE";
                     objBody.text = q ? (lv.Dig != null && lv.Dig.IsOpen ? "QUALIFIED — DIG FOR TREASURE!" : "QUALIFIED — YOU ARE SAFE")
                         : lv.Pursuit ? "RACE TO THE FINISH BEFORE THE FLOOR COLLAPSES" : "RACE TO THE FINISH — TOP FINISHERS QUALIFY";
                 }

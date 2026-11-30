@@ -139,7 +139,8 @@ namespace DeathDebt.Experimental.Contestants
             var lv = Level02;
             string key = $"{(lv != null ? lv.courseId : "?")}:{ledger.Activation}:{p.pickupId}";
             if (!a.Purse.CreditPickup(key, amount)) return 0;
-            TncNotificationStack.Push("cash-" + p.pickupId, $"{a.DisplayName} · CASH +${p.value:N0}", TncNotificationStack.Kind.Cash);
+            if (TncPlayerContext.HumanRacing) // A04: NPC race pickups are race news; a digging human doesn't get them
+                TncNotificationStack.Push("cash-" + p.pickupId, $"{a.DisplayName} · CASH +${p.value:N0}", TncNotificationStack.Kind.Cash);
             PickupLedgerLines.Add($"mg {run.MinigameIndex + 1} | {a.DisplayName} {a.Archetype} | {p.pickupId} ({p.tier}) value {p.value} → purse +{amount} | purse now {a.Purse.carriedCash}");
             return amount;
         }

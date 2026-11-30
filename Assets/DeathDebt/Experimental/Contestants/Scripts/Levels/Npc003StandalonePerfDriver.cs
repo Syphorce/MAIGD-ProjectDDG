@@ -61,7 +61,12 @@ namespace DeathDebt.Experimental.Contestants
             // TNC-FINAL-001 (HCD D-F-02): long journeys are authorized; -npc003Watchdog <s> (web: npc003Watchdog=<s>) lifts the old
             // QA-003 285 s stop so a full R1 -> R2 -> R3 -> Final Gauntlet journey can run in one session (dev builds only, as before).
             float watchdog = float.TryParse(Arg("-npc003Watchdog", "285"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var w) ? Mathf.Clamp(w, 60f, 1800f) : 285f;
-            var p = Npc003JourneyProbe.StartQa("STANDALONE " + label + $" (dev build, vsync off, clock {clock}x, watchdog {watchdog:0}s)", file, true, clock, watchdog);
+            // TNC-FINAL-001 A02 QA (dev builds only): npc003Invuln=0 plays with ordinary damage (the qualifying journey); npc003Buy=1 lets
+            // the autopilot spend its legitimately earned cash on cards in the shops. Defaults keep the previous behaviour.
+            bool invuln = Arg("-npc003Invuln", "1") != "0";
+            ContestantDirector.QaShopBuyCards = Arg("-npc003Buy", "0") == "1";
+            if (Arg("-npc003Probe", "0") == "1") { var pp = TncPresentationProbe.Begin(""); if (pp != null) pp.maxSeconds = watchdog + 30f; } // A04 QA: "[A04-PROBE]" console inventory
+            var p = Npc003JourneyProbe.StartQa("STANDALONE " + label + $" (dev build, vsync off, clock {clock}x, watchdog {watchdog:0}s, invuln {invuln}, buy {ContestantDirector.QaShopBuyCards})", file, invuln, clock, watchdog);
             if (p == null) { Debug.LogError("[NPC003] standalone driver: director not ready"); Application.Quit(2); yield break; }
             while (!p.Done) yield return null;
             File.AppendAllText(file, $"\n## Standalone environment\n{SystemInfo.operatingSystem}\nCPU {SystemInfo.processorType} ({SystemInfo.processorCount} threads)\nGPU {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsMemorySize} MB, {SystemInfo.graphicsDeviceType})\nRAM {SystemInfo.systemMemorySize} MB\nscreen {Screen.width}x{Screen.height} fullscreen {Screen.fullScreen}\nquality {QualitySettings.names[QualitySettings.GetQualityLevel()]}\n");

@@ -25,6 +25,20 @@ namespace DeathDebt.Core.Run
     public sealed partial class RunSession
     {
         readonly Dictionary<string, string> boughtThisVisit = new Dictionary<string, string>(StringComparer.Ordinal);
+        readonly Dictionary<string, int> buysThisVisit = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// TNC-FINAL-001 (HCD D-F-06; opt-in with <see cref="MultiPurchase"/>, default false): the same card may be bought again in the
+        /// same visit while the player can afford it. Each purchase gets its own deterministic id (<c>...:buy:&lt;cardId&gt;:&lt;k&gt;</c>,
+        /// k = earlier applied buys of that card this visit), so a retried request is never charged twice.
+        /// </summary>
+        public bool RepeatBuysPerVisit { get; set; }
+
+        /// <summary>Applied buys of <paramref name="cardId"/> in the current visit.</summary>
+        public int BuysThisIntermission(string cardId) { int n; return buysThisVisit.TryGetValue(cardId ?? "", out n) ? n : 0; }
+
+        /// <summary>TNC-FINAL-001 A02: all applied card buys in the current visit, repeats included (the shop summary count).</summary>
+        public int BuysThisIntermissionTotal { get { int t = 0; foreach (var kv in buysThisVisit) t += kv.Value; return t; } }
         string savedTx;
 
         /// <summary>TEMP opt-in read from <see cref="RunBalance.IntermissionMultiPurchase"/> at <see cref="Start"/>.</summary>
@@ -53,7 +67,7 @@ namespace DeathDebt.Core.Run
         public bool CanBuy(string cardId, long price)
         {
             if (!InOpenIntermission || price <= 0 || eco.CarriedCash < price) return false;
-            return MultiPurchase ? !IsBoughtThisIntermission(cardId) : Choice == PrimaryChoice.None;
+            return MultiPurchase ? RepeatBuysPerVisit || !IsBoughtThisIntermission(cardId) : Choice == PrimaryChoice.None;
         }
 
         /// <summary>A REPAY would move money right now (there is cash and debt, and the rule allows another repayment).</summary>
@@ -77,12 +91,14 @@ namespace DeathDebt.Core.Run
             string id = cardId ?? "";
             if (!InOpenIntermission) return Rejected(VisitTx("buy"), RejectReason.WrongPhase);
             string earlier;
-            if (boughtThisVisit.TryGetValue(id, out earlier)) return Result(earlier, TransactionStatus.Duplicate, RejectReason.None);
-            var r = eco.Spend(ActionTx(VisitTx("buy:" + id)), price);
+            int k = BuysThisIntermission(id);
+            if (!RepeatBuysPerVisit && boughtThisVisit.TryGetValue(id, out earlier)) return Result(earlier, TransactionStatus.Duplicate, RejectReason.None);
+            var r = eco.Spend(ActionTx(VisitTx(RepeatBuysPerVisit ? "buy:" + id + ":" + k : "buy:" + id)), price);
             if (r.IsApplied)
             {
                 if (Choice == PrimaryChoice.None) Choice = PrimaryChoice.Buy;
                 boughtThisVisit[id] = r.TransactionId;
+                buysThisVisit[id] = k + 1;
                 CardSpendThisIntermission += price;
                 Stats.CardsBought++;
                 Stats.CardSpend += price;
@@ -121,6 +137,7 @@ namespace DeathDebt.Core.Run
         void ResetVisit()
         {
             boughtThisVisit.Clear();
+            buysThisVisit.Clear();
             CardSpendThisIntermission = 0;
             RepaysThisIntermission = 0;
             RepaidThisIntermission = 0;

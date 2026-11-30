@@ -36,6 +36,15 @@ namespace DeathDebt.Experimental.Contestants
             var cfg = d.UseRuntimeConfigCopy();
             cfg.qaHumanInvulnerable = humanInvulnerable;
             d.QaTimeScale = timeScale;
+#if UNITY_EDITOR
+            // TNC-FINAL-001 A02 QA: Editor journeys opt in to the autopilot's legitimate card purchases with EditorPref TNC.QaBuyCards.
+            if (UnityEditor.EditorPrefs.GetBool("TNC.QaBuyCards", false)) ContestantDirector.QaShopBuyCards = true;
+            // TNC-FINAL-001 A02 stacking STRESS (labelled, never a qualifying run): EditorPref TNC.QaStressGrants = "C11:40,C09:20".
+            ContestantDirector.QaStressGrants = UnityEditor.EditorPrefs.GetString("TNC.QaStressGrants", "");
+            // TNC-FINAL-001 A04 QA: EditorPref TNC.PresentationProbeDir = a folder -> the visible-presentation probe records this journey.
+            var probeDir = UnityEditor.EditorPrefs.GetString("TNC.PresentationProbeDir", "");
+            if (!string.IsNullOrEmpty(probeDir)) { var pp = TncPresentationProbe.Begin(System.IO.Path.Combine(probeDir, label.Replace(' ', '_').Replace('(', '_').Replace(')', '_'))); if (pp != null) pp.maxSeconds = watchdog + 30f; }
+#endif
             var p = d.gameObject.AddComponent<Npc003JourneyProbe>();
             p.director = d;
             p.label = label;

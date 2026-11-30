@@ -210,10 +210,17 @@ namespace DeathDebt
         /// Commits the run's outcome on the Health side: nothing changes Health again until <see cref="ResetForAttempt"/>,
         /// and card-granted Guard / second-life charges expire with the run (GDD §8.1; G2-QA-02).
         /// </summary>
-        public void Seal()
+        public void Seal() => Seal(false);
+
+        /// <summary>
+        /// TNC-FINAL-001 A02: <paramref name="keepRunCharges"/> true keeps the remaining Guard / second-life charges (a normal-path
+        /// Victory whose Final Gauntlet follows; <c>RunStateMachine.KeepRunCardsThroughFinale</c>). Nothing is refilled: spent charges
+        /// stay spent. False is the production rule above.
+        /// </summary>
+        public void Seal(bool keepRunCharges)
         {
             Sealed = true;
-            Model.ClearRunCharges();
+            if (!keepRunCharges) Model.ClearRunCharges();
             GuardChanged?.Invoke(GuardCharges);
         }
 

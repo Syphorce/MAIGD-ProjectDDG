@@ -54,9 +54,14 @@ namespace DeathDebt.Experimental.Contestants
         public void Tick(float now)
         {
             bool flash = Mathf.Repeat(Time.time * 3f, 1f) < 0.5f;
+            // TNC-FINAL-001 A04: the boards are race presentation for a racing human. Once the human's race is over (qualified / digging,
+            // results, shop, finale) they are hidden for the rest of the stage (collider-free: nothing physical changes).
+            bool hide = TncPlayerContext.RaceConcludedForHuman;
             foreach (var b in boards)
             {
                 if (b.root == null) continue;
+                if (b.root.activeSelf == hide) b.root.SetActive(!hide);
+                if (hide) continue;
                 float left = b.deadline - now;
                 bool warned = now >= b.warnAt;
                 if (left <= 0f) { b.text.text = "GONE"; b.text.color = new Color(0.6f, 0.6f, 0.7f); foreach (var r in b.beacons) r.sharedMaterial = dark; continue; }

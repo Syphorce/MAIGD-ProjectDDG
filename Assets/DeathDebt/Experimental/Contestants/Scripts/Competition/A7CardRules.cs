@@ -14,10 +14,23 @@ namespace DeathDebt.Experimental.Contestants
 
         /// <summary>baseSeconds / (1 + mining%/100), never below 0.05 s.</summary>
         public static float DigSeconds(float baseSeconds, float miningPercent)
-            => Math.Max(0.05f, baseSeconds / (1f + Math.Max(0f, miningPercent) / 100f));
+            => Math.Max(MinDigSeconds, baseSeconds / (1f + Math.Max(0f, miningPercent) / 100f));
 
         /// <summary>Extra blocks removed per mining action.</summary>
         public static int ExtraBlocks(int picks, int perPick) => Math.Max(0, picks) * Math.Max(0, perPick);
+
+        /// <summary>The fastest dig the game supports (seconds per block); <see cref="DigSeconds"/> never goes below it.</summary>
+        public const float MinDigSeconds = 0.05f;
+
+        /// <summary>
+        /// TNC-FINAL-001 A02 (HCD §4 capability limits): would one more pick of a mining card still change anything?
+        /// Mining Speed: only while the next pick makes the dig faster (stops at <see cref="MinDigSeconds"/>).
+        /// Multi-Block: only while extra blocks are below <see cref="A7MultiBlock.MaxExtra"/>.
+        /// </summary>
+        public static bool MiningSpeedHelps(float baseDigSeconds, float miningPercent, float perPickPercent)
+            => DigSeconds(baseDigSeconds, miningPercent + Math.Max(0f, perPickPercent)) < DigSeconds(baseDigSeconds, miningPercent) - 1e-5f;
+
+        public static bool MultiBlockHelps(int currentExtra) => currentExtra < A7MultiBlock.MaxExtra;
     }
 
     /// <summary>Multi-block mining: picks extra same-layer cells to remove together with a primary block.</summary>
@@ -25,6 +38,10 @@ namespace DeathDebt.Experimental.Contestants
     {
         static readonly int[] DC = { 1, -1, 0, 0, 1, 1, -1, -1 };
         static readonly int[] DR = { 0, 0, 1, -1, 1, -1, 1, -1 };
+
+        /// <summary>TNC-FINAL-001 A02: the technical capacity of one dig action: the 8 same-layer neighbours of the primary block.
+        /// More extra blocks than this remove nothing more, so the Multi-Block card stops being offered for purchase at it.</summary>
+        public const int MaxExtra = 8;
 
         /// <summary>Up to <paramref name="extra"/> other diggable cells on the primary's layer (orthogonals first, then diagonals). Call BEFORE removing the primary.</summary>
         public static List<int> SelectExtra(TreasureDigRules rules, int primaryIdx, int extra)

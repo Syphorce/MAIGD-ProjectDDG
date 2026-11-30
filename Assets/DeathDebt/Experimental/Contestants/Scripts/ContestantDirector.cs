@@ -167,13 +167,44 @@ namespace DeathDebt.Experimental.Contestants
         public readonly List<string> TurretReport = new List<string>();
 
         // ---- HUD feed ----
-        public struct FeedEntry { public string text; public float time; }
+        /// <summary>A feed line. TNC-FINAL-001 A04: <see cref="scope"/> says which human contexts it belongs to, <see cref="context"/>
+        /// the context id it was created in (race-scoped lines from a context the human has left are dropped).</summary>
+        public struct FeedEntry { public string text; public float time; public PresentationScope scope; public int context; }
         readonly List<FeedEntry> feed = new List<FeedEntry>();
         public IReadOnlyList<FeedEntry> Feed => feed;
         public string Banner { get; private set; } = "";
         public float BannerUntil { get; private set; }
+        /// <summary>A04: the scope of the current centre banner.</summary>
+        public PresentationScope BannerScope { get; private set; }
+        int bannerContext;
+        /// <summary>A04 QA: race-scoped feed lines / banners refused or dropped because the human was no longer racing.</summary>
+        public int StalePresentationSuppressed { get; private set; }
         /// <summary>TNC-NPC-004: a line in the event feed (qualifications, buzzer results).</summary>
-        public void AddFeed(string text) => feed.Add(new FeedEntry { text = text, time = Time.unscaledTime });
+        public void AddFeed(string text) => AddFeed(text, PresentationScope.Any);
+
+        /// <summary>TNC-FINAL-001 A04: a scoped feed line; refused (counted) when its scope is not relevant to the human now.</summary>
+        public void AddFeed(string text, PresentationScope scope)
+        {
+            if (!TncPlayerContext.Allows(scope)) { StalePresentationSuppressed++; return; }
+            feed.Add(new FeedEntry { text = text, time = Time.unscaledTime, scope = scope, context = TncPlayerContext.ContextId });
+        }
+
+        /// <summary>A04: is this feed line still relevant to what the human is doing?</summary>
+        public static bool FeedLineVisible(FeedEntry f) =>
+            TncPlayerContext.Allows(f.scope) && !(f.scope != PresentationScope.Any && TncPlayerContext.IsStale(f.context));
+
+        /// <summary>A04: is the centre banner relevant now (its scope allowed and not from an earlier context)?</summary>
+        public bool BannerRelevant => TncPlayerContext.Allows(BannerScope) && !(BannerScope != PresentationScope.Any && TncPlayerContext.IsStale(bannerContext));
+
+        /// <summary>A04: the human's context changed: race- and dig-scoped lines of the old context go, the banner too.</summary>
+        void OnPlayerContextChanged(PlayerContext from, PlayerContext to)
+        {
+            if (from == to) { feed.Clear(); Banner = ""; BannerUntil = 0f; return; } // TncPlayerContext.BeginRun: nothing outlives the previous run
+            int before = feed.Count;
+            feed.RemoveAll(f => !FeedLineVisible(f));
+            StalePresentationSuppressed += before - feed.Count;
+            if (!string.IsNullOrEmpty(Banner) && !BannerRelevant) { Banner = ""; BannerUntil = 0f; StalePresentationSuppressed++; }
+        }
 
         /// <summary>TNC-NPC-004: the roster contestant whose root is <paramref name="t"/>; null for the human or anything else.</summary>
         public ContestantAgent AgentFor(Transform t)
@@ -190,10 +221,16 @@ namespace DeathDebt.Experimental.Contestants
             return null;
         }
 
-        public void Announce(string text, float seconds = 4f)
+        public void Announce(string text, float seconds = 4f) => Announce(text, seconds, PresentationScope.Any);
+
+        /// <summary>TNC-FINAL-001 A04: a scoped centre banner; refused (counted) when its scope is not relevant to the human now.</summary>
+        public void Announce(string text, float seconds, PresentationScope scope)
         {
+            if (!TncPlayerContext.Allows(scope)) { StalePresentationSuppressed++; Debug.Log("[NPC001] (not shown: " + scope + " banner while " + TncPlayerContext.Current + ") " + text); return; }
             Banner = text;
             BannerUntil = Time.unscaledTime + seconds;
+            BannerScope = scope;
+            bannerContext = TncPlayerContext.ContextId;
             Debug.Log("[NPC001] " + text);
         }
 
@@ -255,6 +292,7 @@ namespace DeathDebt.Experimental.Contestants
             run.StateChanged += OnStateChanged;
             run.RunStarted += OnRunStarted;
             restart.Restarted += OnRestarted;
+            TncPlayerContext.Changed += OnPlayerContextChanged; // TNC-FINAL-001 A04: stale race lines leave with the human's context
             humanHealth.Damaged += OnHumanDamaged;
             humanHealth.Defeated += OnHumanDefeated;
             if (spawner.cannons != null)
@@ -280,6 +318,7 @@ namespace DeathDebt.Experimental.Contestants
         void OnDisable()
         {
             if (a7KeysSet) { RunStateMachine.ThreeOfferKeyLayout = false; a7KeysSet = false; } // TNC-FINAL-001: production keys again
+            if (a7ShopSet) { CardSelectionController.IgnoreMaxPicks = false; a7ShopSet = false; } // TNC-FINAL-001 D-F-06: production cap again
             if (!ready) return;
             if (registry != null && registry.ContactRouter == (Func<Hazard, FirstPersonPlayerMotor, bool>)RouteContact) registry.ContactRouter = null;
             if (spawner != null)
@@ -295,6 +334,7 @@ namespace DeathDebt.Experimental.Contestants
                 spawner.cannons.ExtraImpactBodies = null;
                 spawner.cannons.ExtraImpactHandler = null;
             }
+            TncPlayerContext.Changed -= OnPlayerContextChanged;
             if (run != null) { run.StateChanged -= OnStateChanged; run.RunStarted -= OnRunStarted; }
             if (restart != null) restart.Restarted -= OnRestarted;
             if (humanHealth != null) { humanHealth.Damaged -= OnHumanDamaged; humanHealth.Defeated -= OnHumanDefeated; }
@@ -586,6 +626,9 @@ namespace DeathDebt.Experimental.Contestants
                 p.balance.name += " (A7 runtime: 3 offers)";
                 p.balance.offersPerIntermission = 3;
             }
+            // TNC-FINAL-001 (HCD D-F-06): unlimited shop: any number of cards per visit, repeat buys, no per-card pick cap.
+            if (p.balance != null) p.balance.intermissionMultiPurchase = true;
+            CardSelectionController.IgnoreMaxPicks = true; a7ShopSet = true;
             var cards = FindFirstObjectByType<CardSelectionController>();
             int added = 0;
             if (cards != null)
@@ -595,7 +638,7 @@ namespace DeathDebt.Experimental.Contestants
             Debug.Log("[A7] " + A7Report);
         }
         public string A7Report { get; private set; } = "";
-        bool a7KeysSet;
+        bool a7KeysSet, a7ShopSet;
 
         /// <summary>TNC-NPC-006 §11: what the active tuning preset changed (empty for Standard).</summary>
         public string PresetReport { get; private set; } = "";
@@ -1438,7 +1481,7 @@ namespace DeathDebt.Experimental.Contestants
 
         void OnNpcEliminated(ContestantAgent a)
         {
-            feed.Add(new FeedEntry { text = $"{a.DisplayName} {a.Archetype} eliminated — {a.EliminationCause}", time = Time.unscaledTime });
+            AddFeed($"{a.DisplayName} {a.Archetype} eliminated — {a.EliminationCause}", PresentationScope.Race); // A04: race news (names modules)
             Metrics.Elimination(this, a);
         }
 
@@ -1638,6 +1681,11 @@ namespace DeathDebt.Experimental.Contestants
             var s = run.Session;
             if (s != null) s.VictoryShareResolver = ResolveVictoryShare;
             if (s != null && IsA7Sequence) s.OfferFinaleWithoutUnlock = true; // TNC-A7 D-A7-01 / R-01: the Final Gauntlet follows Race 3 in every run
+            if (s != null && IsA7Sequence) { s.IntermissionBeforeVictory = true; s.RepeatBuysPerVisit = true; } // TNC-FINAL-001 D-F-05/06: 3rd shop + no limits
+            run.KeepRunCardsThroughFinale = IsA7Sequence; // TNC-FINAL-001 A02 (mandatory gate): shop power-ups stay active through the Final Gauntlet
+            npcCreditedMinigames.Clear();
+            qaBuysThisVisit = 0;
+            qaStressDone = false;
             if (s != null && competition != null && competition.config != null) s.EarningsMultiplier = (decimal)competition.config.earningsMultiplier; // NPC-004 GD-08
             LastVictory = null; // QA D-02: a previous run's payout record never outlives the next run's start
             if (config.hazardScheduleSeed != 0)
@@ -1670,6 +1718,8 @@ namespace DeathDebt.Experimental.Contestants
 
         void OnStateChanged(RunState s)
         {
+            if (s == RunState.Intermission) { qaVisitSerial++; qaBuysThisVisit = 0; }
+            if (s == RunState.Wave && !string.IsNullOrEmpty(QaStressGrants) && !qaStressDone) QaGrantStress();
             // TNC-NPC-005: courses that are NOT current hear the change first (an outgoing course leaves before the incoming one).
             foreach (var c in AllCourses) if (c.RuntimeLevel != null && !c.IsCurrentLevel) c.OnRunStateChanged(s);
             foreach (var c in AllCourses) if (c.RuntimeLevel != null && c.IsCurrentLevel) c.OnRunStateChanged(s);
@@ -1701,9 +1751,14 @@ namespace DeathDebt.Experimental.Contestants
         /// (Timer Only, or the final-area seconds the human also needs); an individual ART03 objective (Collection / Area Control) = its
         /// own ledger qualification; any other ART03 minigame (Survival) = alive at the buzzer.
         /// </summary>
+        // TNC-FINAL-001 A02 (F6): with the final shop, Race 3 passes through Resolve twice (minigame resolve, then the victory bank after
+        // the shop). NPC earnings are credited once per minigame; the purse already refused a second credit, this also keeps the ledger clean.
+        readonly HashSet<int> npcCreditedMinigames = new HashSet<int>();
+
         void CreditNpcEarnings()
         {
             if (!config.npcHealParity || run.CurrentMinigame == null || run.Session == null) return;
+            if (!npcCreditedMinigames.Add(run.MinigameIndex)) return;
             var terms = run.CurrentMinigame.ToMinigameTerms();
             var econ = run.BalanceSettings != null ? run.BalanceSettings.ToEconomyConfig() : new Core.Economy.EconomyConfig();
             long earn = NpcHealParity.StageEarning(terms != null ? terms.Payout : 0, run.Session.EarningsMultiplier, econ.DeductionRate);
@@ -1861,8 +1916,9 @@ namespace DeathDebt.Experimental.Contestants
                     if (TncA7Show.Active && !TncA7Show.Instance.QaMayLeaveIntermission) break; // TNC-A7: standings → video → shop first
                     // TNC-NPC-006: the scripted human uses the shop's Heal like a player would (same threshold policy as the NPCs,
                     // Veteran risk), through the human's own production transaction (RunStateMachine.BuyHeal).
-                    if (config.npcHealParity && run.Session != null && !run.Session.HealBoughtThisIntermission && run.Economy != null)
+                    if (config.npcHealParity && run.Session != null && !run.Session.HealBoughtThisIntermission && run.Economy != null && qaHealDecidedVisit != qaVisitSerial)
                     {
+                        qaHealDecidedVisit = qaVisitSerial;
                         int hb = humanHealth.Current; long cb = run.Economy.CarriedCash;
                         bool want = NpcHealParity.Wants(config.npcHealPolicy, hb, humanHealth.Max, cb, run.Session.HealPrice, humanBrainRisk, out var why);
                         var rec = new HealRecord { minigame = run.MinigameIndex, who = "YOU", archetype = "Human (autopilot)", risk = humanBrainRisk, healthBefore = hb, maxHealth = humanHealth.Max, cashBefore = cb, price = run.Session.HealPrice, amount = run.Session.HealAmount, why = why };
@@ -1878,10 +1934,83 @@ namespace DeathDebt.Experimental.Contestants
                         rec.healthAfter = humanHealth.Current; rec.cashAfter = run.Economy.CarriedCash;
                         HealLedger.Add(rec);
                     }
+                    if (QaShopBuyCards && QaBuyOneCard()) break; // TNC-FINAL-001 A02 QA: one legitimate purchase per tick, then Continue
                     run.SaveCash(); run.ContinueRun();
                     break;
                 case RunState.Victory: if (run.FinaleOffered && !TncA7Show.Active) run.DeclineFinale(); break; // TNC-A7: the Final Gauntlet is mandatory (entered by TncA7Show)
             }
+        }
+
+        /// <summary>
+        /// TNC-FINAL-001 A02 QA ONLY (dev builds / Editor journeys; off by default; never in a release build's normal flow): the scripted
+        /// human also spends its legitimately earned cash on cards, the way a player would, through the production shop request
+        /// (<see cref="RunStateMachine.BuyOffer"/>): one purchase per QA tick, preferring movement and Guard, up to
+        /// <see cref="QaShopMaxBuysPerVisit"/> per visit, keeping <see cref="QaShopReserve"/> cash. No cash is injected.
+        /// </summary>
+        public static bool QaShopBuyCards;
+
+        /// <summary>
+        /// TNC-FINAL-001 A02 STACKING STRESS — ENGINEERING / QA ONLY, LABELLED (Editor or development builds; never in a qualifying run):
+        /// "C11:40,C09:20" grants those card picks (no cash involved) at the run's first live race, through the production
+        /// <see cref="CardSelectionController.Grant"/> path, so stacked effects can be stress-tested. Logged as [QA-STRESS].
+        /// </summary>
+        public static string QaStressGrants = "";
+        bool qaStressDone;
+        public readonly List<string> QaStressLedger = new List<string>();
+
+        void QaGrantStress()
+        {
+            qaStressDone = true;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            foreach (var part in QaStressGrants.Split(','))
+            {
+                var kv = part.Split(':');
+                if (kv.Length != 2 || !int.TryParse(kv[1], out int n)) continue;
+                CardDefinition card = null;
+                foreach (var c in run.cards.pool) if (c != null && c.id == kv[0].Trim()) card = c;
+                if (card == null) { QaStressLedger.Add($"{kv[0]}: not in pool"); continue; }
+                int ok = 0;
+                for (int i = 0; i < n; i++) if (run.cards.Grant(card)) ok++;
+                QaStressLedger.Add($"{card.id} {card.displayName}: granted {ok}/{n} (picks now {run.cards.PickCount(card)})");
+            }
+            var f = human != null ? human.feel : null;
+            QaStressLedger.Add(f != null ? $"feel {f.name}: jump {f.jumpHeight:0.00} m, run {f.moveSpeed:0.0}, sprint {f.sprintSpeed:0.0}, slide x{f.slideBoost:0.00} max {f.slideMaxSpeed:0.0}" : "no feel");
+            foreach (var l in QaStressLedger) Debug.Log("[QA-STRESS] " + l);
+#endif
+        }
+        public static int QaShopMaxBuysPerVisit = 30;
+        public static long QaShopReserve = 0;
+        /// <summary>QA ledger of the autopilot's purchases ("visit | card | price | result | cash after").</summary>
+        public readonly List<string> QaBuyLedger = new List<string>();
+        int qaVisitSerial, qaHealDecidedVisit = -1, qaBuysThisVisit;
+
+        static readonly CardEffect[] QaBuyPreference =
+        {
+            CardEffect.RunSpeed, CardEffect.JumpHeight, CardEffect.SpareLife, CardEffect.FleetFeet, CardEffect.SlideSpeed,
+            CardEffect.MiningSpeed, CardEffect.MultiBlockMining, CardEffect.TreasureBoost, CardEffect.CashPickupBoost,
+            CardEffect.EarlyWarning, CardEffect.ContractBoost, CardEffect.HeadingTriangle,
+        };
+
+        bool QaBuyOneCard()
+        {
+            if (run.Session == null || run.Economy == null || qaBuysThisVisit >= QaShopMaxBuysPerVisit) return false;
+            var cardsCtl = run.cards;
+            int best = -1, bestRank = int.MaxValue;
+            for (int i = 0; i < run.Offers.Count; i++)
+            {
+                var c = run.Offers[i];
+                if (c == null || run.Economy.CarriedCash - c.price < QaShopReserve) continue;
+                if (!run.Session.CanBuy(c.id, c.price) || cardsCtl != null && !cardsCtl.IsEligible(c)) continue;
+                int rank = Array.IndexOf(QaBuyPreference, c.effect); if (rank < 0) rank = 99;
+                if (rank < bestRank) { bestRank = rank; best = i; }
+            }
+            if (best < 0) return false;
+            var card = run.Offers[best];
+            var r = run.BuyOffer(best);
+            qaBuysThisVisit++;
+            QaBuyLedger.Add($"visit {qaVisitSerial} (mg {run.MinigameIndex + 1}{(run.Session.IsLastMinigame ? ", final shop" : "")}) | {card.id} {card.displayName} | ${card.price:N0} | {(r != null ? r.Status.ToString() : "null")} | cash ${run.Economy.CarriedCash:N0} | owned {(cardsCtl != null ? cardsCtl.PickCount(card) : -1)}");
+            Debug.Log("[QA-BUY] " + QaBuyLedger[QaBuyLedger.Count - 1]);
+            return r != null && r.IsApplied;
         }
 
         // ---------------- debug labels ----------------

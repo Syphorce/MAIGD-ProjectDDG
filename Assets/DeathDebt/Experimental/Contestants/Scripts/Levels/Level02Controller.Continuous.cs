@@ -196,7 +196,8 @@ namespace DeathDebt.Experimental.Contestants
             }
             string obj = Pursuit ? "THE FLOOR COLLAPSES BEHIND YOU — KEEP MOVING TO THE FINISH!" : "RACE TO THE FINISH BEFORE TIME EXPIRES!";
             padWarned = false;
-            director.Announce($"GO! {obj}", 3.5f);
+            humanFurthestSeq = -1;
+            director.Announce($"GO! {obj}", 3.5f, PresentationScope.Race);
             Log($"GO ({config.progression}, cash {(CashEnabled ? "on" : "off")}); {ScheduleReport}");
             Debug.Log($"[NPC006] {courseId} continuous start: {config.progression}, deadline {StageDeadline:0}s, cash {CashEnabled}; {ScheduleReport}");
         }
@@ -247,6 +248,26 @@ namespace DeathDebt.Experimental.Contestants
         }
 
         bool padWarned;
+        int humanFurthestSeq = -1;
+
+        /// <summary>
+        /// TNC-FINAL-001 A04: is the HUMAN already past sequence index <paramref name="seqIndex"/> (or qualified)? Monotonic within an
+        /// attempt. Collapse warnings and "has collapsed" lines name a module; once the human is past it (or digging) they are stale for
+        /// the human, so they are not shown to them (the collapse itself, NPCs and the world boards are unchanged).
+        /// </summary>
+        bool HumanPastSequence(int seqIndex)
+        {
+            if (HumanQualified) return true;
+            var h = director != null ? director.human : null;
+            if (h == null) return false;
+            var at = ModuleAlong(h.transform.position);
+            int i = at != null ? sequence.IndexOf(at) : -1;
+            if (i > humanFurthestSeq) humanFurthestSeq = i;
+            return humanFurthestSeq > seqIndex;
+        }
+
+        /// <summary>A04 QA: collapse announcements not shown to the human because they were already past that module.</summary>
+        public int PassedModuleAnnouncementsSuppressed { get; private set; }
         /// <summary>The warning seconds actually used by this attempt's schedule (profile or custom).</summary>
         public float ActiveWarningSeconds { get; private set; } = 6f;
 
@@ -258,8 +279,12 @@ namespace DeathDebt.Experimental.Contestants
                 padWarned = true;
                 var s0 = schedule[0].slot;
                 sequence[0].BeginCollapseWarning(Mathf.Max(0.1f, s0.dropStart - LevelSeconds));
-                director.Announce($"START PAD COLLAPSES IN {s0.deadline - LevelSeconds:0} s — GET MOVING!", 4f);
-                director.AddFeed($"⚠ Start Pad collapse warning ({s0.deadline - LevelSeconds:0} s)");
+                if (!HumanPastSequence(0))
+                {
+                    director.Announce($"START PAD COLLAPSES IN {s0.deadline - LevelSeconds:0} s — GET MOVING!", 4f, PresentationScope.Race);
+                    director.AddFeed($"⚠ Start Pad collapse warning ({s0.deadline - LevelSeconds:0} s)", PresentationScope.Race);
+                }
+                else PassedModuleAnnouncementsSuppressed++;
                 Log($"start pad warning (deadline {s0.deadline:0.0}s, lead {config.startPadWarnLeadSeconds:0}s)");
             }
             for (int i = 0; i < schedule.Count; i++)
@@ -274,8 +299,12 @@ namespace DeathDebt.Experimental.Contestants
                     m.BeginCollapseWarning(Mathf.Max(0.1f, s.slot.dropStart - LevelSeconds));
                     if (s.slot.phase == 0 && firstPhaseIndex > 0 && !padWarned) sequence[0].BeginCollapseWarning(Mathf.Max(0.1f, s.slot.dropStart - LevelSeconds));
                     var next = PhaseModule(s.slot.phase + 1);
-                    director.Announce($"{m.displayName.ToUpperInvariant()}{(s.slot.phase == 0 && firstPhaseIndex > 0 ? " + START PAD" : "")} COLLAPSES IN {s.slot.deadline - LevelSeconds:0} s — MOVE ON{(next != null ? " TO " + next.displayName.ToUpperInvariant() : "")}!", ActiveWarningSeconds);
-                    director.AddFeed($"⚠ {m.displayName} collapse warning ({s.slot.deadline - LevelSeconds:0} s)");
+                    if (!HumanPastSequence(firstPhaseIndex + s.slot.phase))
+                    {
+                        director.Announce($"{m.displayName.ToUpperInvariant()}{(s.slot.phase == 0 && firstPhaseIndex > 0 ? " + START PAD" : "")} COLLAPSES IN {s.slot.deadline - LevelSeconds:0} s — MOVE ON{(next != null ? " TO " + next.displayName.ToUpperInvariant() : "")}!", ActiveWarningSeconds, PresentationScope.Race);
+                        director.AddFeed($"⚠ {m.displayName} collapse warning ({s.slot.deadline - LevelSeconds:0} s)", PresentationScope.Race);
+                    }
+                    else PassedModuleAnnouncementsSuppressed++;
                     TncCompetitionAudio.Play(TncCompetitionAudio.Cue.CollapseWarning);
                     Log($"{m.moduleId} warning (deadline {s.slot.deadline:0.0}s)");
                 }
@@ -287,7 +316,8 @@ namespace DeathDebt.Experimental.Contestants
                     TncCompetitionAudio.Play(TncCompetitionAudio.Cue.CollapseDrop, m.Center);
                     if (s.slot.phase == 0 && firstPhaseIndex > 0) sequence[0].Collapse();
                     CleanupModule(m, "collapsed");
-                    director.AddFeed($"{m.displayName} has collapsed");
+                    if (!HumanPastSequence(firstPhaseIndex + s.slot.phase)) director.AddFeed($"{m.displayName} has collapsed", PresentationScope.Race);
+                    else PassedModuleAnnouncementsSuppressed++;
                     Log($"{m.moduleId} collapsed (cleanup done)");
                 }
                 if (s.done && !s.barrier && LevelSeconds >= s.slot.deadline + 0.6f)
@@ -354,7 +384,7 @@ namespace DeathDebt.Experimental.Contestants
             if (a != null)
             {
                 a.SetQualified(true);
-                director.AddFeed($"{a.DisplayName} QUALIFIED #{pos} ({LevelSeconds:0.0} s)");
+                director.AddFeed($"{a.DisplayName} QUALIFIED #{pos} ({LevelSeconds:0.0} s)", PresentationScope.Race);
             }
             else
             {
@@ -413,7 +443,8 @@ namespace DeathDebt.Experimental.Contestants
                 if (!director.humanHealth.IsDefeated) StageObjective?.ReportFailed(ObjectiveFailReason.TimeExpired);
                 return;
             }
-            if (r == ContinuousCompetition.Resolution.AllTerminal) director.Announce($"EVERYONE IS IN — STAGE COMPLETE ({book.Count} qualified)", 3f);
+            // A04: race news; a qualified human sees the OBJECTIVE COMPLETE result instead (before-evidence f_00363: it stacked on it)
+            if (r == ContinuousCompetition.Resolution.AllTerminal) director.Announce($"EVERYONE IS IN — STAGE COMPLETE ({book.Count} qualified)", 3f, PresentationScope.Race);
             StageObjective?.ReportSucceeded();
         }
 
@@ -425,7 +456,7 @@ namespace DeathDebt.Experimental.Contestants
                 a.Eliminate("Timed out — did not reach the finish (" + courseId + ")", a.transform.position, false);
                 TimedOutNpcs++;
             }
-            if (TimedOutNpcs > 0) director.AddFeed($"TIME! {TimedOutNpcs} contestant{(TimedOutNpcs == 1 ? "" : "s")} did not finish");
+            if (TimedOutNpcs > 0) director.AddFeed($"TIME! {TimedOutNpcs} contestant{(TimedOutNpcs == 1 ? "" : "s")} did not finish", PresentationScope.Race);
         }
 
         // ---- GD-25 pickups ----

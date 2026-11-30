@@ -20,6 +20,7 @@ namespace DeathDebt.Experimental.Contestants
         GameObject payoutPanel, mainPanel, cardPanel;
         Image cardImage;
         readonly StringBuilder sb = new StringBuilder(512);
+        readonly System.Collections.Generic.List<ContestantDirector.FeedEntry> visibleFeed = new System.Collections.Generic.List<ContestantDirector.FeedEntry>();
 
         public string CountLine => countText != null ? countText.text : "";
         public string FeedLines => feedText != null ? feedText.text : "";
@@ -130,7 +131,11 @@ namespace DeathDebt.Experimental.Contestants
         {
             if (director == null || canvas == null) return;
             var cfg = director.config;
-            bool show = director.IsReady && cfg != null && cfg.showContestantHud;
+            // TNC-FINAL-001 A04: the contestant HUD (feed, centre banner, transition card, payout) is gameplay presentation: not on the
+            // title, in the standings / shop, or on the defeat / results screens (it re-enabled itself every frame over them before).
+            var ctx = TncPlayerContext.Current;
+            bool ctxOk = ctx != PlayerContext.Menu && ctx != PlayerContext.Shop && ctx != PlayerContext.Defeat && ctx != PlayerContext.Results;
+            bool show = director.IsReady && cfg != null && cfg.showContestantHud && ctxOk;
             canvas.enabled = show;
             if (!show) return;
             var run = director.run;
@@ -151,7 +156,9 @@ namespace DeathDebt.Experimental.Contestants
                 float t = (now - director.TransitionCardStart) / dur;
                 float a = t < 0.3f ? t / 0.3f : t > 0.8f ? (1f - t) / 0.2f : 1f;   // fade in, hold black while moving, fade out
                 cardImage.color = new Color(0.12f, 0.02f, 0.2f, Mathf.Clamp01(a) * 0.96f);
-                cardText.text = director.TransitionCard;
+                // A04: in the A7 show the next race's briefing is on screen during the intro; the card keeps its dark cover but not its
+                // "RACE n COMPLETE …" text, which used to sit on top of the briefing (before-evidence f_00443).
+                cardText.text = TncA7Show.Active && run.State == RunState.Intro ? "" : director.TransitionCard;
                 cardText.color = new Color(1f, 0.85f, 0.2f, Mathf.Clamp01(a * 1.4f));
             }
             var s = run.Session;
@@ -164,7 +171,10 @@ namespace DeathDebt.Experimental.Contestants
             else potText.text = run.State == RunState.Ready ? $"{director.ConfiguredPopulation} NPC contestants this session  ·  F8 full reset  ·  F9 population" : "";
 
             // Elimination feed: newest last, at most maxFeedLines; anything beyond merges into one line.
-            var feed = director.Feed;
+            // TNC-FINAL-001 A04: only lines relevant to what the HUMAN is doing now (a digging human sees no race warnings).
+            visibleFeed.Clear();
+            foreach (var f in director.Feed) if (ContestantDirector.FeedLineVisible(f)) visibleFeed.Add(f);
+            var feed = visibleFeed;
             int max = Mathf.Max(1, cfg.maxFeedLines);
             sb.Clear();
             if (feed.Count > max)
@@ -176,13 +186,14 @@ namespace DeathDebt.Experimental.Contestants
             feedText.text = sb.ToString();
 
             var bannerPanel = bannerText.transform.parent.gameObject;
-            bool banner = Time.unscaledTime < director.BannerUntil && !string.IsNullOrEmpty(director.Banner)
+            bool banner = Time.unscaledTime < director.BannerUntil && !string.IsNullOrEmpty(director.Banner) && director.BannerRelevant // A04
                           && !(TncA7Show.Active && director.run != null && director.run.State == RunState.Intro); // TNC-A7: the stage card + lower third carry the intro (no duplicate centre banner)
             if (bannerPanel.activeSelf != banner) bannerPanel.SetActive(banner);
             if (banner) bannerText.text = director.Banner;
 
             var v = director.LastVictory;
-            bool payout = v != null && s != null && v.runId == s.RunId && (run.State == RunState.Victory || run.State == RunState.Resolve);
+            bool payout = v != null && s != null && v.runId == s.RunId && (run.State == RunState.Victory || run.State == RunState.Resolve)
+                          && !run.InFinale && ctx != PlayerContext.Results; // A04: never over the Final Gauntlet or its results
             if (payoutPanel.activeSelf != payout) payoutPanel.SetActive(payout);
             if (payout)
             {

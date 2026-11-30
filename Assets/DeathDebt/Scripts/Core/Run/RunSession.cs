@@ -190,6 +190,14 @@ namespace DeathDebt.Core.Run
         /// <summary>TNC-A7 opt-in (default false): offer this path's finale after the victory bank even without FinalUnlocked (the
         /// A7 playtest makes the Final Gauntlet mandatory after Race 3, HCD D-A7-01 / R-01). Never changes the profile flag.</summary>
         public bool OfferFinaleWithoutUnlock { get; set; }
+
+        /// <summary>
+        /// TNC-FINAL-001 (HCD D-F-05; opt-in, default false = production unchanged): the last minigame is followed by one more
+        /// intermission (a final shop) before the victory bank. Continue from that shop commits the victory (<see cref="ContinueToNext"/>).
+        /// </summary>
+        public bool IntermissionBeforeVictory { get; set; }
+        /// <summary>The final shop's Continue has been taken (the victory bank follows / followed).</summary>
+        public bool FinalShopDone { get; private set; }
         public FinaleStage Finale { get; private set; }
         public bool FinaleOffered { get { return Finale == FinaleStage.Offered; } }
         /// <summary>The finale is being played (intro or live).</summary>
@@ -312,7 +320,7 @@ namespace DeathDebt.Core.Run
         {
             if (Phase != RunPhase.Resolve || IsTerminal || HasPendingCommit) return null;
             if (currentHealth <= 0) return PlayerDied("Objective penalty");
-            if (IsLastMinigame) return CommitVictory();
+            if (IsLastMinigame && (!IntermissionBeforeVictory || FinalShopDone)) return CommitVictory();
             Phase = RunPhase.Intermission;
             Choice = PrimaryChoice.None;
             HealBoughtThisIntermission = false;
@@ -540,6 +548,17 @@ namespace DeathDebt.Core.Run
         public bool ContinueToNext()
         {
             if (Phase != RunPhase.Intermission || IsTerminal || Choice == PrimaryChoice.None && !MultiPurchase) return false;
+            if (IsLastMinigame && IntermissionBeforeVictory)
+            {
+                // TNC-FINAL-001 D-F-05: leaving the final shop banks the victory (a failed save pends and is retried as usual).
+                FinalShopDone = true;
+                Choice = PrimaryChoice.None;
+                HealBoughtThisIntermission = false;
+                ResetVisit();
+                Phase = RunPhase.Resolve;
+                CommitVictory();
+                return true;
+            }
             Index++;
             Phase = RunPhase.MinigameIntro;
             Choice = PrimaryChoice.None;

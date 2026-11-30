@@ -55,7 +55,45 @@ namespace DeathDebt
         string VisitSummary()
         {
             var s = run.Session;
-            return ShopVisitSummary(s.CardsBoughtThisIntermission, s.CardSpendThisIntermission, s.RepaidThisIntermission, s.RepaysThisIntermission, s.HealBoughtThisIntermission);
+            int bought = s.RepeatBuysPerVisit ? s.BuysThisIntermissionTotal : s.CardsBoughtThisIntermission; // A02: repeats count
+            return ShopVisitSummary(bought, s.CardSpendThisIntermission, s.RepaidThisIntermission, s.RepaysThisIntermission, s.HealBoughtThisIntermission);
+        }
+
+        /// <summary>
+        /// TNC-FINAL-001 A02 (HCD-approved controls): the unlimited shop's instruction line. Pure text, testable. Enter / gamepad A buy
+        /// the HIGHLIGHTED card (it stays highlighted for repeat buys); [C] / gamepad Y / the CONTINUE button leave the shop.
+        /// </summary>
+        public static string UnlimitedShopHint(bool threeKeys, bool debtCleared)
+        {
+            string buy = threeKeys ? "[1] [2] [3]" : "[1] [2]";
+            string repay = debtCleared ? "Debt is cleared." : threeKeys ? "Repay debt [4] half / [5] all." : "Repay debt [3] half / [4] all.";
+            string save = threeKeys ? "[6]" : "[5]";
+            return $"Buy as many cards as you can afford {buy}, the same card again too. {repay} {save} Save keeps your cash. Heal [H] once. "
+                 + "The shop stays open: Enter / (A) buys the highlighted card. [C] / (Y) or CONTINUE leaves the shop.";
+        }
+
+        public const string UnlimitedContinueLabel = "[C] / (Y) CONTINUE";
+        string continueDefaultText;
+
+        /// <summary>A02: the card's effect text, without a "(up to …)" cap note that the unlimited shop no longer has.</summary>
+        static string EffectText(CardDefinition card)
+        {
+            string t = card.effectText ?? "";
+            if (!CardSelectionController.IgnoreMaxPicks) return t;
+            int i = t.IndexOf("(up to ", System.StringComparison.Ordinal);
+            if (i < 0) return t;
+            int j = t.IndexOf(')', i);
+            if (j < 0) return t;
+            return (t.Substring(0, i).TrimEnd() + " " + t.Substring(j + 1).TrimStart()).Trim();
+        }
+
+        /// <summary>A02: can this offer be bought now (session rules AND its effect can still apply)?</summary>
+        bool OfferBuyable(int i)
+        {
+            var s = run.Session;
+            if (s == null || i < 0 || i >= run.Offers.Count) return false;
+            var c = run.Offers[i];
+            return s.CanBuy(c.id, c.price) && (!s.RepeatBuysPerVisit || cards.IsEligible(c));
         }
 
         // ---------------- multi-purchase shop (TEMP opt-in) ----------------
@@ -76,19 +114,22 @@ namespace DeathDebt
             string summary = VisitSummary();
             bool three = RunStateMachine.ThreeOfferKeyLayout; // TNC-FINAL-001 (D-A7-07)
             string kHalf = three ? "[4]" : "[3]", kAll = three ? "[5]" : "[4]", kSave = three ? "[6]" : "[5]";
-            string how = debtCleared
+            string how = s.RepeatBuysPerVisit ? UnlimitedShopHint(three, debtCleared) // TNC-FINAL-001 A02
+                : debtCleared
                 ? (three ? "Buy any cards you can afford [1] [2] [3]. Debt is cleared. Heal [H] once. [6] Save keeps your cash. [Enter] Continue when done."
                          : "Buy any cards you can afford [1] [2]. Debt is cleared. Heal [H] once. [5] Save keeps your cash. [Enter] Continue when done.")
                 : (three ? "Buy any cards you can afford [1] [2] [3], repay debt [4] [5] as often as you like, Heal [H] once. [6] Save keeps your cash. [Enter] Continue when done."
                          : "Buy any cards you can afford [1] [2], repay debt [3] [4] as often as you like, Heal [H] once. [5] Save keeps your cash. [Enter] Continue when done.");
             choiceHint.text = summary.Length > 0 ? $"This visit: {summary}.\n{how}" : how;
+            if (continueDefaultText == null) continueDefaultText = continueButton.text;
+            continueButton.text = s.RepeatBuysPerVisit ? UnlimitedContinueLabel : continueDefaultText;
 
             BuildOffersMulti();
             if (focusedOffer != null)
             {
                 // The offer row was rebuilt under the focus: keep it on the same offer while it can still be bought.
                 int i = offerButtons.FindIndex(b => b.name == focusedOffer);
-                if (i >= 0 && s.CanBuy(run.Offers[i].id, run.Offers[i].price)) offerButtons[i].Focus();
+                if (i >= 0 && OfferBuyable(i)) offerButtons[i].Focus();
                 else intermissionFocusPending = true;
             }
 
@@ -125,21 +166,26 @@ namespace DeathDebt
                 var card = run.Offers[i];
                 var b = new Button(() => run.BuyOffer(index)) { name = $"offer-{i + 1}" };
                 b.AddToClassList("offer-card");
-                bool bought = s.IsBoughtThisIntermission(card.id);
+                bool bought = s.IsBoughtThisIntermission(card.id) && !s.RepeatBuysPerVisit; // TNC-FINAL-001 D-F-06: repeat buys stay open
                 bool affordable = s.CarriedCash >= card.price;
-                b.EnableInClassList("offer-card--bought", bought);
-                b.EnableInClassList("offer-card--unaffordable", !bought && !affordable);
+                // A02 (HCD §4): a card whose effect can't apply any more says why, and is never sold (capability limit, not a count cap)
+                string capacity = s.RepeatBuysPerVisit ? cards.IneligibleReason(card) : null;
+                b.EnableInClassList("offer-card--bought", bought || capacity != null);
+                b.EnableInClassList("offer-card--unaffordable", !bought && capacity == null && !affordable);
                 b.Add(Text($"[{i + 1}]", "offer-key"));
                 b.Add(Text(card.displayName.ToUpperInvariant(), "offer-name"));
-                b.Add(Text(card.effectText, "offer-effect"));
+                b.Add(Text(EffectText(card), "offer-effect"));
                 string owned = Owned(card);
-                string meta = bought ? $"BOUGHT · {owned}" : $"{card.rarity.ToString().ToUpperInvariant()} · {Money(card.price)} · {owned}";
-                if (!bought && !affordable) meta += " · CAN'T AFFORD";
+                int boughtNow = s.BuysThisIntermission(card.id);
+                string meta = bought ? $"BOUGHT · {owned}"
+                    : capacity != null ? $"{capacity} · {owned}"
+                    : $"{card.rarity.ToString().ToUpperInvariant()} · {Money(card.price)} · {owned}" + (boughtNow > 0 ? $" · bought ×{boughtNow} this visit" : "");
+                if (!bought && capacity == null && !affordable) meta += " · CAN'T AFFORD";
                 b.Add(Text(meta, "offer-meta"));
                 offerRow.Add(b);
                 offerButtons.Add(b);
             }
-            if (run.Offers.Count == 0) offerRow.Add(Text("No cards on offer (all at their limit).", "offer-effect"));
+            if (run.Offers.Count == 0) offerRow.Add(Text(CardSelectionController.IgnoreMaxPicks ? "No cards on offer right now." : "No cards on offer (all at their limit).", "offer-effect"));
         }
 
         // Enabled state follows the session's live rules every frame: an offer while it is unbought and affordable, repay
@@ -149,7 +195,7 @@ namespace DeathDebt
             bool armed = run.ModalInputArmed;
             var s = run.Session;
             for (int i = 0; i < offerButtons.Count; i++)
-                offerButtons[i].SetEnabled(armed && s != null && i < run.Offers.Count && s.CanBuy(run.Offers[i].id, run.Offers[i].price));
+                offerButtons[i].SetEnabled(armed && OfferBuyable(i));
             repayHalf.SetEnabled(armed && s != null && s.CanRepay && s.CarriedCash / 2 > 0);
             repayAll.SetEnabled(armed && s != null && s.CanRepay);
             saveButton.SetEnabled(armed && s != null && s.CanSave);
@@ -218,9 +264,12 @@ namespace DeathDebt
                 switch (f.action)
                 {
                     case IntermissionAction.Buy:
-                        return $"OK: Bought {f.card.displayName} for {Money(f.card.price)}. Owned {Owned(f.card).Replace("owned ", "")}. Cash {cash}. Buy, repay or [Enter] Continue.";
+                        return s.RepeatBuysPerVisit
+                            ? $"OK: Bought {f.card.displayName} for {Money(f.card.price)}. Owned {Owned(f.card).Replace("owned ", "")}. Cash {cash}. Buy more, repay or [C] Continue."
+                            : $"OK: Bought {f.card.displayName} for {Money(f.card.price)}. Owned {Owned(f.card).Replace("owned ", "")}. Cash {cash}. Buy, repay or [Enter] Continue.";
                     case IntermissionAction.Save:
-                        return $"OK: Saved. You keep {cash} at risk. [Enter] Continue when ready.";
+                        return s.RepeatBuysPerVisit ? $"OK: Saved. You keep {cash} at risk. The shop stays open: [C] Continue when ready."
+                            : $"OK: Saved. You keep {cash} at risk. [Enter] Continue when ready.";
                 }
                 ok = false;
                 return null;

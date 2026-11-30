@@ -36,14 +36,22 @@ namespace DeathDebt.Experimental.Contestants
             return inst;
         }
 
-        public static void Show(string headerText, string titleText)
+        public static void Show(string headerText, string titleText) => Show(headerText, titleText, -1f);
+
+        /// <summary>
+        /// Shows the banner for <paramref name="hold"/> seconds (&lt; 0 = the component default). TNC-FINAL-001 A04 (T2): the same
+        /// title asked for again while it is already fading out is NOT re-armed (it used to restart whenever the caller's own
+        /// introduction window was longer than this hold).
+        /// </summary>
+        public static void Show(string headerText, string titleText, float hold)
         {
             var b = Ensure();
-            if (b.current != null && !b.hiding && b.current == titleText) return;
+            if (b.current != null && b.current == titleText) return; // visible or fading: never re-armed
             b.current = titleText ?? "";
             b.header.text = headerText ?? "";
             b.title.text = titleText ?? "";
             b.shownAt = Time.unscaledTime;
+            b.holdNow = hold >= 0f ? hold : b.holdSeconds;
             b.hiding = false;
             b.root.gameObject.SetActive(true);
         }
@@ -52,6 +60,19 @@ namespace DeathDebt.Experimental.Contestants
         {
             if (inst != null && inst.current != null) inst.hiding = true;
         }
+
+        /// <summary>A04: gone this frame (context change: the banner belongs to a race the human has left).</summary>
+        public static void HideNow()
+        {
+            if (inst == null) return;
+            inst.current = null; inst.hiding = false; inst.alpha = 0f;
+            if (inst.group != null) inst.group.alpha = 0f;
+            if (inst.root != null) inst.root.gameObject.SetActive(false);
+        }
+
+        /// <summary>QA: the banner is on screen (alpha &gt; 0).</summary>
+        public static bool Visible => inst != null && inst.current != null && inst.alpha > 0.01f;
+        float holdNow = -1f;
 
         void OnDestroy() { if (inst == this) inst = null; }
 
@@ -82,7 +103,7 @@ namespace DeathDebt.Experimental.Contestants
         {
             if (current == null) return;
             float now = Time.unscaledTime;
-            if (!hiding && now - shownAt >= holdSeconds) hiding = true;
+            if (!hiding && now - shownAt >= (holdNow >= 0f ? holdNow : holdSeconds)) hiding = true;
             float dt = Time.unscaledDeltaTime;
             alpha = hiding ? Mathf.MoveTowards(alpha, 0f, dt / 0.3f) : Mathf.MoveTowards(alpha, 1f, dt / 0.25f);
             group.alpha = alpha;
