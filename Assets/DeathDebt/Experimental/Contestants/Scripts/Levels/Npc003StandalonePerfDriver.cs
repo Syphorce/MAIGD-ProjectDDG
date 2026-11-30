@@ -58,7 +58,10 @@ namespace DeathDebt.Experimental.Contestants
             string file = Path.Combine(dir, $"STANDALONE_{label}_{DateTime.Now:HHmmss}.txt");
             QualitySettings.vSyncCount = 0;           // measure headroom, not the monitor's refresh
             Application.targetFrameRate = -1;
-            var p = Npc003JourneyProbe.StartQa("STANDALONE " + label + $" (dev build, vsync off, clock {clock}x)", file, true, clock, 285f);
+            // TNC-FINAL-001 (HCD D-F-02): long journeys are authorized; -npc003Watchdog <s> (web: npc003Watchdog=<s>) lifts the old
+            // QA-003 285 s stop so a full R1 -> R2 -> R3 -> Final Gauntlet journey can run in one session (dev builds only, as before).
+            float watchdog = float.TryParse(Arg("-npc003Watchdog", "285"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var w) ? Mathf.Clamp(w, 60f, 1800f) : 285f;
+            var p = Npc003JourneyProbe.StartQa("STANDALONE " + label + $" (dev build, vsync off, clock {clock}x, watchdog {watchdog:0}s)", file, true, clock, watchdog);
             if (p == null) { Debug.LogError("[NPC003] standalone driver: director not ready"); Application.Quit(2); yield break; }
             while (!p.Done) yield return null;
             File.AppendAllText(file, $"\n## Standalone environment\n{SystemInfo.operatingSystem}\nCPU {SystemInfo.processorType} ({SystemInfo.processorCount} threads)\nGPU {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsMemorySize} MB, {SystemInfo.graphicsDeviceType})\nRAM {SystemInfo.systemMemorySize} MB\nscreen {Screen.width}x{Screen.height} fullscreen {Screen.fullScreen}\nquality {QualitySettings.names[QualitySettings.GetQualityLevel()]}\n");
