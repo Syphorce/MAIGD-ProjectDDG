@@ -336,14 +336,17 @@ namespace DeathDebt.Experimental.Contestants
             if (l02 && goalDir != Vector3.zero && nav.JumpCommitted(self))
             {
                 // TNC-NPC-005: a committed jump line (take-off run-up or the hop itself): straight at the node, same speed rules.
-                SetHeading(goalDir, 1f);
+                // TNC-A7: in a bounce flight, stop pushing once over the landing (air control would carry the body past it).
+                SetHeading(goalDir, nav.InBounceFlight && goalDist < 1.0f ? 0f : 1f);
                 if (nav.NoSprint) input.ReleaseSprint(); else input.HoldSprint(traits.decisionInterval * 1.6f);
                 Current = goalAction;
                 Reason = "jump line";
                 return;
             }
             float attract = l02 ? 1.7f : 1f;   // TEMP: route following must beat noise and separation on narrow courses
-            bool probeLedges = l02 && !nav.EdgeAllowed;
+            bool dig = l02 && nav.DigMode;                       // TNC-NPC-007 Treasure Dig: crowded but no lethal ledges
+            bool probeLedges = l02 && !nav.EdgeAllowed && !dig;
+            float wallW = dig ? 0.6f : 1.5f, sepW = dig ? 0.35f : l02 && nav.OnDeck ? 0.25f : 1f; // P0-B F2: no crowd-push toward a deck's open end
             bool onWarning = l02 && director.GroundBelow(self + Vector3.up * 0.5f, 1.2f, out var underFoot) && underFoot != null && underFoot.IsWarning;
 
             for (int i = -1; i < Directions.Length; i++)
@@ -359,8 +362,8 @@ namespace DeathDebt.Experimental.Contestants
                     score += traits.objectiveAttraction * attract * Vector3.Dot(d, goalDir) * (goalAction == Action.Objective ? 1f : 0.5f) * arrive;
                     if (probeLedges) score -= LedgePenalty(self, d, onWarning);
                     score += traits.directionPersistence * Mathf.Max(0f, Vector3.Dot(d, heading)) * 0.6f;
-                    score -= WallPenalty(self, d) * 1.5f;
-                    score -= Separation(self, d) * traits.separationWeight;
+                    score -= WallPenalty(self, d) * wallW;
+                    score -= Separation(self, d) * traits.separationWeight * sepW;
                 }
                 else
                 {
@@ -616,8 +619,9 @@ namespace DeathDebt.Experimental.Contestants
             float reach = cfg.ledgeProbeDistance + Mathf.Max(0f, Vector3.Dot(vel, d)) * 0.22f;
             // TNC-NPC-006 GD-19: seam-tolerant probe from 1.6 m (the 0.6 m ray fell through the 3 cm tile seam under every Door
             // Gauntlet door row and missed rising ramps: a heading through a door scored as a ledge, so nobody opened a real door).
-            var probe = self + d * reach + Vector3.up * 1.6f;
-            if (!director.FloorBelow(probe, 3.4f, out var floor))
+            // TNC-A7: + reach in height and depth so a 45° ramp ahead still reads as floor (see Supported).
+            var probe = self + d * reach + Vector3.up * (1.6f + reach);
+            if (!director.FloorBelow(probe, 3.4f + reach, out var floor))
             {
                 LedgeAvoids++;
                 return cfg.ledgePenalty;
@@ -630,8 +634,11 @@ namespace DeathDebt.Experimental.Contestants
         /// <summary>Floor at <paramref name="dist"/> along <paramref name="dir"/>: a ray from 1.6 m above the feet down to 1.8 m below them,
         /// so a step or a rising ramp counts as floor (a 0.6 m origin starts below an uphill surface and misses it: the guard then braked
         /// on every ramp — found in S101, Tumble Ramp → raised Door Gauntlet).</summary>
+        // TNC-A7: the origin also rises with the probe distance (1.6 m + dist), so a 45° ramp (surface +dist ahead) still reads as floor:
+        // with a fixed 1.6 m origin the ray started INSIDE the A7 R1 45° ramp from 2 m out and the guard braked every uphill step
+        // (82 brakes, 0/10 finishers in the R1 journeys). Depth grows by the same amount (still 1.8 m below the feet).
         bool Supported(Vector3 self, Vector3 dir, float dist) =>
-            director.FloorBelow(self + dir * dist + Vector3.up * 1.6f, 3.4f, out var f) && (f == null || !f.IsCollapsed);
+            director.FloorBelow(self + dir * dist + Vector3.up * (1.6f + dist), 3.4f + dist, out var f) && (f == null || !f.IsCollapsed);
 
         /// <summary>A slide needs floor along its run-out (≈ 0.55 s of the current speed, 2–5 m).</summary>
         bool SlideRunoutSafe(Vector3 self)
@@ -694,7 +701,9 @@ namespace DeathDebt.Experimental.Contestants
                     if (z.crouchPasses && z.state >= DangerState.Imminent && z.state != DangerState.Recovering && z.Contains(self + v * 0.35f, motor.tuning.playerRadius)) { input.PressCrouch(0.5f); break; }
                 if (!cfg.edgeGuard || nav.EdgeAllowed) return;
                 var tk = nav.Target != null ? nav.Target.kind : L02NodeKind.Waypoint;
-                if (tk == L02NodeKind.PlatformRide || tk == L02NodeKind.PlatformBoard && nav.Waiting) return;
+                // TNC-NPC-007 P0-B F1: the guard stays ON while standing on a deck (motor velocity is deck-relative and the probe sees the
+                // deck's collider), so a rider can no longer walk off the open end; it is skipped only in the boarding transit itself.
+                if (tk == L02NodeKind.PlatformRide && !nav.OnDeck || tk == L02NodeKind.PlatformBoard && nav.Waiting) return;
                 bool runUp = nav.JumpCommitted(self);
                 if (sp < 1.2f) return; // nearly stationary (a crowd at a door, a hold): nobody runs off an edge at walking-pace zero
                 Vector3 dir = v / sp;
@@ -793,10 +802,28 @@ namespace DeathDebt.Experimental.Contestants
 
         void PickRoamPoint()
         {
+            // TNC-NPC-007 Workstream E (purposeful Stage 3, not jitter): with no objective to pursue (Survival, or already
+            // qualified) a contestant picks the most open, safest reachable spot among 8 candidates: away from predicted hazard
+            // paths (the same Danger() the step scoring uses), away from other contestants (no clustering), not too far to walk.
+            // Personality: cautious contestants weigh danger more, daring ones accept closer action (decision noise per contestant).
             float R = Mathf.Max(2f, director.ArenaRadius - director.config.wallMargin - 1.5f);
-            float a = (float)(rng.NextDouble() * Mathf.PI * 2.0);
-            float r = Mathf.Sqrt((float)rng.NextDouble()) * R;
-            roamPoint = director.ArenaCenter + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * r;
+            var self = transform.position;
+            Vector3 best = self; float bestScore = float.MaxValue;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = (float)(rng.NextDouble() * Mathf.PI * 2.0);
+                float r = Mathf.Sqrt((float)rng.NextDouble()) * R;
+                var p = director.ArenaCenter + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * r;
+                p.y = self.y;
+                float danger = Danger(p, Vector3.zero, 0f, out _);
+                float crowd = 0f;
+                foreach (var o in director.LivingPositions) { float d = (new Vector3(o.x, p.y, o.z) - p).magnitude; if (d > 0.3f && d < 4f) crowd += (4f - d) / 4f; }
+                float walk = (p - self).magnitude / Mathf.Max(4f, R);
+                float score = danger * (3f + 4f * traits.hazardAvoidance * (1f - traits.riskTolerance)) + crowd * (0.8f + traits.separationWeight) + walk * 0.6f
+                              + traits.decisionNoise * (float)rng.NextDouble();
+                if (score < bestScore) { bestScore = score; best = p; }
+            }
+            roamPoint = best;
             roamUntil = Time.time + 2.5f + (float)rng.NextDouble() * 3.5f;
         }
 

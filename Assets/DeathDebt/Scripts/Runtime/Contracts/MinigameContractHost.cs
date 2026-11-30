@@ -49,7 +49,13 @@ namespace DeathDebt
         public ContractPhase Phase => tracker != null ? tracker.Phase : ContractPhase.None;
         public int Count => tracker != null ? tracker.Count : 0;
         public ContractOutcome CurrentOutcome => tracker != null ? tracker.CurrentOutcome : ContractOutcome.NotOffered;
-        public decimal Multiplier => Current != null ? Current.Definition.RewardMultiplier : 1m;
+        public decimal Multiplier => Current != null ? (MultiplierFilter != null ? MultiplierFilter(Current.Definition.RewardMultiplier) : Current.Definition.RewardMultiplier) : 1m;
+        /// <summary>TNC-A7 (opt-in, null in production): adjusts the Contract's total multiplier (a Contract Boost card raises the bonus part).
+        /// The offer text and the payout both use <see cref="Multiplier"/>, so what is shown is what is paid.</summary>
+        public static Func<decimal, decimal> MultiplierFilter;
+        /// <summary>TNC-A7 (opt-in, false in production): once the offer is decided, the large intro-panel Contract text collapses (the
+        /// decision and progress are shown in the compact notification area instead).</summary>
+        public static bool CompactAfterDecision;
         public bool ModifierActive => player != null && player.contractModifier.Active;
         public ContractLoadReport LoadReport => report;
         /// <summary>Raised whenever the offer, confirmation, count or result changes (HUD refresh).</summary>
@@ -318,7 +324,8 @@ namespace DeathDebt
         public string OfferText(Func<long, string> money, long baseGross)
         {
             if (Current == null || Phase == ContractPhase.None) return "";
-            string pay = $"Pays {money(MinigameContractReward.Total(baseGross, ContractOutcome.Earned, Current.Definition.RewardMultiplier))} (x{Current.Definition.RewardMultiplier:0.#} total)"; // same formula the payout uses
+            if (CompactAfterDecision && (Phase == ContractPhase.Confirmed || Phase == ContractPhase.Declined)) return "";
+            string pay = $"Pays {money(MinigameContractReward.Total(baseGross, ContractOutcome.Earned, Multiplier))} (x{Multiplier:0.##} total)"; // same formula the payout uses
             switch (Phase)
             {
                 case ContractPhase.Offered:

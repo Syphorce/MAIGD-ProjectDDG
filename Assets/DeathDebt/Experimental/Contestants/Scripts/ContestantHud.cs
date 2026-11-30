@@ -138,7 +138,10 @@ namespace DeathDebt.Experimental.Contestants
             countText.text = $"CONTESTANTS  {director.LivingContestants} / {director.AttemptPopulation}";
             string line = director.LevelLine;
             levelText.text = line;
-            levelText.transform.parent.gameObject.SetActive(line.Length > 0);
+            // TNC-NPC-007 (QA P07 F01): the game-show HUD owns the timer/count — its duplicates stay hidden every frame
+            bool gsHud = TncGameShowHud.Active;
+            if (mainPanel.activeSelf == gsHud) mainPanel.SetActive(!gsHud);
+            levelText.transform.parent.gameObject.SetActive(line.Length > 0 && !gsHud);
             float now = Time.unscaledTime;
             bool card = now < director.TransitionCardUntil && director.TransitionCard.Length > 0;
             if (cardPanel.activeSelf != card) cardPanel.SetActive(card);
@@ -173,7 +176,8 @@ namespace DeathDebt.Experimental.Contestants
             feedText.text = sb.ToString();
 
             var bannerPanel = bannerText.transform.parent.gameObject;
-            bool banner = Time.unscaledTime < director.BannerUntil && !string.IsNullOrEmpty(director.Banner);
+            bool banner = Time.unscaledTime < director.BannerUntil && !string.IsNullOrEmpty(director.Banner)
+                          && !(TncA7Show.Active && director.run != null && director.run.State == RunState.Intro); // TNC-A7: the stage card + lower third carry the intro (no duplicate centre banner)
             if (bannerPanel.activeSelf != banner) bannerPanel.SetActive(banner);
             if (banner) bannerText.text = director.Banner;
 

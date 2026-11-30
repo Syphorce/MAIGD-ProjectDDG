@@ -42,6 +42,14 @@ namespace DeathDebt.Experimental.Contestants
         public ContinuousCompetition.QualificationBook Qualification => book;
         public ContinuousCompetition.PickupLedger PickupLedger => ledger;
 
+        /// <summary>TNC-NPC-007 Workstream A: the Treasure Dig arena behind this course's qualified pen (null if the finish module has none).</summary>
+        public TreasureDig Dig { get; private set; }
+        /// <summary>TNC-NPC-007 REF-02: environmental collapse countdown boards (presentation).</summary>
+        readonly TncCollapseBoards collapseBoards = new TncCollapseBoards();
+        /// <summary>TNC-NPC-007 REF-04: the qualification spectacle at the pen (runtime, collider-free).</summary>
+        public QualificationShow Show { get; private set; }
+        int digSeed;
+
         struct SlotState { public ContinuousCompetition.CollapseSlot slot; public bool warned, dropped, done, barrier; }
         readonly List<SlotState> schedule = new List<SlotState>();
         public string ScheduleReport { get; private set; } = "";
@@ -104,6 +112,7 @@ namespace DeathDebt.Experimental.Contestants
             freeStarted = freeResolved = false;
             TimedOutNpcs = MissedEscapes = Pickups = 0;
             FirstQualifyTime = HumanQualifyTime = StageEndTime = -1f;
+            FirstPlaceWho = ""; FirstPlaceCredited = 0;
             ResolutionReport = ""; ScheduleReport = "";
             EventLog.Clear();
             flow.Clear(); lastPos.Clear();
@@ -113,6 +122,20 @@ namespace DeathDebt.Experimental.Contestants
             if (director != null) foreach (var a in director.Roster) a.SetQualified(false);
             bool cash = CashEnabled;
             foreach (var m in sequence) if (m != null) foreach (var p in m.Pickups) if (p != null) p.SetEnabledForRun(cash);
+            // TNC-NPC-007: a fresh, seeded Treasure Dig field per attempt (closed until the first qualification)
+            Dig = Free && config.useQualifiedPen && FinishModule != null ? FinishModule.GetComponentInChildren<TreasureDig>(true) : null;
+            if (Dig != null && director != null)
+            {
+                unchecked { digSeed = 17; foreach (char ch in courseId ?? "") digSeed = digSeed * 31 + ch; digSeed = digSeed * 31 + director.config.hazardScheduleSeed; digSeed = digSeed * 31 + ledger.Activation; }
+                Dig.ResetForAttempt(this, director, digSeed);
+            }
+            if (Free && config.useQualifiedPen && FinishModule != null && FinishModule.qualifyZone != null)
+            {
+                Show = FinishModule.GetComponent<QualificationShow>();
+                if (Show == null) Show = FinishModule.gameObject.AddComponent<QualificationShow>();
+                Show.ResetShow(this, FinishModule);
+            }
+            else Show = null;
         }
 
         void RestoreHumanProtection()
@@ -129,6 +152,9 @@ namespace DeathDebt.Experimental.Contestants
             if (StageEndTime < 0f) StageEndTime = LevelSeconds;
             foreach (var m in sequence) if (m != null) foreach (var p in m.Pickups) if (p != null && p.Available) { p.Invalidate("stage over"); ledger.Invalidate(p.pickupId); }
             foreach (var f in flow.Values) if (f.qualTime >= 0f) f.postQual = Mathf.Max(f.postQual, StageEndTime - f.qualTime);
+            if (Show != null) Show.StageEnded();
+            collapseBoards.Clear();
+            Dig?.Close(why); // TNC-NPC-007: the dig ends with the race (pending digs / claims cancelled, unclaimed chests invalid)
             RestoreHumanProtection();
             if (director != null) foreach (var a in director.Roster) a.SetQualified(false);
             Log($"stage ended ({why}); {book.Count} qualified");
@@ -141,6 +167,7 @@ namespace DeathDebt.Experimental.Contestants
         {
             freeStarted = true;
             Phase = 0;
+            TncCompetitionAudio.Play(TncCompetitionAudio.Cue.GoHorn); // TNC-NPC-007 presentation (no-op unless GameShow audio is on)
             foreach (var m in sequence) if (m != null) m.OpenGate();                       // GD-23/24: no synchronized gate anywhere
             for (int i = firstPhaseIndex; i < sequence.Count; i++) sequence[i].SetHazardsActive(true); // alternative A: every module live
             schedule.Clear();
@@ -150,17 +177,25 @@ namespace DeathDebt.Experimental.Contestants
                 for (int i = 0; i < PhaseCount; i++) collapsible.Add(PhaseModule(i) != null && PhaseModule(i).collapses);
                 float wave = 2f;
                 foreach (var m in sequence) if (m != null) wave = Mathf.Max(wave, m.collapseWaveSeconds);
-                var slots = ContinuousCompetition.BuildCollapseSchedule(config.collapseDeadlines, collapsible, PhaseCount, StageDeadline, config.collapseWarningSeconds, wave);
+                // TNC-NPC-007 Workstream B: a named collapse-pressure profile (Custom = the typed deadlines)
+                var prof = ContinuousCompetition.ProfileDeadlines(config.collapsePressure, out var profWarn);
+                IList<float> deadlines = prof != null ? (IList<float>)prof : config.collapseDeadlines;
+                float warnSec = prof != null ? profWarn : config.collapseWarningSeconds;
+                ActiveWarningSeconds = warnSec;
+                var slots = ContinuousCompetition.BuildCollapseSchedule(deadlines, collapsible, PhaseCount, StageDeadline, warnSec, wave);
                 var sb = new StringBuilder();
+                collapseBoards.Clear();
                 foreach (var s in slots)
                 {
                     schedule.Add(new SlotState { slot = s });
+                    collapseBoards.Add(PhaseModule(s.phase), s.warnAt, s.deadline);
                     sb.Append($"{PhaseModule(s.phase).displayName}: warn {s.warnAt:0.0}s, drop {s.dropStart:0.0}s, gone {s.deadline:0.0}s; ");
                 }
-                ScheduleReport = sb.Length > 0 ? sb.ToString() : "no module collapses";
+                ScheduleReport = $"profile {config.collapsePressure} (warn {warnSec:0}s): " + (sb.Length > 0 ? sb.ToString() : "no module collapses");
                 // The start pad is behind everyone at GO: it collapses with the first module's slot so nobody can hide there.
             }
-            string obj = Pursuit ? "REACH THE FINISH BEFORE THE COURSE COLLAPSES!" : "RACE TO THE FINISH BEFORE TIME EXPIRES!";
+            string obj = Pursuit ? "THE FLOOR COLLAPSES BEHIND YOU — KEEP MOVING TO THE FINISH!" : "RACE TO THE FINISH BEFORE TIME EXPIRES!";
+            padWarned = false;
             director.Announce($"GO! {obj}", 3.5f);
             Log($"GO ({config.progression}, cash {(CashEnabled ? "on" : "off")}); {ScheduleReport}");
             Debug.Log($"[NPC006] {courseId} continuous start: {config.progression}, deadline {StageDeadline:0}s, cash {CashEnabled}; {ScheduleReport}");
@@ -173,8 +208,9 @@ namespace DeathDebt.Experimental.Contestants
         {
             if (!freeStarted) EnterFreeStart();
             if (freeResolved) return;
-            if (Pursuit) TickSchedule();
+            if (Pursuit) { TickSchedule(); collapseBoards.Tick(LevelSeconds); }
             TickQualification();
+            if (Dig != null) { if (book.Count > 0) Dig.Open(); Dig.Tick(LevelSeconds, dt); }
             if (CashEnabled) TickPickups();
             TickFlow(dt);
             // presentation: Phase follows the leader (cheers, journey snapshots); nobody's navigation reads it in this mode
@@ -210,8 +246,22 @@ namespace DeathDebt.Experimental.Contestants
             }
         }
 
+        bool padWarned;
+        /// <summary>The warning seconds actually used by this attempt's schedule (profile or custom).</summary>
+        public float ActiveWarningSeconds { get; private set; } = 6f;
+
         void TickSchedule()
         {
+            // TNC-NPC-007 F2: the start pad gets its OWN earlier, named warning (it still collapses with the first module's slot).
+            if (!padWarned && firstPhaseIndex > 0 && schedule.Count > 0 && schedule[0].slot.phase == 0 && LevelSeconds >= schedule[0].slot.warnAt - config.startPadWarnLeadSeconds)
+            {
+                padWarned = true;
+                var s0 = schedule[0].slot;
+                sequence[0].BeginCollapseWarning(Mathf.Max(0.1f, s0.dropStart - LevelSeconds));
+                director.Announce($"START PAD COLLAPSES IN {s0.deadline - LevelSeconds:0} s — GET MOVING!", 4f);
+                director.AddFeed($"⚠ Start Pad collapse warning ({s0.deadline - LevelSeconds:0} s)");
+                Log($"start pad warning (deadline {s0.deadline:0.0}s, lead {config.startPadWarnLeadSeconds:0}s)");
+            }
             for (int i = 0; i < schedule.Count; i++)
             {
                 var s = schedule[i];
@@ -222,10 +272,11 @@ namespace DeathDebt.Experimental.Contestants
                     s.warned = true;
                     // Floors flash now and drop entry-end first from dropStart to the deadline (the module's own crumble wave).
                     m.BeginCollapseWarning(Mathf.Max(0.1f, s.slot.dropStart - LevelSeconds));
-                    if (s.slot.phase == 0 && firstPhaseIndex > 0) sequence[0].BeginCollapseWarning(Mathf.Max(0.1f, s.slot.dropStart - LevelSeconds));
+                    if (s.slot.phase == 0 && firstPhaseIndex > 0 && !padWarned) sequence[0].BeginCollapseWarning(Mathf.Max(0.1f, s.slot.dropStart - LevelSeconds));
                     var next = PhaseModule(s.slot.phase + 1);
-                    director.Announce($"{m.displayName.ToUpperInvariant()} COLLAPSES IN {s.slot.deadline - LevelSeconds:0} s — MOVE ON{(next != null ? " TO " + next.displayName.ToUpperInvariant() : "")}!", config.collapseWarningSeconds);
+                    director.Announce($"{m.displayName.ToUpperInvariant()}{(s.slot.phase == 0 && firstPhaseIndex > 0 ? " + START PAD" : "")} COLLAPSES IN {s.slot.deadline - LevelSeconds:0} s — MOVE ON{(next != null ? " TO " + next.displayName.ToUpperInvariant() : "")}!", ActiveWarningSeconds);
                     director.AddFeed($"⚠ {m.displayName} collapse warning ({s.slot.deadline - LevelSeconds:0} s)");
+                    TncCompetitionAudio.Play(TncCompetitionAudio.Cue.CollapseWarning);
                     Log($"{m.moduleId} warning (deadline {s.slot.deadline:0.0}s)");
                 }
                 if (s.warned && !s.dropped && LevelSeconds >= s.slot.dropStart) { s.dropped = true; Log($"{m.moduleId} floor drop starts"); }
@@ -233,6 +284,7 @@ namespace DeathDebt.Experimental.Contestants
                 {
                     s.done = true;
                     m.Collapse();
+                    TncCompetitionAudio.Play(TncCompetitionAudio.Cue.CollapseDrop, m.Center);
                     if (s.slot.phase == 0 && firstPhaseIndex > 0) sequence[0].Collapse();
                     CleanupModule(m, "collapsed");
                     director.AddFeed($"{m.displayName} has collapsed");
@@ -269,7 +321,7 @@ namespace DeathDebt.Experimental.Contestants
         public bool CollapseUrgentAt(Vector3 p)
         {
             var m = ModuleAlong(p);
-            return m != null && (m.CollapseWarning || m.Collapsed || Pursuit && DeadlineAt(p) - LevelSeconds < config.collapseWarningSeconds + 2f);
+            return m != null && (m.CollapseWarning || m.Collapsed || Pursuit && DeadlineAt(p) - LevelSeconds < ActiveWarningSeconds + 2f);
         }
 
         // ---- qualification ----
@@ -309,11 +361,34 @@ namespace DeathDebt.Experimental.Contestants
                 HumanQualifyTime = LevelSeconds;
                 if (!humanProtectSaved) { humanInvulnBefore = director.humanHealth.Invulnerable; humanProtectSaved = true; }
                 director.humanHealth.Invulnerable = true; // GD-26: no further active-course damage after qualifying (restored at stage end)
-                director.Announce($"QUALIFIED! #{pos} · {LevelSeconds:0.0} s · {book.Count} qualified · {RacingCount} still racing · {StageRemaining:0} s left — wait safely in the pen", 5f);
+                string ord = pos == 1 ? "1ST" : pos == 2 ? "2ND" : pos == 3 ? "3RD" : pos + "TH";
+                director.Announce($"QUALIFIED {ord}!{(pos == 1 && config.firstPlaceBonus > 0 ? $" +${config.firstPlaceBonus:N0} FIRST-PLACE BONUS" : "")} · {LevelSeconds:0.0} s — you are safe. TREASURE DIG is open behind the pen ({StageRemaining:0} s left)", 5f);
                 director.AddFeed($"YOU QUALIFIED #{pos} ({LevelSeconds:0.0} s)");
             }
+            if (pos == 1) AwardFirstPlace(who, a);
+            if (Show != null) Show.Qualified(who, pos, a != null ? a.transform : director.human != null ? director.human.transform : null, book.Count);
             Log($"{who} qualified #{pos}");
+            OnQualified?.Invoke(this, who, pos);
         }
+
+        /// <summary>Presentation hook (confetti, crown, board, fanfare) — raised only by the authoritative qualification above.</summary>
+        public static event System.Action<Level02Controller, string, int> OnQualified;
+
+        /// <summary>TNC-NPC-007 Workstream D: an additive first-place bonus (once per attempt; nobody else loses anything).</summary>
+        void AwardFirstPlace(string who, ContestantAgent a)
+        {
+            long v = config.firstPlaceBonus;
+            if (v <= 0 || director == null) return;
+            string runId = director.run != null && director.run.Session != null ? director.run.Session.RunId : "run";
+            long credited = a == null
+                ? director.CreditHumanCash($"first:{runId}:{courseId}:{ledger.Activation}", v, "FIRST-PLACE BONUS")
+                : director.CreditNpcCash(a, $"first:{courseId}:{ledger.Activation}", v, "FIRST-PLACE BONUS");
+            FirstPlaceWho = who; FirstPlaceCredited = credited;
+            director.AddFeed($"{(a == null ? "YOU" : who)} FINISHED 1ST: +${v:N0} FIRST-PLACE BONUS");
+            Log($"first-place bonus {who}: value {v}, credited {credited}");
+        }
+        public string FirstPlaceWho { get; private set; } = "";
+        public long FirstPlaceCredited { get; private set; }
 
         // ---- resolution ----
 
@@ -365,6 +440,13 @@ namespace DeathDebt.Experimental.Contestants
                     if (p == null || !p.Available) continue;
                     var c = p.Position;
                     string best = null; ContestantAgent bestAgent = null; float bestD = p.radius * p.radius;
+                    if (p.requiresInteract)
+                    {
+                        // TNC-A7 interact cash box: the human must HOLD Interact in range (the taught button); an NPC stands at it for the
+                        // same hold time (its "press"). The first to complete the hold takes it (same ledger, exactly once).
+                        if (TickInteractPickup(p, c, out best, out bestAgent)) goto claim;
+                        continue;
+                    }
                     if (director.human != null && !director.humanHealth.IsDefeated && !HumanQualified)
                     {
                         var d = director.human.transform.position - c;
@@ -379,6 +461,7 @@ namespace DeathDebt.Experimental.Contestants
                         if (d.sqrMagnitude <= bestD) { bestD = d.sqrMagnitude; best = a.DisplayName; bestAgent = a; }
                     }
                     if (best == null) continue;
+                    claim:
                     if (!ledger.TryClaim(p.pickupId, best, true)) continue;
                     p.MarkClaimed(best);
                     long credited = bestAgent != null ? director.CreditNpcPickup(bestAgent, p, ledger) : director.CreditHumanPickup(p, ledger);
@@ -388,6 +471,27 @@ namespace DeathDebt.Experimental.Contestants
                 }
             }
         }
+
+        /// <summary>TNC-A7: the hold-to-claim cash box. Returns true (with the winner) when someone completed the hold this frame.</summary>
+        bool TickInteractPickup(L02CashPickup p, Vector3 c, out string who, out ContestantAgent agent)
+        {
+            who = null; agent = null;
+            float dt = Time.deltaTime, r2 = p.radius * p.radius * 2.25f;
+            var h = director.human;
+            bool humanIn = h != null && !director.humanHealth.IsDefeated && !HumanQualified && InRange(h.transform.position, c, r2);
+            bool humanHolds = humanIn && (h.input != null && h.input.Interact != null && h.input.Interact.IsPressed() || director.HumanAutopilotActive);
+            p.humanHold = humanHolds ? p.humanHold + dt : 0f;
+            p.HumanInRange = humanIn;
+            if (p.humanHold >= p.interactHoldSeconds) { who = HumanId; return true; }
+            ContestantAgent holder = null;
+            foreach (var a in director.Roster)
+                if (a.InRoster && a.Alive && !a.IsDown && !a.Qualified && InRange(a.transform.position, c, r2)) { holder = a; break; }
+            if (holder == null || holder != p.npcHolder) { p.npcHolder = holder; p.npcHold = 0f; }
+            if (holder != null) { p.npcHold += dt; if (p.npcHold >= p.interactHoldSeconds) { who = holder.DisplayName; agent = holder; return true; } }
+            return false;
+        }
+
+        static bool InRange(Vector3 a, Vector3 c, float r2) { var d = a - c; if (Mathf.Abs(d.y) >= 1.8f) return false; d.y = 0f; return d.sqrMagnitude <= r2; }
 
         // ---- flow metrics ----
 
@@ -544,6 +648,7 @@ namespace DeathDebt.Experimental.Contestants
             sb.Append($"  door contacts reported (analytic, human + NPC) {DoorContactsReported}\n");
             sb.Append($"  qualified {book.Count} (first {FirstQualifyTime:0.0}s, human {(HumanQualifyTime >= 0f ? HumanQualifyTime.ToString("0.0") + "s" : "-")}) | timed out {TimedOutNpcs} | missed escapes {MissedEscapes}\n");
             if (times.Count > 0) sb.Append($"  finish times: min {times[0]:0.0} median {times[times.Count / 2]:0.0} max {times[times.Count - 1]:0.0} s\n");
+            if (Dig != null) sb.Append("  ").Append(Dig.Report().Replace("\n", "\n  ").TrimEnd(' '));
             if (CashEnabled) sb.Append($"  cash: {Pickups} pickups taken (ledger claims {ledger.Claims}, refused {ledger.Refused}), NPC detours started {att}, taken by anyone {took}, abandoned {ab}, detour time {det:0.0}s, damage during detours {detDmg:0} HP, cash credited {cash}\n");
             return sb.ToString();
         }

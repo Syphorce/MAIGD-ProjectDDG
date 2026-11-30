@@ -37,6 +37,12 @@ namespace DeathDebt.Experimental.CourseKit
         [Tooltip("Seconds before the same fake door can bump again. Safe range 0.2-1.")]
         public float rebumpCooldown = 0.4f;
 
+        [Tooltip("TNC-A7 (additive, default Light = unchanged): impact tier a fake door applies. Medium = the shared course rule's Medium " +
+                 "damage (10) + knock-down through the actor's ragdoll bridge, with its post-recovery immunity (no stacking on repeat contact).")]
+        public CourseImpactTier fakeImpactTier = CourseImpactTier.Light;
+        /// <summary>TNC-A7: raised after a fake door's bump was accepted (not ignored) by an actor: presentation (blast VFX) only.</summary>
+        public static event System.Action<CourseBumperDoor, CourseActor, ImpactDecision> FakeBumped;
+
         [Header("Bump flash (optional)")]
         [Tooltip("The slab's renderer (URP material with _BaseColor). Flashes on a fake-door bump. Also used to find which side of the hinge the slab lies on. Empty = no flash.")]
         public Renderer panelRenderer;
@@ -140,7 +146,7 @@ namespace DeathDebt.Experimental.CourseKit
             Vector3 normal = transform.forward * side;
             var impact = new CourseImpact
             {
-                tier = CourseImpactTier.Light,
+                tier = fakeImpactTier,
                 source = string.IsNullOrEmpty(pieceId) ? name : pieceId,
                 sourcePosition = transform.position,
                 contactPoint = transform.position,
@@ -155,6 +161,7 @@ namespace DeathDebt.Experimental.CourseKit
             {
                 Bumps++;
                 StartFlash();
+                FakeBumped?.Invoke(this, actor, d);
             }
         }
 

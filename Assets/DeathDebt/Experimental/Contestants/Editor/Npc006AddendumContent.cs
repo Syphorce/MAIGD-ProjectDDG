@@ -65,8 +65,14 @@ namespace DeathDebt.Experimental.Contestants.Editor
                 // Walkway from the module floor to the pen (S2: the plaza disc ends ≈ 1.2 m before the module end — A-run finding: NPCs fell
                 // off the disc edge walking to the pen). Railed only where no module floor exists beside it.
                 Box(pen, "PenWalkway", new Vector3(0f, -0.26f, L - 1.2f), new Vector3(2f * open, 0.5f, 2.4f), DeepPurple);
-                Box(pen, "PenWalkwayRail L", new Vector3(-open - 0.15f, 0.6f, L - 0.55f), new Vector3(0.3f, 1.2f, 1.1f), White);
-                Box(pen, "PenWalkwayRail R", new Vector3(open + 0.15f, 0.6f, L - 0.55f), new Vector3(0.3f, 1.2f, 1.1f), White);
+                // TNC-NPC-007 F4: the walkway rails are only needed where no module floor exists beside the walkway (S2's plaza disc).
+                // On L02 the module floor runs to the back wall, so the rails only formed a body-sized pocket against BackWallStub L/R
+                // in which a finisher could wedge (QA F4, seed 6401).
+                if (course == "S2")
+                {
+                    Box(pen, "PenWalkwayRail L", new Vector3(-open - 0.15f, 0.6f, L - 0.55f), new Vector3(0.3f, 1.2f, 1.1f), White);
+                    Box(pen, "PenWalkwayRail R", new Vector3(open + 0.15f, 0.6f, L - 0.55f), new Vector3(0.3f, 1.2f, 1.1f), White);
+                }
                 Text(pen, "QUALIFIED", new Vector3(0f, 4.2f, L + depth + 0.05f), 0.32f, new Color(0.45f, 1f, 0.6f));
                 Text(pen, "SAFE ZONE · WAIT HERE", new Vector3(0f, 3.1f, L + depth + 0.05f), 0.14f, Color.white);
                 m.qualifyZone = Empty(pen, "QualifyZone", new Vector3(0f, 0f, L + 3.9f)).transform;
@@ -83,7 +89,7 @@ namespace DeathDebt.Experimental.Contestants.Editor
 
         // ---------------------------------------------------------------------------------------------------------- GD-25 cash
 
-        struct CashSpot { public string id; public float x, z; public L02CashPickup.RiskTier tier; public long value; public string note; }
+        struct CashSpot { public string id; public float x, z; public L02CashPickup.RiskTier tier; public long value; public string note; public bool interact; public float maxFloorY; }
 
         static Dictionary<string, List<CashSpot>> CashSpots()
         {
@@ -142,23 +148,24 @@ namespace DeathDebt.Experimental.Contestants.Editor
                 foreach (var s in spots)
                 {
                     // floor under the spot: highest non-moving, non-hazard surface (prefab preview scene physics)
-                    var from = t.TransformPoint(new Vector3(s.x, 8f, s.z));
+                    var from = t.TransformPoint(new Vector3(s.x, m.exitFloorHeight > 6f ? m.exitFloorHeight + 8f : 8f, s.z)); // TNC-A7: raised modules (45° ramp)
                     var hits = new RaycastHit[16];
-                    int n = ps.Raycast(from, Vector3.down, hits, 14f, ~0, QueryTriggerInteraction.Ignore);
+                    bool raised = m.exitFloorHeight > 6f; // TNC-A7: a raised module (45° ramp) probes down to y −6 and accepts its 45° walkable surface
+                    int n = ps.Raycast(from, Vector3.down, hits, raised ? m.exitFloorHeight + 14f : 14f, ~0, QueryTriggerInteraction.Ignore);
                     float bestY = float.NegativeInfinity; string floor = null;
                     for (int i = 0; i < n; i++)
                     {
                         var c = hits[i].collider;
-                        if (c == null || hits[i].normal.y < 0.85f) continue;
+                        if (c == null || hits[i].normal.y < (raised ? 0.6f : 0.85f)) continue;
                         if (c.GetComponentInParent<CoursePiece>() != null) continue; // sweepers, movers, dispensers, doors: not a floor
                         float y = t.InverseTransformPoint(hits[i].point).y;
-                        if (y > m.exitFloorHeight + 0.6f) continue;                   // a pillar / wall top / tower roof is not a walkable spot
+                        if (y > Mathf.Max(m.exitFloorHeight, s.maxFloorY) + 0.6f) continue; // TNC-A7: maxFloorY admits a raised walkway (bridge crest)                   // a pillar / wall top / tower roof is not a walkable spot
                         if (y > bestY) { bestY = y; floor = c.name; }
                     }
                     if (floor == null) { sb.Append($" {s.id} SKIPPED (no floor at {s.x},{s.z});"); continue; }
                     var go = Empty(group, $"CASH {s.id} ({s.tier} {s.value})", new Vector3(s.x, bestY + 0.02f, s.z));
                     var p = go.AddComponent<L02CashPickup>();
-                    p.pickupId = s.id; p.value = s.value; p.tier = s.tier; p.placementNote = s.note;
+                    p.pickupId = s.id; p.value = s.value; p.tier = s.tier; p.placementNote = s.note; p.requiresInteract = s.interact;
                     p.visual = BuildCashVisual(go.transform, s.tier, s.value);
                     sb.Append($" {s.id} {s.tier} {s.value} on '{floor}' y {bestY:0.00};");
                 }

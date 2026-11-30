@@ -39,6 +39,8 @@ namespace DeathDebt.Experimental.Contestants
             if (IsQualified)
             {
                 EndCash(false, "qualified");
+                var dg = TreasureDigGoal(lv, pos, ref arriveRadius); // TNC-NPC-007: dig instead of standing in the pen
+                if (dg.HasValue) return dg;
                 Waiting = true;
                 State = "qualified: waiting in the pen";
                 arriveRadius = 0.6f;
@@ -47,6 +49,23 @@ namespace DeathDebt.Experimental.Contestants
             }
             if (pen != null && target != null && target.kind == L02NodeKind.Finish && target != pen) { from = target; target = pen; targetSince = Time.time; }
             return CashDetour(lv, pos, ref arriveRadius);
+        }
+
+        /// <summary>TNC-NPC-007 F4: steer an unqualified finisher to a spread point that is guaranteed INSIDE the module's qualify box
+        /// (half-size minus a body margin), never set <see cref="Waiting"/> (stuck detection and the target timeout stay active).</summary>
+        Vector3 PenEntryGoal(L02RouteNode pen, Vector3 pos, Vector3 personalOffset, out float arriveRadius)
+        {
+            var m = pen.module;
+            var z = m.qualifyZone;
+            const float margin = 0.6f; // body radius + slack
+            var l = z.InverseTransformPoint(pen.Position + personalOffset * Mathf.Max(0.5f, pen.radius));
+            l.x = Mathf.Clamp(l.x, -m.qualifyZoneHalfSize.x + margin, m.qualifyZoneHalfSize.x - margin);
+            l.z = Mathf.Clamp(l.z, -m.qualifyZoneHalfSize.y + margin, m.qualifyZoneHalfSize.y - margin);
+            l.y = 0f;
+            Waiting = false;
+            State = "finish: enter the qualified pen";
+            arriveRadius = 0.4f;
+            return z.TransformPoint(l);
         }
 
         Vector3? CashDetour(Level02Controller lv, Vector3 pos, ref float arriveRadius)
@@ -95,7 +114,7 @@ namespace DeathDebt.Experimental.Contestants
                     {
                         value = p.value, detourSeconds = detour, exposure = Mathf.Clamp01(exposure), health01 = MaxHp > 0 ? (float)Hp / MaxHp : 1f,
                         timeLeftSeconds = timeLeft, riskTolerance = traits.riskTolerance, greed = greed, contested = contested,
-                        needsHeal = Hp < MaxHp * 0.6f && Cash < 5000,
+                        needsHeal = Hp < MaxHp * 0.6f && (brain == null || brain.Agent == null ? Cash < director.run.Session.HealPrice : Cash - NpcHealParity.Reserve(director.config.npcHealPolicy, brain.Agent.Purse, traits.riskTolerance) < director.run.Session.HealPrice), // TNC-NPC-007 F6: spendable cash vs the real heal price
                     };
                     float s = ContinuousCompetition.CashScore(f);
                     if (contested && traits.archetype == ContestantArchetype.Opportunist) s *= pol.opportunistContestedFactor;

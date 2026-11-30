@@ -1,0 +1,366 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: NPC008_R1_EscapeTheCollapse
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: da00b0b5fffd2a220d5978fde9909987
+    enabled: 1
+    label: L02 R1-M01 R1M01-L1
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 602, y: 1, z: 19.5}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: c4839a861b7382f3c390e1bc352b6690
+    enabled: 1
+    label: L02 R1-M01 R1M01-R1
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 618, y: 1, z: 25}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: e92a375bf6dfdf03d12cddbe5dead93b
+    enabled: 1
+    label: L02 R1-M01 R1M01-L2
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 602, y: 1, z: 33.5}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: 564ecb60a16259de1818f4be9ff0c121
+    enabled: 1
+    label: L02 R1-M01 R1M01-R2
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 618, y: 1, z: 39}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: 7cca28ab54955312f9658cf5e9a98846
+    enabled: 1
+    label: L02 R1-M02 S2M02-L
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 600.82, y: 1.5, z: 60}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: 642d77ec699974218f00175fc98770db
+    enabled: 1
+    label: L02 R1-M03 R1M03-P1
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 618.2, y: 0.45, z: 81}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: 0f43cc139e6140c2b1092f9dea506b22
+    enabled: 1
+    label: L02 R1-M03 R1M03-P2
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 618.2, y: 1.3, z: 84.5}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: f6d309ee8cf4811895c42cf38076ee7c
+    enabled: 1
+    label: L02 R1-M03 R1M03-P3
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 618.2, y: 0.45, z: 88}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: 2fbbfece42a57e7067c502ef94358806
+    enabled: 1
+    label: L02 R1-M03 R1M03-P4
+    hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+    family: 0
+    position: {x: 618.2, y: 1.3, z: 91.5}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: 7ee05f0bb90fbbf45a07c9ce0574e815
+    enabled: 1
+    label: L02 R1-M04 R1M04-L
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 600.82, y: 1.5, z: 118}
+    mountEuler: {x: -90, y: -90, z: 0}
+  externalRulesetId: 
+  levelId: 2fb7e8ed59f50dee4f4a4c75316ee15f
+  displayName: 'Race 1: Escape the Collapse'
+  formatVersion: 2
+  arena: {fileID: 0}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 0
+    timeLimitSeconds: 90
+    requiredCount: 1
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers:
+  - markerId: bd39905d7d53968f54c79d8a33d13de6
+    label: L02 Final Area
+    kind: 1
+    position: {x: 610, y: 164.4}
+    radius: 2.2
+  damageOverrides: []
+  economy:
+    payout: 15000
+    penalty: 0
+    financialPenalty: 5000
+    healthPenalty: 10
+    briefing: 
+  hazards:
+    waves:
+    - label: Stepping Stones
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R1-M01
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: 367a8a2218a72cd38b1a56da134b8588
+        name: Linear crossfire from raised pylons (4 Cube cannons)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 6e3fa185c936cde2f0797700a6b69ae2
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: da00b0b5fffd2a220d5978fde9909987
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1
+          interval: 4
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: 5179e0ac025663c9437a0b0470c2a00a
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: c4839a861b7382f3c390e1bc352b6690
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2
+          interval: 4
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: cbdd34eed26d2e25c7f1c2b83057252d
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: e92a375bf6dfdf03d12cddbe5dead93b
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 3
+          interval: 4
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: 1d47f89e8c2cedc52fbc27e87559523c
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: 564ecb60a16259de1818f4be9ff0c121
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 0.5
+          interval: 4
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+    - label: Slide Gate Run
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R1-M02
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: 22cbe6d93ecce46aeaa2c5e2b8308759
+        name: Half-Moon cannon (1)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 1f95dce3d21fb668f22c39bef7d2a459
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: 7cca28ab54955312f9658cf5e9a98846
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2
+          interval: 4.6
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+    - label: Platform Gap
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R1-M03
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: df5a4af8abbbe1e229f4e780219d923f
+        name: Phased linear cannons (4, every 2.0 s, offsets 0/0.5/1.0/1.5 s; low/high)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: ebc2a01e7310bfccf2d362356dfaa6e6
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: 642d77ec699974218f00175fc98770db
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1
+          interval: 2
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: 4cc29c5f722daebdd73d7e32e2f24ff6
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: 0f43cc139e6140c2b1092f9dea506b22
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1.5
+          interval: 2
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: 1f4e82deed55ed6e25d6bff785109d15
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: f6d309ee8cf4811895c42cf38076ee7c
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2
+          interval: 2
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: 089dfb14c01119c37d691a82b2dacb8e
+          enabled: 1
+          hazard: {fileID: 11400000, guid: a95cf45a65e911845813d179ced29e51, type: 2}
+          cannonId: 2fbbfece42a57e7067c502ef94358806
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2.5
+          interval: 2
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+    - label: Door Gauntlet
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R1-M04
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: 2d5107dac22b36e9b591563fe9c72cba
+        name: Sweeper over a forked narrow platform (arm 5.4 m, low/high)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 69fea300ff97f3b2a4cf92bbb36b3901
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: 7ee05f0bb90fbbf45a07c9ce0574e815
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2
+          interval: 5
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+    - label: Tumble Ramp
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R1-M05
+      enabled: 1
+      mode: 1
+      groups: []
+  powerUps:
+    events: []

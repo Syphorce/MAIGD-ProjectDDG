@@ -115,8 +115,8 @@ namespace DeathDebt.Experimental.Contestants.Editor
         /// <summary>
         /// The human and every NPC use <see cref="ModernMovementPath"/>; the gameplay camera gets the existing MOVE-V1
         /// <see cref="ThirdPersonCameraRig"/> wired exactly as the Hazard Lab does (motor, comfort rig, input, comfort service), so
-        /// V (keyboard) / right-stick press (gamepad) toggles first/third person. Default view: FIRST person (startInThirdPerson
-        /// off). The motor class, the CharacterController (1.8 m / centre 0.92) and the health/ragdoll stack are unchanged.
+        /// V (keyboard) / right-stick press (gamepad) toggles first/third person. Default view: THIRD person (HCD 2026-11-29; startInThirdPerson
+        /// on). The motor class, the CharacterController (1.8 m / centre 0.92) and the health/ragdoll stack are unchanged.
         /// </summary>
         public static string ApplyModernController(bool save)
         {
@@ -144,7 +144,7 @@ namespace DeathDebt.Experimental.Contestants.Editor
         }
 
         /// <summary>Adds (or re-wires) the existing <see cref="ThirdPersonCameraRig"/> on the human's gameplay camera. Idempotent.</summary>
-        public static ThirdPersonCameraRig EnsureThirdPersonRig(FirstPersonPlayerMotor human, bool startInThirdPerson = false)
+        public static ThirdPersonCameraRig EnsureThirdPersonRig(FirstPersonPlayerMotor human, bool startInThirdPerson = true)
         {
             if (human == null || human.cameraRig == null) return null;
             var go = human.cameraRig.gameObject;

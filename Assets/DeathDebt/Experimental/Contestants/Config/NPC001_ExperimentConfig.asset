@@ -248,6 +248,29 @@ MonoBehaviour:
   extraShotLiveCap: 10
   ragdollOnElimination: 1
   bodyRemoveSeconds: 3
+  npcHealParity: 1
+  npcHealPolicy:
+    cautiousThreshold: 0.8
+    daringThreshold: 0.45
+    minMissing: 10
+    reserveShareCautious: 0.95
+    reserveShareDaring: 0.6
+  npcCashPolicy:
+    greedCautious: 0.15
+    greedVeteran: 0.45
+    greedDaredevil: 0.85
+    greedOpportunist: 0.7
+    greedRookie: 0.55
+    thresholdCautious: 1.2
+    thresholdVeteran: 0.6
+    thresholdDaredevil: 0.2
+    thresholdOpportunist: 0.4
+    thresholdRookie: 0.4
+    rookieNoise: 0.8
+    opportunistContestedFactor: 0.5
+    lookRadius: 14
+    maxDetourSeconds: 7
+    minSlackSeconds: 8
   maxFeedLines: 4
   feedSeconds: 3.5
   showContestantHud: 1

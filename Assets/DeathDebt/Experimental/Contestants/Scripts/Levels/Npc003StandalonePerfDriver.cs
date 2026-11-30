@@ -20,13 +20,27 @@ namespace DeathDebt.Experimental.Contestants
         static void Boot()
         {
             if (Application.isEditor || !Debug.isDebugBuild) return;
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), Flag) < 0) return;
+            // TNC-NPC-007 P0-D: a WebGL page has no command line, so the dev-build driver also starts from the page URL
+            // (?npc003Perf&npc003Clock=1&npc003Label=x). Still development builds only.
+            bool web = Application.platform == RuntimePlatform.WebGLPlayer && (Application.absoluteURL ?? "").Contains("npc003Perf");
+            if (!web && Array.IndexOf(Environment.GetCommandLineArgs(), Flag) < 0) return;
             if (FindFirstObjectByType<ContestantDirector>() == null) return;
             new GameObject("NPC003_StandalonePerfDriver (dev build, -npc003Perf)").AddComponent<Npc003StandalonePerfDriver>();
         }
 
         static string Arg(string name, string fallback)
         {
+            if (Application.platform == RuntimePlatform.WebGLPlayer)
+            {
+                string url = Application.absoluteURL ?? ""; int q = url.IndexOf('?');
+                if (q >= 0)
+                    foreach (var kv in url.Substring(q + 1).Split('&'))
+                    {
+                        int e = kv.IndexOf('=');
+                        if (e > 0 && "-" + kv.Substring(0, e) == name) return Uri.UnescapeDataString(kv.Substring(e + 1));
+                    }
+                return fallback;
+            }
             var a = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(a, name);
             return i >= 0 && i + 1 < a.Length ? a[i + 1] : fallback;
@@ -48,6 +62,14 @@ namespace DeathDebt.Experimental.Contestants
             if (p == null) { Debug.LogError("[NPC003] standalone driver: director not ready"); Application.Quit(2); yield break; }
             while (!p.Done) yield return null;
             File.AppendAllText(file, $"\n## Standalone environment\n{SystemInfo.operatingSystem}\nCPU {SystemInfo.processorType} ({SystemInfo.processorCount} threads)\nGPU {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsMemorySize} MB, {SystemInfo.graphicsDeviceType})\nRAM {SystemInfo.systemMemorySize} MB\nscreen {Screen.width}x{Screen.height} fullscreen {Screen.fullScreen}\nquality {QualitySettings.names[QualitySettings.GetQualityLevel()]}\n");
+            if (Application.platform == RuntimePlatform.WebGLPlayer)
+            {
+                // the browser harness collects the report from the console (IDBFS files are not reachable from outside the page)
+                var text = File.ReadAllText(file);
+                for (int k = 0; k < text.Length; k += 900) Debug.Log("[NPC003-REPORT] " + text.Substring(k, Math.Min(900, text.Length - k)));
+                Debug.Log("[NPC003-REPORT-END]");
+                yield break;
+            }
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit(0);
         }

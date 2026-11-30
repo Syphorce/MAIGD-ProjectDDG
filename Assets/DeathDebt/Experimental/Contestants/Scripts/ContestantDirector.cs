@@ -233,6 +233,12 @@ namespace DeathDebt.Experimental.Contestants
             if (competition != null) Level02Report += " · " + competition.ApplyLaunch(this); // NPC-004 development launches
             HookShared();
             SetupHumanRagdoll();
+            if (TncStyleMode.Current == TncStyleMode.Mode.GameShow && human != null) // TNC-NPC-007: the human wears teal (REF-04/06)
+            {
+                var hr = humanRig != null ? humanRig.gameObject : null;
+                if (hr != null) TncUniformTint.Apply(hr, TncUniformTint.HumanTeal);
+                TncUniformTint.Apply(human.gameObject, TncUniformTint.HumanTeal);
+            }
             RebuildPool();
             SetupCourseBridges();
             ApplyFullReset(false, "Experiment ready");
@@ -536,6 +542,7 @@ namespace DeathDebt.Experimental.Contestants
             if (!p.name.Contains("[NPC")) p.name = src.name + " [NPC005]";
             p.name += " +SEQ";
             p.minigames = mgs;
+            if (IsA7Sequence) ApplyA7Path(p);
             if (p.rewardChest != null)
             {
                 int idx = CompetitionSequenceConfig.ChestIndex(mgs.ConvertAll(m => m != null ? m.levelId : ""), anchor);
@@ -545,6 +552,7 @@ namespace DeathDebt.Experimental.Contestants
             run.path = p;
             run.ApplySource();
             CompetitionActive = true;
+            if (IsA7Sequence) TncA7Show.Install(this); // TNC-A7 presentation layer (only for the A7 sequence)
             if (sc.IsDevLaunch && sc.devLaunchesUseMemoryProfile) UseMemoryProfile();
 
             var sb = new System.Text.StringBuilder();
@@ -559,6 +567,32 @@ namespace DeathDebt.Experimental.Contestants
             Level02Report = CompetitionReport;
             if (problems.Count > 0) Debug.LogWarning("[NPC005] " + CompetitionReport, sc); else Debug.Log("[NPC005] " + CompetitionReport);
         }
+
+        /// <summary>TNC-A7: the Assignment 7 sequence (R1 → R2 → R3, then the mandatory Final Gauntlet) is active.</summary>
+        public bool IsA7Sequence => sequenceConfig != null && sequenceConfig.presetName != null && sequenceConfig.presetName.StartsWith("A7");
+
+        /// <summary>
+        /// TNC-A7 (slides 7/8; runtime copies only, assets never written): three shop offers per intermission (a copy of the path's
+        /// balance), and the economy cards (Resources/TncA7/Cards: Cash, Treasure and Contract boosts) joined to the card pool in rotation
+        /// with the accepted existing cards. The finale stays the path's own Final Gauntlet (entered automatically by TncA7Show).
+        /// </summary>
+        void ApplyA7Path(NormalPathDefinition p)
+        {
+            if (p.balance != null && !p.balance.name.Contains("(A7"))
+            {
+                p.balance = Instantiate(p.balance);
+                p.balance.name += " (A7 runtime: 3 offers)";
+                p.balance.offersPerIntermission = 3;
+            }
+            var cards = FindFirstObjectByType<CardSelectionController>();
+            int added = 0;
+            if (cards != null)
+                foreach (var c in Resources.LoadAll<CardDefinition>("TncA7/Cards"))
+                    if (c != null && !cards.pool.Contains(c)) { cards.pool.Add(c); added++; }
+            A7Report = $"A7: offers/intermission {(p.balance != null ? p.balance.offersPerIntermission : 0)}, +{added} economy cards (pool {(cards != null ? cards.pool.Count : 0)}), finale {(p.finale != null ? p.finale.displayName : "NONE")}";
+            Debug.Log("[A7] " + A7Report);
+        }
+        public string A7Report { get; private set; } = "";
 
         /// <summary>TNC-NPC-006 §11: what the active tuning preset changed (empty for Standard).</summary>
         public string PresetReport { get; private set; } = "";
@@ -671,6 +705,10 @@ namespace DeathDebt.Experimental.Contestants
             int alive = LivingContestants;
             string what = c.PhaseCount == 1 && sequenceConfig.launch == CompetitionLaunch.SingleModule
                 ? $"MODULE TEST: {c.PhaseModule(0)?.displayName}" : $"{c.PhaseCount} MODULES, {c.TotalPhaseSeconds:0} s";
+            if (IsA7Sequence) // TNC-A7 slide 2: the real counts and time, and what the race is about
+                return st.first == 0
+                    ? $"RACE {st.number} OF {StageTotal}: {st.Title} — {alive} contestant{Plural(alive)} · {c.PhaseCount} modules · {c.TotalPhaseSeconds:0} s · {(c.config != null && c.config.progression == L02Progression.Pursuit ? "race to the FINISH before the floor collapses" : "race to the FINISH")}"
+                    : $"RACE {StageAt(st.first - 1)?.number ?? st.number - 1} COMPLETE — {alive} contestant{Plural(alive)} advance to RACE {st.number}: {st.Title}";
             if (st.first == 0) return $"STAGE {st.number} / {StageTotal}: {st.Title} — {alive} contestant{Plural(alive)} · {what}";
             var prev = StageAt(st.first - 1);
             return $"STAGE {(prev != null ? prev.number : st.number - 1)} COMPLETE — {alive} contestant{Plural(alive)} advance to STAGE {st.number}: {st.Title}";
@@ -694,7 +732,7 @@ namespace DeathDebt.Experimental.Contestants
             if (st == null) return null;
             bool dev = sequenceConfig != null && sequenceConfig.IsDevLaunch;
             if (st.course != null)
-                return $"STAGE {st.number} / {StageTotal} · {st.Title}{(dev ? " · DEV LAUNCH" : "")}";
+                return IsA7Sequence ? $"RACE {st.number} OF {StageTotal} · {st.Title}{(dev ? " · DEV LAUNCH" : "")}" : $"STAGE {st.number} / {StageTotal} · {st.Title}{(dev ? " · DEV LAUNCH" : "")}";
             int k = r.MinigameIndex - st.first + 1;
             return $"STAGE {st.number} / {StageTotal} · {st.Title} · MINIGAME {k} / {st.count} · {r.CurrentMinigame.displayName}{(dev ? " · DEV LAUNCH" : "")}";
         }
@@ -1154,6 +1192,7 @@ namespace DeathDebt.Experimental.Contestants
                 agent.Eliminated += OnNpcEliminated;
                 go.SetActive(true); // Awake runs now, with tuning set
                 agent.BuildBody(characterHeight);
+                if (TncStyleMode.Current == TncStyleMode.Mode.GameShow) TncUniformTint.Apply(go, TncUniformTint.NpcPalette[i % TncUniformTint.NpcPalette.Length]); // TNC-NPC-007 uniforms
                 agent.SetInRoster(false);
                 pool.Add(agent);
                 byMotor[agent.Motor] = agent;
@@ -1532,7 +1571,7 @@ namespace DeathDebt.Experimental.Contestants
             foreach (var m in markers)
             {
                 if (!m.isZone) continue;
-                var p = new Vector3(m.position.x, self.y, m.position.y) + personalOffset * (m.radius * 0.6f);
+                var p = new Vector3(m.position.x, self.y, m.position.y) + personalOffset * (m.radius * 0.85f); // TNC-NPC-007 E: spread over the whole zone (was 0.6)
                 float d = (p - self).sqrMagnitude;
                 if (d < bestZ) { bestZ = d; zone = p; }
             }
@@ -1580,6 +1619,9 @@ namespace DeathDebt.Experimental.Contestants
                 if (c == null || contestantColliders.Contains(c)) continue;
                 if (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) continue; // a limp body: never an obstacle
                 if (probeHits[i].distance <= 0f) continue; // starting overlap (floor seam)
+                // TNC-A7: a walkable slope ahead (normal within 60° of up) is floor, not a wall: the knee-height probe hit the A7 R1 45°
+                // ramp 0.55 m ahead, every uphill heading scored as a wall and contestants held at the foot (0 finishers).
+                if (probeHits[i].normal.y > 0.5f) continue;
                 if (ignore != null && c.transform.IsChildOf(ignore)) continue;
                 return true;
             }
@@ -1592,6 +1634,7 @@ namespace DeathDebt.Experimental.Contestants
         {
             var s = run.Session;
             if (s != null) s.VictoryShareResolver = ResolveVictoryShare;
+            if (s != null && IsA7Sequence) s.OfferFinaleWithoutUnlock = true; // TNC-A7 D-A7-01 / R-01: the Final Gauntlet follows Race 3 in every run
             if (s != null && competition != null && competition.config != null) s.EarningsMultiplier = (decimal)competition.config.earningsMultiplier; // NPC-004 GD-08
             LastVictory = null; // QA D-02: a previous run's payout record never outlives the next run's start
             if (config.hazardScheduleSeed != 0)
@@ -1640,10 +1683,10 @@ namespace DeathDebt.Experimental.Contestants
         public struct HealRecord
         {
             public int minigame; public string who; public string archetype; public float risk;
-            public int healthBefore, healthAfter, maxHealth; public long cashBefore, cashAfter, price; public int amount, healed;
+            public int healthBefore, healthAfter, maxHealth; public long cashBefore, cashAfter, price, reserve; public int amount, healed;
             public NpcHealParity.Outcome outcome; public string why;
             public override string ToString() =>
-                $"mg {minigame + 1} | {who} {archetype} risk {risk:0.00} | HP {healthBefore}→{healthAfter}/{maxHealth} | cash {cashBefore}→{cashAfter} (price {price}, heal {amount}, healed {healed}) | {outcome} | {why}";
+                $"mg {minigame + 1} | {who} {archetype} risk {risk:0.00} | HP {healthBefore}→{healthAfter}/{maxHealth} | cash {cashBefore}→{cashAfter} (price {price}, reserve {reserve}, heal {amount}, healed {healed}) | {outcome} | {why}";
         }
         public readonly List<HealRecord> HealLedger = new List<HealRecord>();
         /// <summary>Earnings credited to NPC purses: (minigame, who, amount, rule).</summary>
@@ -1708,9 +1751,13 @@ namespace DeathDebt.Experimental.Contestants
                     minigame = run.MinigameIndex, who = a.DisplayName, archetype = a.Archetype.ToString(), risk = a.Traits.riskTolerance,
                     healthBefore = a.Health, maxHealth = a.MaxHealth, cashBefore = a.Purse.carriedCash, price = price, amount = amount,
                 };
-                if (!NpcHealParity.Wants(config.npcHealPolicy, a.Health, a.MaxHealth, a.Purse.carriedCash, price, a.Traits.riskTolerance, out var why))
+                // TNC-NPC-007 F6: an NPC spends only cash above its personal savings reserve (a share of its stage payouts), so
+                // windfalls (pickups, treasure, first-place bonus) decide marginal heals. Reserve 0 = the NPC-006 behaviour.
+                long spendable = a.Purse.carriedCash - NpcHealParity.Reserve(config.npcHealPolicy, a.Purse, a.Traits.riskTolerance);
+                rec.reserve = a.Purse.carriedCash - spendable;
+                if (!NpcHealParity.Wants(config.npcHealPolicy, a.Health, a.MaxHealth, spendable, price, a.Traits.riskTolerance, out var why))
                 {
-                    rec.outcome = a.Health >= a.MaxHealth ? NpcHealParity.Outcome.HealthFull : a.Purse.carriedCash < price ? NpcHealParity.Outcome.InsufficientFunds : NpcHealParity.Outcome.Declined;
+                    rec.outcome = a.Health >= a.MaxHealth ? NpcHealParity.Outcome.HealthFull : spendable < price ? NpcHealParity.Outcome.InsufficientFunds : NpcHealParity.Outcome.Declined;
                 }
                 else
                 {
@@ -1808,6 +1855,7 @@ namespace DeathDebt.Experimental.Contestants
             {
                 case RunState.Ready: run.BeginTrial(); break;
                 case RunState.Intermission:
+                    if (TncA7Show.Active && !TncA7Show.Instance.QaMayLeaveIntermission) break; // TNC-A7: standings → video → shop first
                     // TNC-NPC-006: the scripted human uses the shop's Heal like a player would (same threshold policy as the NPCs,
                     // Veteran risk), through the human's own production transaction (RunStateMachine.BuyHeal).
                     if (config.npcHealParity && run.Session != null && !run.Session.HealBoughtThisIntermission && run.Economy != null)
@@ -1829,7 +1877,7 @@ namespace DeathDebt.Experimental.Contestants
                     }
                     run.SaveCash(); run.ContinueRun();
                     break;
-                case RunState.Victory: if (run.FinaleOffered) run.DeclineFinale(); break;
+                case RunState.Victory: if (run.FinaleOffered && !TncA7Show.Active) run.DeclineFinale(); break; // TNC-A7: the Final Gauntlet is mandatory (entered by TncA7Show)
             }
         }
 

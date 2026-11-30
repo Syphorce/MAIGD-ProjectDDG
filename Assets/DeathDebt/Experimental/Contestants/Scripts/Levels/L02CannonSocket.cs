@@ -23,11 +23,21 @@ namespace DeathDebt.Experimental.Contestants
         [Tooltip("0 = the hazard's own warning time.")]
         [Min(0f)] public float warningOverride = 0f;
 
-        /// <summary>Wall-cannon mount angles in the production convention (x = −90, y = outward bearing).</summary>
+        [Tooltip("TNC-A7: ceiling mount (the cannon hangs from an overhead gantry, +Y of the mount points DOWN). Use it with a hazard " +
+                 "whose steering aims in 3D (A7 'CannonCubeCeiling': straight-line snapshot shot at the target's body point).")]
+        public bool ceiling;
+
+        /// <summary>Wall-cannon mount angles in the production convention (x = −90, y = outward bearing); ceiling = (180, bearing, 0).</summary>
         public Vector3 MountEuler
         {
             get
             {
+                if (ceiling)
+                {
+                    var f = transform.forward; f.y = 0f;
+                    float b = f.sqrMagnitude > 1e-6f ? Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg : 0f;
+                    return new Vector3(180f, b, 0f);
+                }
                 var outward = -transform.forward; outward.y = 0f;
                 float yaw = outward.sqrMagnitude > 1e-6f ? Mathf.Atan2(outward.x, outward.z) * Mathf.Rad2Deg : 0f;
                 return new Vector3(-90f, yaw, 0f);

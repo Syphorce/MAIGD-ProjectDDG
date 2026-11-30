@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51dfb095d2a290d46b1411064dc1bfba, type: 3}
+  m_Name: NPC008_R2Config
+  m_EditorClassIdentifier: DeathDebt.Experimental.Contestants::DeathDebt.Experimental.Contestants.Level02Config
+  enableLevel02: 1
+  launchMode: 0
+  singleModuleId: L02-M03
+  singleModuleSeconds: 0
+  startPad: {fileID: 2165667197832160501, guid: d299a37581603e9439ec59a97368f807, type: 3}
+  sequence:
+  - module: {fileID: 7064655795746439036, guid: efb8d29817e2497458511ad7bd1bcdb2, type: 3}
+    enabled: 1
+    phaseSeconds: 24
+  - module: {fileID: 1193429858324749994, guid: 8f27f712316eefd42bfc6609e372e8b6, type: 3}
+    enabled: 1
+    phaseSeconds: 24
+  - module: {fileID: 5510354314359909175, guid: 87d38e045dcd7eb40978cee7f4e25fc7, type: 3}
+    enabled: 1
+    phaseSeconds: 24
+  - module: {fileID: 4562933268373297237, guid: 55a5cca9b9562a8409fc269ad1ad76f1, type: 3}
+    enabled: 1
+    phaseSeconds: 24
+  - module: {fileID: 8432143656473195580, guid: 2fffcac5ca02b034bad9c5b81c5d0b64, type: 3}
+    enabled: 1
+    phaseSeconds: 24
+  totalSeconds: 120
+  levelOrigin: {x: 700, y: 0, z: 0}
+  collapseEnabled: 1
+  collapseConsequence: 0
+  exitGraceSeconds: 6
+  warningSeconds: 5
+  quietOldModules: 1
+  completionRule: 1
+  finalZoneSeconds: 6
+  outsideFinalAreaPenalty: 0
+  cannonIntervalScale: 1.35
+  cannonsEnabled: 1
+  sweeperSpeedScale: 1
+  platformPeriodScale: 1
+  dispenserIntervalScale: 1
+  sweeperArmPattern: 0
+  lowArmBottom: 0.02
+  lowArmThickness: 0.3
+  highArmBottom: 1.3
+  highArmThickness: 0.3
+  dualArmBottom: 1.03
+  dualArmThickness: 0.22
+  sweeperHubHeight: 2.4
+  sweeperTriggerMargin: 0.025
+  cubeLifetimeSeconds: 10
+  dispenserReleaseGap: 0.05
+  dispenserReleaseSpeed: 4.5
+  dispenserReleaseSpin: 250
+  cubeTumbleAssist: 1
+  cubeRecycleOutsideModule: 0
+  cubeMinDownhillSpeed: 3.5
+  cubeMinTumbleDegreesPerSecond: 120
+  dispenserOpenHatch: 1
+  sweepersRunUntilCollapse: 1
+  transitionSeconds: 3.5
+  pitDepth: 5
+  skyColor: {r: 0.035, g: 0.035, b: 0.05, a: 1}
+  cameraFarClip: 320
+  disableFog: 0
+  ambientColor: {r: 0.3, g: 0.28, b: 0.32, a: 1}
+  sunIntensity: 0.55
+  fogColor: {r: 0.07, g: 0.05, b: 0.06, a: 1}
+  fogStart: 35
+  fogEnd: 140
+  ledgeProbeDistance: 1.1
+  ledgePenalty: 7
+  platformBoardGap: 0.35
+  platformCapacity: 4
+  sweeperGapSeconds: 1.4
+  advanceHesitationSeconds: 2.5
+  jumpTakeoffDistance: 0.9
+  progression: 1
+  collapseDeadlines:
+  - 24
+  - 48
+  - 72
+  - 96
+  - 120
+  collapseWarningSeconds: 7
+  collapsePressure: 0
+  startPadWarnLeadSeconds: 6
+  firstPlaceBonus: 10000
+  cashPickups: 1
+  useQualifiedPen: 1
+  doorContactAssist: 1
+  ordinaryEdgeRule: 2
+  ordinaryEdgeDamage: 20
+  edgeGuard: 1
+  edgeGuardLookahead: 0.28
+  edgeGuardMargin: 0.45
+  airGuard: 1
+  jumpAlignDegrees: 25
+  jumpLandingCheck: 1
+  jumpAirSeconds: 0.75
+  slideRunoutCheck: 1
+  postResetJumpLock: 0.6
+  safeRecoveryPlacement: 1
+  showRouteGizmos: 1
+  showModuleBounds: 1
+  navigatorDebugLabels: 1

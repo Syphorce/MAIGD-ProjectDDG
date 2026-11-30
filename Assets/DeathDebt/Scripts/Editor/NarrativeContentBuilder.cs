@@ -56,7 +56,7 @@ namespace DeathDebt.Editor
                 C("", "Your debt: {debt}. The lender sold your contract to the show."),
                 C("HOST", "Welcome, contestant! Survive the games. Earn your way out. The whole world is watching!")),
             B("TNC.EPISODE.001", NarrativeTrigger.RunStart, HostFace.Public, false,
-                C("HOST", "Lights up! Our contestant takes the floor. Tonight's debt: {debt}.")),
+                C("HOST", "Lights up! Our contestants take the floor. Tonight's Competition: {competition}!")), // TNC-A7 slide 2 (HCD): was "Tonight's debt: {debt}"
             B("TNC.PAYOUT.RECEIPT.001", NarrativeTrigger.FirstPayout, HostFace.Public, true,
                 C("HOST", "A fine opening! Give our contestant a hand!"),
                 C("", "Payout {payout}. The House takes {deduction} automatically toward your debt. You carry {kept}.")),

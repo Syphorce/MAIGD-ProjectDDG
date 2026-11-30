@@ -32,6 +32,12 @@ namespace DeathDebt.Experimental.Contestants
         bool relocalize = true;
         float edgeAllowedUntil;
         float lastJumpAt = -10f;
+        /// <summary>TNC-A7: until this time the contestant is in a bounce-pad flight (steer exactly at the landing node).</summary>
+        float bounceFlightUntil = -10f;
+        /// <summary>TNC-A7 QA: bounce-pad launches taken by this navigator (route Bounce nodes only).</summary>
+        public int BounceLaunches { get; private set; }
+        /// <summary>TNC-A7: airborne after a bounce-pad launch (the brain stops pushing once over the landing).</summary>
+        public bool InBounceFlight => Time.time < bounceFlightUntil && !motor.IsGrounded;
         readonly HashSet<CourseBumperDoor> knownFake = new HashSet<CourseBumperDoor>();
         readonly Dictionary<CourseBumperDoor, int> seenBumps = new Dictionary<CourseBumperDoor, int>();
         readonly Dictionary<CourseRotator, float> armAngle = new Dictionary<CourseRotator, float>();
@@ -39,6 +45,7 @@ namespace DeathDebt.Experimental.Contestants
         readonly Dictionary<CourseRotator, float> armSeenAt = new Dictionary<CourseRotator, float>();
         readonly Dictionary<CourseLinearMover, Vector3> moverLast = new Dictionary<CourseLinearMover, Vector3>();
         readonly Dictionary<CourseLinearMover, Vector3> moverVel = new Dictionary<CourseLinearMover, Vector3>();
+        readonly Dictionary<CourseLinearMover, float> moverSeenAt = new Dictionary<CourseLinearMover, float>();
         float jumpNoise;
         // TNC-NPC-006 GD-19 / GD-20/21
         float jumpLockUntil;
@@ -86,7 +93,7 @@ namespace DeathDebt.Experimental.Contestants
             relocalize = true;
             waitStart = -1f;
             gateSeenModule = -1;
-            knownFake.Clear(); seenBumps.Clear(); armAngle.Clear(); armOmega.Clear(); armSeenAt.Clear(); moverLast.Clear(); moverVel.Clear();
+            knownFake.Clear(); seenBumps.Clear(); armAngle.Clear(); armOmega.Clear(); armSeenAt.Clear(); moverLast.Clear(); moverVel.Clear(); moverSeenAt.Clear();
             Jumps = PlatformBoards = PlatformAlights = SweeperWaits = SweeperCrossings = DoorTries = DoorFakesLearned = Relocalizations = RouteChoices = 0;
             WaitSeconds = 0f;
             ChoiceLog.Clear();
@@ -111,7 +118,7 @@ namespace DeathDebt.Experimental.Contestants
             relocalize = true;
             waitStart = -1f;
             gateSeenModule = -1;
-            knownFake.Clear(); seenBumps.Clear(); armAngle.Clear(); armOmega.Clear(); armSeenAt.Clear(); moverLast.Clear(); moverVel.Clear();
+            knownFake.Clear(); seenBumps.Clear(); armAngle.Clear(); armOmega.Clear(); armSeenAt.Clear(); moverLast.Clear(); moverVel.Clear(); moverSeenAt.Clear();
             watch.Clear(); realign = false;
             cashTarget = null; cashSince = -1f;
             State = "new course";
@@ -123,12 +130,15 @@ namespace DeathDebt.Experimental.Contestants
         Level02Controller Level => director != null ? director.Level02 : null;
         Level02Controller lastLevel;
         /// <summary>TNC-NPC-005: the current target is a run-speed hop (no sprint, whatever the brain prefers).</summary>
-        public bool NoSprint => target != null && target.kind == L02NodeKind.JumpGap && target.hop;
+        public bool NoSprint => target != null && (target.kind == L02NodeKind.JumpGap && target.hop || target.kind == L02NodeKind.Bounce) // TNC-A7: bounce lanes at run speed
+                                || Time.time < bounceFlightUntil;
         /// <summary>TNC-NPC-005: on a jump line (approaching a take-off node, or airborne just after one): steer exactly at the target,
         /// no avoidance / separation / noise (with the V2 air control, mid-air steering pushed contestants off the stones' sides).</summary>
         public bool JumpCommitted(Vector3 self) =>
             target != null && (!realign && target.kind == L02NodeKind.JumpGap && Flat(target.Position - self).magnitude < 3f
-                               || !motor.IsGrounded && Time.time - lastJumpAt < 1.0f && from != null && from.kind == L02NodeKind.JumpGap);
+                               || !motor.IsGrounded && Time.time - lastJumpAt < 1.0f && from != null && from.kind == L02NodeKind.JumpGap
+                               || target.kind == L02NodeKind.Bounce && Flat(target.Position - self).magnitude < 2.5f        // TNC-A7: onto the pad centre
+                               || !motor.IsGrounded && Time.time < bounceFlightUntil);                                    // TNC-A7: pad flight
 
         // =====================================================================================================
 
@@ -144,6 +154,8 @@ namespace DeathDebt.Experimental.Contestants
             if (target == null) return null;
             if (Time.time - targetSince > 9f && !Waiting) { Relocalize(pos); targetSince = Time.time; }
 
+            OnDeck = false;
+            DigMode = false; // TNC-NPC-007: set again by TreasureDigGoal while a qualified contestant works the Treasure Dig
             Careful = target.kind == L02NodeKind.Narrow || from != null && from.kind == L02NodeKind.Narrow && target.kind != L02NodeKind.Hold;
             WantsSprint = false;
             Waiting = false;
@@ -165,6 +177,12 @@ namespace DeathDebt.Experimental.Contestants
             {
                 case L02NodeKind.Hold:
                 case L02NodeKind.Finish:
+                    // TNC-NPC-007 F4 root cause: in a continuous stage an UNQUALIFIED contestant heading for the pen fell into the generic
+                    // "final area" wait below: Waiting = true switched off the 9 s target timeout and the brain's stuck detection, and the
+                    // spread goal (node + personal offset × 1.3 × radius) could lie OUTSIDE the qualify box (or in the wall/rail pocket beside
+                    // it), so the contestant stood still forever without qualifying. Now it keeps moving to a point clamped INSIDE the box.
+                    if (lv.Free && !IsQualified && target.kind == L02NodeKind.Finish && target.module != null && target.module.qualifyZone != null)
+                        return PenEntryGoal(target, pos, personalOffset, out arriveRadius);
                     if (reached || d < target.radius * 2.5f)
                     {
                         if (CanAdvanceFrom(target, pos)) { Advance(pos); break; }
@@ -182,8 +200,7 @@ namespace DeathDebt.Experimental.Contestants
                     break;
                 case L02NodeKind.PlatformRide:
                     if (reached || motor.IsGrounded && OnMover(target.mover, pos)) return RidePlatform(pos, out arriveRadius);
-                    edgeAllowedUntil = Mathf.Max(edgeAllowedUntil, Time.time + 0.3f);
-                    break;
+                    break; // TNC-NPC-007 F4: no edge-guard exemption while chasing a deck; Tick() aborts a missed boarding
                 case L02NodeKind.SweeperCross:
                     if (reached || waitStart >= 0f && d < 2.5f) return WaitForSweeper(pos, out arriveRadius);
                     break;
@@ -204,6 +221,25 @@ namespace DeathDebt.Experimental.Contestants
                     break;
                 case L02NodeKind.HazardGate:
                     if (reached || waitStart >= 0f && d < 2.5f) return WaitForHazard(pos, out arriveRadius);
+                    break;
+                case L02NodeKind.Bounce:
+                    // TNC-A7: walk (never jump) onto the pad's centre; the pad launches; Tick() hands over to the landing node in the air.
+                    // A7 R1 journey fix: never brake in the air (a hop from the ledge onto the first pad was slowed to a walk mid-flight
+                    // by air control and fell short of the stone): walk only on the ground, on the pad's own stone.
+                    WantsSprint = false;
+                    Careful = false; // run onto the pad: the near-vertical launch keeps the runner's own speed (that carries to the next stone)
+                    {
+                        var bnx = target.next.Count > 0 ? target.next[0] : null;
+                        if (motor.IsGrounded && bnx != null && Vector3.Dot(Flat(pos - tp), Flat(bnx.Position - tp)) > 0.5f) { Advance(pos); break; } // already past this pad
+                    }
+                    if (reached) { State = "on the bounce pad " + target.nodeId; arriveRadius = 0.15f; return tp; }
+                    // A7 R1 journey fix: a pad across a gap is reached by its take-off node's hop, never by walking (after a reset or a
+                    // relocalize the target could be the pad itself, and the contestant walked off the ledge into the water).
+                    if (motor.IsGrounded && Time.time >= bounceFlightUntil && GapBetween(pos, tp))
+                    {
+                        var pre = TakeoffFor(target, pos);
+                        if (pre != null && pre.kind != L02NodeKind.Bounce) { target = pre; from = null; targetSince = Time.time; State = "back to the take-off " + pre.nodeId; arriveRadius = 0.3f; return pre.Position; }
+                    }
                     break;
                 case L02NodeKind.Crouch:
                     // TNC-NPC-005: hold crouch from a couple of metres out until past the bar (a sprinting contestant slides instead:
@@ -227,7 +263,8 @@ namespace DeathDebt.Experimental.Contestants
                     break;
             }
             if (target == null) return null;
-            if (Urgent) WantsSprint = true;
+            // TNC-A7: a bounce lane is taken at run speed even when urgent (a sprinting bounce flies ~8 m and over-shoots the 2.6 m stone).
+            if (Urgent && target.kind != L02NodeKind.Bounce && Time.time >= bounceFlightUntil) WantsSprint = true;
             if (State.StartsWith("hold") || State.StartsWith("final")) State = "route";
             State = (Urgent ? "URGENT " : "") + target.kind + " " + target.nodeId;
             arriveRadius = 0.3f;
@@ -252,6 +289,25 @@ namespace DeathDebt.Experimental.Contestants
                     if (TakeoffOk(pos)) { Jump(target.hop ? "hop" : "gap", !target.hop); Advance(pos); }
                 }
             }
+            // TNC-NPC-007 P0-B: platform legs are watched every frame (F5 velocity; F4 missed boarding; F6 alight abort).
+            if (target != null && target.mover != null && (target.kind == L02NodeKind.PlatformRide || target.kind == L02NodeKind.PlatformBoard)) ObserveMover(target.mover);
+            if (target != null && target.kind == L02NodeKind.PlatformBoard) { var rn = target.next.Count > 0 ? target.next[0] : null; if (rn != null && rn.mover != null) ObserveMover(rn.mover); }
+            if (target != null && target.kind == L02NodeKind.PlatformRide && from != null && from.kind == L02NodeKind.PlatformBoard && boardAt >= 0f
+                && motor.IsGrounded && !OnMover(target.mover, pos) && Time.time - boardAt > 1.4f)
+            {
+                // F4: the deck was missed (still on the ledge, or it left): go back to waiting at the board node, never chase it
+                MissedBoardings++; target = from; from = null; targetSince = Time.time; waitStart = -1f; boardAt = -1f; edgeAllowedUntil = 0f;
+            }
+            if (target != null && target.kind == L02NodeKind.PlatformRide && motor.IsGrounded && OnMover(target.mover, pos)) boardAt = -1f;
+            if (alightFrom != null && motor.IsGrounded)
+            {
+                if (!OnMover(alightFrom.mover, pos)) alightFrom = null;     // stepped onto static floor: done
+                else if (!AlightWindow(alightFrom, target, out _))          // F6: the deck turned away before we stepped off: stay on it
+                { AlightAborts++; target = alightFrom; alightFrom = null; targetSince = Time.time; edgeAllowedUntil = 0f; }
+            }
+            // TNC-A7: launched by the pad we were walking onto: the landing node becomes the target (steered exactly, no jump input).
+            if (target != null && target.kind == L02NodeKind.Bounce && !motor.IsGrounded && motor.Velocity.y > 2.5f && Flat(target.Position - pos).magnitude < 3.2f)
+            { BounceLaunches++; bounceFlightUntil = Time.time + 1.8f; Advance(pos); State = "bounce flight"; }
             // Missed the platform / fell off a beam: when the ground under us is far, look for the route again once landed.
             if (motor.IsGrounded && target != null && pos.y < target.Position.y - 2.5f) relocalize = true;
         }
@@ -521,6 +577,34 @@ namespace DeathDebt.Experimental.Contestants
             return best;
         }
 
+        /// <summary>TNC-A7: true when the floor is missing somewhere on the straight line from <paramref name="a"/> to the pad at
+        /// <paramref name="b"/> (sampled every 0.6 m; the pad's own stone is the last 1.2 m).</summary>
+        bool GapBetween(Vector3 a, Vector3 b)
+        {
+            var flat = Flat(b - a); float len = flat.magnitude;
+            if (len < 1.4f) return false;
+            var dir = flat / len;
+            for (float s = 0.6f; s < len - 1.2f; s += 0.6f)
+            {
+                var p = a + dir * s;
+                if (!director.FloorBelow(new Vector3(p.x, a.y + 1.2f, p.z), 2.6f, out _)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>TNC-A7: the nearest route node that leads to <paramref name="pad"/> (its take-off), or null.</summary>
+        L02RouteNode TakeoffFor(L02RouteNode pad, Vector3 pos)
+        {
+            L02RouteNode best = null; float bd = float.MaxValue;
+            foreach (var n in Level.AllNodes)
+            {
+                if (n == null || n == pad || !n.next.Contains(pad)) continue;
+                float dd = Flat(n.Position - pos).magnitude + Mathf.Abs(n.Position.y - pos.y) * 3f;
+                if (dd < bd) { bd = dd; best = n; }
+            }
+            return best;
+        }
+
         void Relocalize(Vector3 pos)
         {
             relocalize = false;
@@ -549,7 +633,7 @@ namespace DeathDebt.Experimental.Contestants
             from = null;
             targetSince = Time.time;
             if (best != null && Flat(best.Position - pos).magnitude <= best.radius && best.kind != L02NodeKind.Hold && best.kind != L02NodeKind.Finish
-                && best.kind != L02NodeKind.PlatformBoard && best.kind != L02NodeKind.SweeperCross)
+                && best.kind != L02NodeKind.PlatformBoard && best.kind != L02NodeKind.SweeperCross && best.kind != L02NodeKind.Bounce)
                 Advance(pos);
         }
 
@@ -584,10 +668,19 @@ namespace DeathDebt.Experimental.Contestants
         void ObserveMover(CourseLinearMover m)
         {
             if (m == null) return;
+            // TNC-NPC-007 P0-B F5: velocity = displacement / REAL elapsed time since the last sample (the old code divided a whole
+            // decision's displacement by one frame's dt: 10-25x too fast, and stale samples could flip the sign). Samples older than
+            // 0.5 s re-seed the estimate. Called every frame while a platform node is the target.
             var p = m.transform.position;
-            if (moverLast.TryGetValue(m, out var last) && Time.deltaTime > 0f)
-                moverVel[m] = Vector3.Lerp(moverVel.TryGetValue(m, out var v) ? v : Vector3.zero, (p - last) / Mathf.Max(1e-3f, Time.deltaTime), 0.5f);
-            moverLast[m] = p;
+            float now = Time.time;
+            if (moverLast.TryGetValue(m, out var last) && moverSeenAt.TryGetValue(m, out var t0))
+            {
+                float el = now - t0;
+                if (el > 0.5f) moverVel[m] = Vector3.zero;
+                else if (el > 1e-4f) moverVel[m] = Vector3.Lerp(moverVel.TryGetValue(m, out var v) ? v : Vector3.zero, (p - last) / el, 0.5f);
+                else return;
+            }
+            moverLast[m] = p; moverSeenAt[m] = now;
         }
 
         bool OnMover(CourseLinearMover m, Vector3 pos)
@@ -623,20 +716,72 @@ namespace DeathDebt.Experimental.Contestants
             var dock = L02DockGate.Near(target.Position, 1.2f);
             if (dock != null && !dock.Open) { room = false; State = "wait platform (dock gate closed)"; } // observable: the gate is up
             if (!room) State = $"wait platform (full {onDeck})";
-            if (gap <= threshold && approaching && room || Time.time - waitStart > 14f && room)
+            // TNC-NPC-007 P0-B F3: board only into a deck that is docked (slow) or still closing, never into one moving away; the
+            // 14 s patience relaxes only "approaching", never the gap. Walk on (no jump) when the gap is steppable; a needed jump is
+            // taken at run speed, never sprint.
+            float speedAway = Vector3.Dot(Flat(vel), gapVec.sqrMagnitude > 1e-4f ? gapVec.normalized : Vector3.zero);
+            bool docked = Flat(vel).magnitude < 0.25f;
+            bool steady = docked || approaching && speedAway < 0.2f;
+            if (gap <= threshold && steady && room || Time.time - waitStart > 14f && room && gap <= threshold * 1.15f && speedAway < 0.2f)
             {
                 PlatformBoards++;
-                edgeAllowedUntil = Time.time + 1.6f;
-                if (gap > 0.35f) Jump("board");
+                edgeAllowedUntil = Time.time + 1.0f;
+                if (gap > 0.6f) Jump("board", false);
                 from = target;
                 target = ride;
                 targetSince = Time.time;
+                boardAt = Time.time;
                 waitStart = -1f;
                 return ride.Position;
             }
-            // Wait a step back from the edge (crowds and knockbacks near a pit kill); step up when the platform comes.
+            // Wait close to the board node so the step-on is short; step up when the platform comes.
             arrive = 0.4f;
-            return target.Position + back * 1.3f;
+            return target.Position + back * (dock != null ? 0.4f : 0.9f);
+        }
+
+        float boardAt = -1f;
+        L02RouteNode alightFrom;
+        public int MissedBoardings { get; private set; }
+        public int AlightAborts { get; private set; }
+        /// <summary>TNC-NPC-007 P0-B: true while standing on a moving deck (the brain then lowers separation and keeps a walk).</summary>
+        public bool OnDeck { get; private set; }
+
+        /// <summary>A point on the deck 0.7 m inside its end nearest the exit node (follows the deck: ride.Position moves with it).</summary>
+        Vector3 StagingPoint(L02RouteNode ride, L02RouteNode off, Vector3 pos)
+        {
+            // The deck's REAL extent along the exit direction (its colliders, measured live), not the node radius: the first P0-B
+            // build used radius 2.25 on a ≈ 3.5 m deck and parked riders 0.2 m from the open end (more falls, runs P0B_*).
+            var d = Flat(off.Position - ride.Position);
+            var dir = d.sqrMagnitude > 1e-4f ? d.normalized : Vector3.zero;
+            var center = ride.Position; float half = 1f;
+            if (ride.mover != null)
+            {
+                bool any = false; var b = new Bounds();
+                foreach (var c in ride.mover.GetComponentsInChildren<Collider>())
+                {
+                    if (c.isTrigger || !c.enabled) continue;
+                    if (!any) { b = c.bounds; any = true; } else b.Encapsulate(c.bounds);
+                }
+                if (any) { center = new Vector3(b.center.x, ride.Position.y, b.center.z); half = Mathf.Abs(b.extents.x * dir.x) + Mathf.Abs(b.extents.z * dir.z); }
+            }
+            return center + dir * Mathf.Max(0f, half - 1.0f); // 1.0 m inside the exit end (body radius 0.35 + margin)
+        }
+
+        /// <summary>F6: may a rider step off now? Exit dock gate open (if any) and the deck docked or closing on the exit, gap within reach.</summary>
+        bool AlightWindow(L02RouteNode ride, L02RouteNode off, out bool steppable)
+        {
+            steppable = false;
+            if (ride == null || off == null || ride.mover == null) return false;
+            var gapVec = Flat(off.Position - ride.Position);
+            float gap = gapVec.magnitude - ride.radius;
+            float threshold = director.Level02Cfg.platformBoardGap * (1f + traits.riskTolerance * 0.5f);
+            moverVel.TryGetValue(ride.mover, out var rvel);
+            float towardExit = Vector3.Dot(Flat(rvel), gapVec.sqrMagnitude > 1e-4f ? gapVec.normalized : Vector3.zero);
+            bool docked = Flat(rvel).magnitude < 0.25f;
+            var offDock = L02DockGate.Near(off.Position, 1.2f);
+            if (offDock != null && !offDock.Open) return false;
+            steppable = gap <= 0.6f;
+            return gap <= threshold && (docked || towardExit > -0.1f);
         }
 
         Vector3 RidePlatform(Vector3 pos, out float arrive)
@@ -651,22 +796,25 @@ namespace DeathDebt.Experimental.Contestants
             float gap = gapVec.magnitude - ride.radius;
             float threshold = director.Level02Cfg.platformBoardGap * (1f + traits.riskTolerance * 0.8f);
             State = $"riding, exit gap {gap:0.0}m";
-            edgeAllowedUntil = Mathf.Max(edgeAllowedUntil, Time.time + 0.25f);
-            moverVel.TryGetValue(ride.mover, out var rvel);
-            bool closing = Vector3.Dot(Flat(rvel), gapVec.normalized) > -0.3f; // never step off while the deck moves away from the exit
-            var offDock = L02DockGate.Near(off.Position, 1.2f);
-            if (offDock != null && !offDock.Open) closing = false;               // observable: the dock gate at the exit is still up
-            if (gap <= threshold && closing)
+            // TNC-NPC-007 P0-B F2: station-keeping. Stand at a staging point on the deck 0.7 m inside its EXIT end, at a walk,
+            // instead of steering at full speed toward the deck centre (22 of 34 riding falls left the deck at full run speed).
+            Careful = true; WantsSprint = false; OnDeck = true;
+            var stage = StagingPoint(ride, off, pos);
+            if (AlightWindow(ride, off, out bool small) && Flat(stage - pos).magnitude < 1.2f)
             {
+                // F6: step off only into a confirmed dock (exit gate open; deck slow or closing; gap within reach), at walk speed;
+                // Tick() cancels back onto the deck if the window closes before the feet are on static floor.
                 PlatformAlights++;
-                edgeAllowedUntil = Time.time + 1.6f;
-                if (gap > 0.5f) Jump("alight");
+                edgeAllowedUntil = Time.time + 0.6f;
+                if (!small) Jump("alight", false);
+                alightFrom = ride;
                 from = ride;
                 target = off;
                 targetSince = Time.time;
                 return off.Position;
             }
-            return ride.Position;
+            arrive = 0.6f;
+            return stage;
         }
 
         // =====================================================================================================

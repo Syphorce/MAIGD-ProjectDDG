@@ -29,6 +29,15 @@ namespace DeathDebt.Experimental.Contestants
         [Tooltip("Placement note for the catalog (why here, which trade-off).")]
         [TextArea] public string placementNote = "";
 
+        [Header("TNC-A7 interact cash box (TEMP)")]
+        [Tooltip("Claimed by HOLDING Interact in range (human) / standing at it for the same time (NPC), not by touch. Teaches Interact (A7 slide 3).")]
+        public bool requiresInteract;
+        [Min(0.1f)] public float interactHoldSeconds = 0.6f;
+        [System.NonSerialized] public float humanHold, npcHold;
+        [System.NonSerialized] public ContestantAgent npcHolder;
+        /// <summary>The human is in range of this interact box (drives the Interact prompt).</summary>
+        public bool HumanInRange { get; set; }
+
         public bool Available { get; private set; } = true;
         public string ClaimedBy { get; private set; } = "";
         public string State { get; private set; } = "available";

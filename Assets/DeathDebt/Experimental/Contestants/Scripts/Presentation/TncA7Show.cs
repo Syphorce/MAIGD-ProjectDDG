@@ -1,0 +1,613 @@
+using System.Collections.Generic;
+using System.Linq;
+using DeathDebt.Core.MinigameContracts;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+using UnityEngine.Video;
+
+namespace DeathDebt.Experimental.Contestants
+{
+    /// <summary>
+    /// TNC-A7 — the Assignment 7 show layer (HCD playtest feedback 2026-11-29), installed by the Director only when the A7 competition
+    /// sequence is active. It never changes rules: it reads the run, the courses and the contestants and drives presentation:
+    /// <list type="bullet">
+    /// <item><b>Opening (slide 2):</b> on Race 1's intro the run is held while a show camera cuts host → threat behind the line → course to
+    /// the FINISH; the host plays Show_Welcome / Show_Handoff, the crowd cheers, the lower third reads "Tonight's Competition / {stage}".</item>
+    /// <item><b>HUD (slides 2/9):</b> HP + shield as a stack at the lower left; module banners shown to the HUMAN only as they approach a
+    /// module's entrance and cleared on entry; tutorial prompts with the actual keyboard + gamepad bindings; a left notification area
+    /// for cash, chests and Contract events (≤ 4 lines, ≤ 3 s each).</item>
+    /// <item><b>Rank markers (slide 7):</b> crown on the CASH leader, devil horns on the cash last place (one <see cref="CashMarkers"/>).</item>
+    /// <item><b>Results → shop (slides 7/8):</b> on every intermission: a held CASH STANDINGS beat (human highlighted), a local game-show
+    /// video, then the opaque full-screen shop (gameplay HUD and race notices cleared); a curtain wipe only if the video fails.</item>
+    /// <item><b>Contracts (slide 9):</b> rotation across runs (no immediate repeats when alternatives exist), the offer panel collapses
+    /// after the decision, progress / completion / failure go to the notification area.</item>
+    /// <item><b>Finale (D-A7-01 / R-01):</b> after Race 3 the normal-path Victory bank happens, then the existing Final Gauntlet is entered
+    /// automatically through its own lifecycle (result, payout and ending screens unchanged).</item>
+    /// </list>
+    /// All timings TEMP.
+    /// </summary>
+    public class TncA7Show : MonoBehaviour
+    {
+        public static TncA7Show Instance { get; private set; }
+        public static bool Active => Instance != null && Instance.isActiveAndEnabled;
+
+        [Header("Timings (TEMP)")]
+        public float standingsMinSeconds = 3.5f, standingsMaxSeconds = 14f, holdWatchdogSeconds = 24f, finaleEnterDelay = 3.5f;
+        public float moduleBannerDistance = 12f;
+        [Tooltip("Player-controlled advance from the standings (Enter / Space / gamepad A) after the minimum time; it also auto-advances at the max.")]
+        public bool standingsPlayerAdvance = true;
+
+        ContestantDirector director; RunStateMachine run; MinigameContractHost contracts; InputRouter input;
+        readonly CashMarkers markers = new CashMarkers();
+        readonly HashSet<TncTutorialMark.Action> taught = new HashSet<TncTutorialMark.Action>();
+        readonly List<TncTutorialMark> marks = new List<TncTutorialMark>();
+        Level02Controller marksFor; bool introDone; float holdStartedAt = -1f;
+        enum Beat { None, Intro, Standings, Video, Shop, FinaleWait }
+        Beat beat;
+        /// <summary>QA: the current presentation beat (None / Intro / Standings / Video / Shop / FinaleWait).</summary>
+        public string BeatName => beat.ToString();
+        float shopOpenedAt = -1f;
+        string shopRaceLine = "RACE";
+        /// <summary>QA autopilot gate: the intermission may continue only after standings → video → shop (shop open ≥ 2.5 s).</summary>
+        public bool QaMayLeaveIntermission => beat == Beat.Shop && Time.unscaledTime - shopOpenedAt > 2.5f;
+        TncStatusStack status; TncCashStandings standings; TncRankMarkers rank;
+        VideoPlayer video; RenderTexture videoRt; GameObject videoCanvas;
+        readonly List<Canvas> hiddenCanvases = new List<Canvas>();
+        Camera showCam; float beatT;
+        ContractPhase lastPhase; int lastCount = -1; string lastContract;
+        float victoryAt = -1f;
+        public string Log { get { return string.Join("\n", log); } }
+        readonly List<string> log = new List<string>();
+        public int StandingsShown { get; private set; }
+        public int VideoPlays { get; private set; }
+        public int VideoFailures { get; private set; }
+        public int ShopsOpened { get; private set; }
+        public string LastStandingsHumanLine { get; private set; } = "";
+
+        public static TncA7Show Install(ContestantDirector d)
+        {
+            if (Instance != null) return Instance;
+            var go = new GameObject("TNC A7 Show (presentation)");
+            var s = go.AddComponent<TncA7Show>();
+            s.director = d;
+            return s;
+        }
+
+        void Awake() { Instance = this; }
+
+        void Start()
+        {
+            run = director != null ? director.run : FindFirstObjectByType<RunStateMachine>();
+            contracts = run != null ? run.contractHost : null;
+            input = FindFirstObjectByType<InputRouter>();
+            status = TncStatusStack.Ensure(); standings = TncCashStandings.Ensure(); rank = TncRankMarkers.Ensure();
+            TncNotificationStack.Ensure(); TncControlPrompt.Ensure(); TncModuleBanner.Ensure(); TncLowerThird.Ensure();
+            A7DoorBlast.Ensure();
+            if (run != null) { run.StateChanged += OnState; run.RunStarted += OnRunStarted; }
+            if (contracts != null) contracts.Changed += OnContract;
+            CardSelectionController.ExternalEffectApplied += OnCard;
+            var cards = FindFirstObjectByType<CardSelectionController>();
+            if (cards != null) cards.PicksReset += A7Economy.ResetForRun;
+            MinigameContractHost.CompactAfterDecision = true;
+            MinigameContractHost.MultiplierFilter = m => 1m + (m - 1m) * (1m + (decimal)A7Economy.Human.contractPercent / 100m);
+            NarrativeDirector.CompetitionName = () => CurrentTitle(true);
+            QualificationShow.SuppressCrown = true;
+            Note("installed");
+        }
+
+        void OnDestroy()
+        {
+            if (run != null) { run.StateChanged -= OnState; run.RunStarted -= OnRunStarted; }
+            if (contracts != null) contracts.Changed -= OnContract;
+            CardSelectionController.ExternalEffectApplied -= OnCard;
+            MinigameContractHost.CompactAfterDecision = false; MinigameContractHost.MultiplierFilter = null;
+            NarrativeDirector.CompetitionName = null; QualificationShow.SuppressCrown = false;
+            if (videoRt != null) videoRt.Release();
+            if (Instance == this) Instance = null;
+        }
+
+        void Note(string s) { log.Add($"{Time.unscaledTime:0.00} {s}"); Debug.Log("[A7] " + s); }
+
+        string CurrentTitle(bool titleCase)
+        {
+            var st = director != null ? director.CurrentStage : null;
+            string t = st != null ? st.Title : "Tonight's Show";
+            if (!titleCase) return t;
+            return System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(t.ToLowerInvariant());
+        }
+
+        // =========================================================================================== run lifecycle
+
+        void OnRunStarted()
+        {
+            A7Economy.ResetForRun();
+            markers.Reset();
+            taught.Clear(); introDone = false; victoryAt = -1f;
+            TncNotificationStack.ClearAll(); TncControlPrompt.HideAll(); TncModuleBanner.Hide();
+            PlanContracts();
+            Note("run started: economy boosts reset, contract plan " + (contracts != null ? string.Join(",", contracts.offeredIdsByMinigame.Select(x => x ?? "-")) : "n/a"));
+        }
+
+        void OnState(RunState s)
+        {
+            if (s == RunState.Intro && director != null && director.CurrentStage != null && director.CurrentStage.number == 1 && !introDone && !run.InFinale) BeginIntro();
+            if (s == RunState.Intermission) BeginStandings();
+            if (s != RunState.Intermission && (beat == Beat.Shop || beat == Beat.Standings || beat == Beat.Video)) EndShop();
+            if (s == RunState.Victory) { victoryAt = Time.unscaledTime; beat = Beat.FinaleWait; Note($"victory: finale offered {run.FinaleOffered}"); }
+            if (s == RunState.Wave) { TncLowerThird.Hide(); }
+            if (s == RunState.Ending || s == RunState.FinaleResult || s == RunState.Defeat) { TncModuleBanner.Hide(); TncControlPrompt.HideAll(); Note("run ended in " + s); }
+        }
+
+        // =========================================================================================== frame
+
+        void Update()
+        {
+            if (director == null || run == null) return;
+            TickHud();
+            TickMarkers();
+            switch (beat)
+            {
+                case Beat.Intro: TickIntro(); break;
+                case Beat.Standings: case Beat.Video: TickTransition(); break;
+                case Beat.FinaleWait: TickFinale(); break;
+            }
+            if (beat == Beat.Shop) StyleShop();
+        }
+
+        // ---- HUD: status stack, module banner, tutorial
+        void TickHud()
+        {
+            bool gameplay = run.State == RunState.Wave || run.State == RunState.Intro || run.State == RunState.Resolve;
+            if (status != null)
+            {
+                status.SetVisible(gameplay && beat != Beat.Intro);
+                if (director.humanHealth != null)
+                {
+                    status.SetHealth(director.humanHealth.Current, director.humanHealth.Max);
+                    status.SetShield(director.humanHealth.GuardCharges, director.humanHealth.maxGuardCharges);
+                }
+            }
+            HideToolkitHealth();
+            var lv = director.Level02;
+            var h = director.human;
+            if (lv == null || h == null || !lv.IsLive || lv.HumanQualified || run.State != RunState.Wave)
+            {
+                if (TncModuleBanner.Current != null) TncModuleBanner.Hide();
+                if (run.State != RunState.Wave) TncControlPrompt.HideAll();
+                return;
+            }
+            var pos = h.transform.position;
+            // module banner: the next module whose entrance is within reach AHEAD of the human (never NPC-driven, never distant)
+            string show = null, header = null;
+            for (int i = 0; i < lv.PhaseCount; i++)
+            {
+                var m = lv.PhaseModule(i);
+                if (m == null) continue;
+                var l = m.transform.InverseTransformPoint(pos);
+                if (l.z < 0f && l.z > -moduleBannerDistance && Mathf.Abs(l.y) < 6f) { show = m.displayName.ToUpperInvariant(); header = $"MODULE {i + 1} OF {lv.PhaseCount}"; break; }
+            }
+            if (show != null) TncModuleBanner.Show(header, show); else if (TncModuleBanner.Current != null) TncModuleBanner.Hide();
+            // tutorial marks of this course (human only, once per run, in course order)
+            if (marksFor != lv) { marks.Clear(); if (lv.levelRoot != null) marks.AddRange(lv.levelRoot.GetComponentsInChildren<TncTutorialMark>(true)); marksFor = lv; }
+            foreach (var mk in marks)
+            {
+                if (mk == null || taught.Contains(mk.action)) continue;
+                var d = mk.transform.position - pos; d.y = 0f;
+                if (d.magnitude > mk.radius) continue;
+                taught.Add(mk.action);
+                ShowPrompt(mk.action, mk.seconds);
+            }
+            ClearPromptOnUse();
+        }
+
+        string promptKey;
+        void ShowPrompt(TncTutorialMark.Action a, float seconds)
+        {
+            switch (a)
+            {
+                case TncTutorialMark.Action.MoveSprint:
+                    TncControlPrompt.Show("move", "Move", Caps(input?.Move, true), seconds);
+                    TncControlPrompt.Show("sprint", "Sprint", Caps(input?.SprintHold, false, input?.SprintToggle), seconds + 1f);
+                    promptKey = "sprint"; break;
+                case TncTutorialMark.Action.Jump: TncControlPrompt.Show("jump", "Jump", Caps(input?.Jump, false), seconds); promptKey = "jump"; break;
+                case TncTutorialMark.Action.CrouchSlide: TncControlPrompt.Show("slide", "Crouch / Slide", Caps(input?.Crouch, false), seconds); promptKey = "slide"; break;
+                case TncTutorialMark.Action.Interact: TncControlPrompt.Show("interact", "Hold to open the cash box", Caps(input?.Interact, false), seconds + 2f); promptKey = "interact"; break;
+            }
+            Note($"tutorial prompt {a}: {string.Join(" | ", PromptCaps(a))}");
+        }
+
+        string[] PromptCaps(TncTutorialMark.Action a) =>
+            a == TncTutorialMark.Action.Jump ? Caps(input?.Jump, false) : a == TncTutorialMark.Action.CrouchSlide ? Caps(input?.Crouch, false)
+            : a == TncTutorialMark.Action.Interact ? Caps(input?.Interact, false) : Caps(input?.Move, true);
+
+        void ClearPromptOnUse()
+        {
+            if (promptKey == null || input == null) return;
+            InputAction act = promptKey == "jump" ? input.Jump : promptKey == "slide" ? input.Crouch : promptKey == "interact" ? input.Interact : promptKey == "sprint" ? input.SprintHold : null;
+            if (act != null && act.WasPerformedThisFrame()) { TncControlPrompt.Hide(promptKey); if (promptKey == "sprint") TncControlPrompt.Hide("move"); promptKey = null; }
+        }
+
+        /// <summary>Key-cap labels read from the ACTIVE bindings: one keyboard/mouse cap and one gamepad cap (Xbox naming).</summary>
+        public static string[] Caps(InputAction a, bool composite, InputAction alt = null)
+        {
+            var list = new List<string>();
+            string kb = null, pad = null;
+            foreach (var act in new[] { a, alt })
+            {
+                if (act == null) continue;
+                for (int i = 0; i < act.bindings.Count; i++)
+                {
+                    var b = act.bindings[i];
+                    if (b.isPartOfComposite) continue;
+                    string path = b.effectivePath ?? "";
+                    bool isPad = path.StartsWith("<Gamepad>");
+                    bool isKb = path.StartsWith("<Keyboard>") || path.StartsWith("<Mouse>") || b.isComposite;
+                    if (isPad && pad == null) pad = PadName(path);
+                    else if (isKb && kb == null) kb = b.isComposite ? CompositeText(act, i) : act.GetBindingDisplayString(i);
+                }
+            }
+            if (!string.IsNullOrEmpty(kb)) list.Add(kb);
+            if (!string.IsNullOrEmpty(pad)) list.Add(pad);
+            return list.ToArray();
+        }
+
+        static string CompositeText(InputAction a, int compositeIndex)
+        {
+            var parts = new List<string>();
+            for (int j = compositeIndex + 1; j < a.bindings.Count && a.bindings[j].isPartOfComposite; j++) parts.Add(a.GetBindingDisplayString(j));
+            return parts.Count > 0 ? string.Join("", parts.Take(4)) : a.GetBindingDisplayString(compositeIndex);
+        }
+
+        static string PadName(string path)
+        {
+            string c = path.Substring(path.IndexOf('/') + 1);
+            switch (c)
+            {
+                case "buttonSouth": return "A"; case "buttonEast": return "B"; case "buttonWest": return "X"; case "buttonNorth": return "Y";
+                case "leftStickPress": return "L3"; case "rightStickPress": return "R3"; case "leftStick": return "Left Stick"; case "rightStick": return "Right Stick";
+                case "leftShoulder": return "LB"; case "rightShoulder": return "RB"; case "leftTrigger": return "LT"; case "rightTrigger": return "RT";
+                case "start": return "Menu"; case "select": return "View";
+                default: return c;
+            }
+        }
+
+        UIDocument loopDoc;
+        void HideToolkitHealth()
+        {
+            if (loopDoc == null) { var lh = FindFirstObjectByType<LoopHudView>(); if (lh != null) loopDoc = lh.GetComponent<UIDocument>(); }
+            var root = loopDoc != null ? loopDoc.rootVisualElement : null;
+            if (root == null) return;
+            var hp = root.Q("health-panel"); if (hp != null) hp.style.opacity = 0f; // replaced by the lower-left stack (A7 slide 2)
+        }
+
+        // ---- rank markers (one cash ranking for crown, horns and standings)
+        readonly List<Entry> entries = new List<Entry>();
+        List<string> lastOrder = new List<string>();
+        void BuildEntries()
+        {
+            entries.Clear();
+            long hc = run.Economy != null ? run.Economy.CarriedCash : 0;
+            if (director.humanHealth != null && !director.humanHealth.IsDefeated) entries.Add(new Entry(Level02Controller.HumanId, hc, 0));
+            foreach (var a in director.Roster) if (a != null && a.InRoster && a.Alive) entries.Add(new Entry(a.DisplayName, a.Purse.carriedCash, a.Number));
+        }
+
+        void TickMarkers()
+        {
+            if (rank == null) return;
+            bool show = run.State == RunState.Wave || run.State == RunState.Intro || run.State == RunState.Resolve;
+            if (!show) { rank.SetLeader(null); rank.SetLast(null); return; }
+            BuildEntries();
+            var (lead, last) = markers.Update(entries);
+            rank.SetLeader(TransformOf(lead));
+            rank.SetLast(TransformOf(last));
+        }
+
+        Transform TransformOf(string id)
+        {
+            if (id == null) return null;
+            if (id == Level02Controller.HumanId) return director.human != null ? director.human.transform : null;
+            foreach (var a in director.Roster) if (a != null && a.DisplayName == id) return a.transform;
+            return null;
+        }
+
+        /// <summary>QA / standings: the current ranking (the same rule the markers use).</summary>
+        public List<string> Ranking()
+        {
+            BuildEntries();
+            var order = CashRanking.Rank(entries, lastOrder);
+            lastOrder = order;
+            return order;
+        }
+
+        // =========================================================================================== opening
+
+        void BeginIntro()
+        {
+            var lv = director.Level02;
+            var set = lv != null && lv.levelRoot != null ? lv.levelRoot.GetComponentInChildren<TncHostSet>(true) : null;
+            if (set == null || !run.HoldForPresentation()) { introDone = true; return; }
+            introDone = true; beat = Beat.Intro; beatT = 0f; holdStartedAt = Time.unscaledTime;
+            if (showCam == null)
+            {
+                var go = new GameObject("A7 Show Camera");
+                showCam = go.AddComponent<Camera>();
+                showCam.depth = 50; showCam.fieldOfView = 50f; showCam.farClipPlane = 400f;
+            }
+            showCam.enabled = true;
+            hostSet = set;
+            set.PlayHost(set.welcomeState);
+            set.Cheer(5f);
+            TncLowerThird.Show("Tonight's Competition", CurrentTitle(true), 6.2f);
+            TncCompetitionAudio.Play(TncCompetitionAudio.Cue.CrowdCheer);
+            Note($"opening: host + crowd + lower third '{CurrentTitle(true)}' (run held)");
+        }
+
+        TncHostSet hostSet;
+        static readonly float[] Shots = { 2.6f, 2.0f, 2.6f }; // host, threat, course (s, unscaled)
+        void TickIntro()
+        {
+            beatT += Mathf.Min(Time.unscaledDeltaTime, 0.1f); // a load hitch never skips the shots (seg1: one 13.7 s frame ended the opening)
+            float t = beatT; int shot = t < Shots[0] ? 0 : t < Shots[0] + Shots[1] ? 1 : t < Shots[0] + Shots[1] + Shots[2] ? 2 : 3;
+            if (hostSet != null && showCam != null && shot < 3)
+            {
+                var (p, look) = shot == 0 ? (hostSet.shotHost, hostSet.lookHost) : shot == 1 ? (hostSet.shotThreat, hostSet.lookThreat) : (hostSet.shotCourse, hostSet.lookCourse);
+                float local = shot == 0 ? t : shot == 1 ? t - Shots[0] : t - Shots[0] - Shots[1];
+                var drift = (shot == 2 ? Vector3.forward * 1.2f : Vector3.right * 0.25f) * local;
+                showCam.transform.position = p.position + drift;
+                showCam.transform.rotation = Quaternion.LookRotation(look.position - showCam.transform.position);
+                if (shot == 2 && local < 0.05f) hostSet.PlayHost(hostSet.handoffState);
+            }
+            if (shot >= 3 || Time.unscaledTime - holdStartedAt > holdWatchdogSeconds)
+            {
+                if (showCam != null) showCam.enabled = false;
+                run.ReleasePresentation();
+                beat = Beat.None;
+                Note($"opening done after {beatT:0.0} s: hand-off to player control");
+            }
+        }
+
+        // =========================================================================================== standings → video → shop
+
+        void BeginStandings()
+        {
+            if (beat == Beat.Standings || beat == Beat.Video || beat == Beat.Shop) return;
+            HideGameplayCanvases(true);
+            TncNotificationStack.SetHidden(true); TncControlPrompt.HideAll(); TncModuleBanner.Hide(); TncLowerThird.Hide();
+            if (!run.HoldForPresentation()) { OpenShop("hold refused"); return; }
+            holdStartedAt = Time.unscaledTime;
+            beat = Beat.Standings;
+            var order = Ranking();
+            var rows = new List<TncCashStandings.Row>();
+            BuildEntries();
+            foreach (var id in order)
+            {
+                var e = entries.First(x => x.id == id);
+                rows.Add(new TncCashStandings.Row { id = id, name = id == Level02Controller.HumanId ? "YOU" : "Contestant " + id, cash = e.cash, color = ColorOf(id), eliminated = false });
+            }
+            int place = order.IndexOf(Level02Controller.HumanId) + 1;
+            LastStandingsHumanLine = place > 0 ? $"place {place} of {order.Count}, ${rows[place - 1].cash:N0}" : "human not ranked";
+            var st = director.StageAt(run.MinigameIndex);
+            string sub = st != null ? $"AFTER RACE {st.number} · {CurrentTitle(false)}" : "RESULTS";
+            shopRaceLine = st != null ? $"RACE {st.number} · {CurrentTitle(false).ToUpperInvariant()}" : "RACE";
+            standings.Show(sub, rows, Level02Controller.HumanId, standingsMinSeconds, standingsPlayerAdvance, () => { if (beat == Beat.Standings) BeginVideo(); });
+            StandingsShown++;
+            TncCompetitionAudio.Play(TncCompetitionAudio.Cue.CrowdCheer);
+            Note($"standings shown ({rows.Count} rows; human {LastStandingsHumanLine})");
+        }
+
+        Color ColorOf(string id)
+        {
+            if (id == Level02Controller.HumanId) return TncUniformTint.HumanTeal;
+            foreach (var a in director.Roster) if (a != null && a.DisplayName == id) return TncUniformTint.NpcPalette[Mathf.Abs(a.Number - 2) % TncUniformTint.NpcPalette.Length];
+            return Color.gray;
+        }
+
+        void BeginVideo()
+        {
+            standings.Hide();
+            beat = Beat.Video;
+            var clip = Resources.Load<VideoClip>("TncA7/tnc_shop_stinger");
+            if (clip == null) { VideoFailures++; Note("video clip missing: curtain fallback"); OpenShop("no clip"); return; }
+            if (video == null)
+            {
+                videoCanvas = new GameObject("A7 Stinger Canvas", typeof(RectTransform));
+                var cv = videoCanvas.AddComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceOverlay; cv.sortingOrder = 100;
+                var raw = new GameObject("Stinger", typeof(RectTransform), typeof(UnityEngine.UI.RawImage));
+                raw.transform.SetParent(videoCanvas.transform, false);
+                var rt = (RectTransform)raw.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+                videoRt = new RenderTexture(1920, 1080, 0);
+                raw.GetComponent<UnityEngine.UI.RawImage>().texture = videoRt;
+                video = videoCanvas.AddComponent<VideoPlayer>();
+                video.playOnAwake = false; video.isLooping = false; video.renderMode = VideoRenderMode.RenderTexture; video.targetTexture = videoRt;
+                video.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime; video.audioOutputMode = VideoAudioOutputMode.None;
+                video.errorReceived += (vp, msg) => { VideoFailures++; Note("video error: " + msg); if (beat == Beat.Video) OpenShop("video error"); };
+                video.loopPointReached += vp => { if (beat == Beat.Video) OpenShop("video complete"); };
+            }
+            videoCanvas.SetActive(true);
+            video.clip = clip;
+            videoStartedAt = Time.unscaledTime;
+            video.Play();
+            VideoPlays++;
+            Note("stinger video playing");
+        }
+
+        float videoStartedAt;
+        void TickTransition()
+        {
+            // watchdogs: a stuck standings / a video that never ends can never lock the shop
+            if (beat == Beat.Standings && Time.unscaledTime - holdStartedAt > standingsMaxSeconds) { Note("standings auto-advance (max time)"); BeginVideo(); }
+            if (beat == Beat.Video && (Time.unscaledTime - videoStartedAt > 4.5f || video != null && !video.isPlaying && Time.unscaledTime - videoStartedAt > 1.5f && video.frame <= 0))
+            { VideoFailures++; Note("video watchdog: curtain fallback"); OpenShop("video watchdog"); }
+            if (Time.unscaledTime - holdStartedAt > holdWatchdogSeconds) OpenShop("hold watchdog");
+        }
+
+        void OpenShop(string why)
+        {
+            if (beat == Beat.Shop) return;
+            if (video != null && video.isPlaying) video.Stop();
+            if (videoCanvas != null) videoCanvas.SetActive(false);
+            standings.Hide();
+            beat = Beat.Shop;
+            run.ReleasePresentation();
+            ShopsOpened++; shopOpenedAt = Time.unscaledTime;
+            StyleShop();
+            Note($"shop opened ({why}); offers {run.Offers.Count}");
+        }
+
+        void EndShop()
+        {
+            if (video != null && video.isPlaying) video.Stop();
+            if (videoCanvas != null) videoCanvas.SetActive(false);
+            standings.Hide();
+            if (run.PresentationHeld) run.ReleasePresentation();
+            HideGameplayCanvases(false);
+            TncNotificationStack.SetHidden(false);
+            beat = Beat.None;
+        }
+
+        void HideGameplayCanvases(bool hide)
+        {
+            if (hide)
+            {
+                hiddenCanvases.Clear();
+                foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                {
+                    if (c == null || !c.enabled || !c.isRootCanvas) continue;
+                    if (c.GetComponent<TncCashStandings>() != null || (videoCanvas != null && c.gameObject == videoCanvas)) continue;
+                    c.enabled = false; hiddenCanvases.Add(c);
+                }
+            }
+            else
+            {
+                foreach (var c in hiddenCanvases) if (c != null) c.enabled = true;
+                hiddenCanvases.Clear();
+            }
+        }
+
+        /// <summary>The inner-loop shop as an opaque full-screen page (A7 slide 8). Style only: LoopHudView keeps its own logic.</summary>
+        void StyleShop()
+        {
+            if (loopDoc == null) { var lh = FindFirstObjectByType<LoopHudView>(); if (lh != null) loopDoc = lh.GetComponent<UIDocument>(); }
+            var root = loopDoc != null ? loopDoc.rootVisualElement : null;
+            var ov = root != null ? root.Q("intermission-overlay") : null;
+            if (ov == null) return;
+            ov.style.position = Position.Absolute;
+            ov.style.left = 0; ov.style.top = 0; ov.style.right = 0; ov.style.bottom = 0;
+            ov.style.backgroundColor = new Color(0.106f, 0.102f, 0.235f, 1f);
+            ov.BringToFront();
+            // A7 presentation pass (seg4 evidence): the production shop is laid out for TWO offers ([1] [2]; key [3] = repay half).
+            // Three cards: shrink them to fit the row; the third is bought by click or gamepad focus (labelled so), never by key 3.
+            var row = ov.Q("offer-row");
+            if (row != null)
+            {
+                row.style.flexWrap = Wrap.NoWrap;
+                int i = 0;
+                foreach (var card in row.Children())
+                {
+                    if (!card.ClassListContains("offer-card")) continue;
+                    card.style.flexGrow = 1; card.style.flexShrink = 1; card.style.flexBasis = new StyleLength(new Length(31f, LengthUnit.Percent));
+                    card.style.minWidth = 0; card.style.maxWidth = new StyleLength(new Length(33f, LengthUnit.Percent));
+                    if (i == 2) { var key = card.Q<Label>(className: "offer-key"); if (key != null && key.text == "[3]") key.text = "[CLICK / PAD]"; }
+                    i++;
+                }
+            }
+            // Stale production text: no "SURVIVAL" in the A7 shop; the instruction line matches the three cards.
+            ov.Query<Label>().ForEach(l =>
+            {
+                if (l.text == null) return;
+                if (l.text.StartsWith("MINIGAME ") && l.text.Contains("COMPLETE")) l.text = shopRaceLine + " · COMPLETE";
+                else if (l.text.StartsWith("MINIGAME ") && l.text.Contains("FAILED")) l.text = shopRaceLine + " · OUT";
+                else if (l.text.StartsWith("Choose ONE: buy a card [1] [2]")) l.text = l.text.Replace("buy a card [1] [2]", "buy a card [1] [2] (third card: click / gamepad)");
+            });
+        }
+
+        // =========================================================================================== finale
+
+        void TickFinale()
+        {
+            if (run.State != RunState.Victory) { if (run.InFinale) { beat = Beat.None; Note("finale entered"); } return; }
+            if (!run.FinaleOffered) { if (Time.unscaledTime - victoryAt > 1f && victoryAt > 0f) { Note("victory without a finale offer (FinalUnlocked false): no finale"); victoryAt = -1f; } return; }
+            if (Time.unscaledTime - victoryAt < finaleEnterDelay) return;
+            if (run.EnterFinale()) { Note("Final Gauntlet entered automatically (D-A7-01 / R-01)"); TncLowerThird.Show("The Final Game", "The Final Gauntlet", 4f); beat = Beat.None; }
+        }
+
+        // =========================================================================================== economy cards
+
+        void OnCard(CardDefinition card, int picks)
+        {
+            float pct = card.amount * 100f * picks;
+            switch (card.effect)
+            {
+                case CardEffect.CashPickupBoost: A7Economy.Human.cashPickupPercent = pct; break;
+                case CardEffect.TreasureBoost: A7Economy.Human.treasurePercent = pct; break;
+                case CardEffect.ContractBoost: A7Economy.Human.contractPercent = pct; break;
+                default: return;
+            }
+            Note($"card {card.displayName} ×{picks}: {card.effect} = +{pct:0}%");
+        }
+
+        // =========================================================================================== contracts
+
+        static readonly string PlanPref = "TNC.A7.LastContractPlan";
+        void PlanContracts()
+        {
+            if (contracts == null || director == null || run.path == null) return;
+            var slots = new List<StageSlot>();
+            for (int i = 0; i < run.path.minigames.Count; i++)
+            {
+                var lvDef = run.path.minigames[i];
+                slots.Add(new StageSlot(i, lvDef != null ? lvDef.ToObjectiveSpec().type.ToString() : null, false));
+            }
+            var catalog = new List<ContractOption>
+            {
+                new ContractOption("CC-01"), new ContractOption("CC-02"), new ContractOption("CC-04"), new ContractOption("CC-05", "Survival"),
+            };
+            var prev = (PlayerPrefs.GetString(PlanPref, "") ?? "").Split(',').ToList();
+            int seed = System.Environment.TickCount ^ (run.Session != null ? run.Session.RunId.GetHashCode() : 0);
+            var plan = ContractRotation.Plan(seed, slots, catalog, prev);
+            contracts.offeredIdsByMinigame = plan.ToArray();
+            PlayerPrefs.SetString(PlanPref, string.Join(",", plan.Select(x => x ?? "")));
+            Note($"contract rotation: slots {string.Join("/", slots.Select(s => s.objectiveType))}, previous [{string.Join(",", prev)}] → [{string.Join(",", plan.Select(x => x ?? "-"))}]");
+        }
+
+        void OnContract()
+        {
+            if (contracts == null) return;
+            var phase = contracts.Phase;
+            var cur = contracts.Current;
+            string title = cur != null ? cur.Title : lastContract;
+            if (phase != lastPhase)
+            {
+                if (phase == ContractPhase.Confirmed) TncNotificationStack.Push("contract", $"CONTRACT ACCEPTED · {title}", TncNotificationStack.Kind.ContractProgress);
+                else if (phase == ContractPhase.Declined) TncNotificationStack.Push("contract", "Contract declined · normal payout", TncNotificationStack.Kind.Info);
+                else if (phase == ContractPhase.Live && cur != null) TncNotificationStack.Push("contract", $"{title} · {Goal(cur, 0)}", TncNotificationStack.Kind.ContractProgress);
+                else if (phase == ContractPhase.Frozen && contracts.LastResult != null)
+                {
+                    if (contracts.LastResult.Outcome == ContractOutcome.Earned) { TncNotificationStack.Push("contract", $"CONTRACT COMPLETE · {title}", TncNotificationStack.Kind.ContractComplete); TncCompetitionAudio.Play(TncCompetitionAudio.Cue.CrowdCheer); }
+                    else if (contracts.LastResult.Outcome == ContractOutcome.Forfeited) TncNotificationStack.Push("contract", $"Contract failed · {title} (bonus lost)", TncNotificationStack.Kind.ContractFailed);
+                }
+                Note($"contract {title}: {lastPhase} → {phase}{(phase == ContractPhase.Frozen && contracts.LastResult != null ? " outcome " + contracts.LastResult.Outcome : "")}");
+                lastPhase = phase; lastCount = contracts.Count;
+            }
+            else if (phase == ContractPhase.Live && cur != null && contracts.Count != lastCount)
+            {
+                lastCount = contracts.Count;
+                TncNotificationStack.Push("contract", $"{title} · {Goal(cur, contracts.Count)}", TncNotificationStack.Kind.ContractProgress);
+                Note($"contract progress {title}: {contracts.Count}");
+            }
+            if (cur != null) lastContract = cur.Title;
+        }
+
+        static string Goal(LoadedContract c, int count)
+        {
+            var d = c.Definition;
+            switch (d.Metric)
+            {
+                case ContractMetric.HitInstances: return count > d.Target ? $"{count} hits — bonus lost" : $"HITS {count} / {d.Target}";
+                case ContractMetric.HealthLossEvents: return count == 0 ? "no damage so far" : "hit taken — bonus lost";
+                default: return "finish to earn the bonus";
+            }
+        }
+    }
+}

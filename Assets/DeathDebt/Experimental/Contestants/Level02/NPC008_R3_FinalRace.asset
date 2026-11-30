@@ -1,0 +1,211 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: NPC008_R3_FinalRace
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: 3925bc825a9cbee12a83600249271589
+    enabled: 1
+    label: L02 R3-M02 R3M02-HL
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 2
+    position: {x: 782, y: 1.6, z: 76}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: 23fc6abdf2694bad3335b7a94feef287
+    enabled: 1
+    label: L02 R3-M02 R3M02-HR
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 2
+    position: {x: 798, y: 1.6, z: 78}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: 99af923fa07ee58bf94cbd202645518b
+    enabled: 1
+    label: L02 R3-M03 R3M03-W
+    hazard: {fileID: 11400000, guid: 47ffdfc6cbd54524498784522b2feb01, type: 2}
+    family: 0
+    position: {x: 782, y: 0.775, z: 98}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: aed3ccbdf1caf91d91de31b74ab081e2
+    enabled: 1
+    label: L02 R3-M03 R3M03-E
+    hazard: {fileID: 11400000, guid: 47ffdfc6cbd54524498784522b2feb01, type: 2}
+    family: 0
+    position: {x: 798, y: 0.775, z: 98}
+    mountEuler: {x: -90, y: 90, z: 0}
+  externalRulesetId: 
+  levelId: a8832ffe52025ced9ac20c7337badfd8
+  displayName: 'Race 3: The Final Race'
+  formatVersion: 2
+  arena: {fileID: 0}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 0
+    timeLimitSeconds: 120
+    requiredCount: 1
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers:
+  - markerId: bd39905d7d53968f54c79d8a33d13de6
+    label: L02 Final Area
+    kind: 1
+    position: {x: 790, y: 151.5}
+    radius: 2.2
+  damageOverrides: []
+  economy:
+    payout: 15000
+    penalty: 0
+    financialPenalty: 5000
+    healthPenalty: 10
+    briefing: 
+  hazards:
+    waves:
+    - label: Fractured Bridge
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R3-M01
+      enabled: 1
+      mode: 1
+      groups: []
+    - label: Sweeping Arm
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R3-M02
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: c6bc9d1a8904a21f00be58d9b899c2b7
+        name: Homing turrets (2 Cone cannons on pylons)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: c5f2bf51b48ce3734402b153ca795a92
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+          cannonId: 3925bc825a9cbee12a83600249271589
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1.5
+          interval: 6.5
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+        - spawnerId: adc9375ad4210a63598efddc124a462b
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+          cannonId: 23fc6abdf2694bad3335b7a94feef287
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 4.75
+          interval: 6.5
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+    - label: Cross Fire Atrium
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R3-M03
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: f0ca40c7fa0486dfb0c9aea523ee2814
+        name: Crossing Linear cannons (2, west + east, fire in the floor's quiet
+          beat)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 25d4acb408142ed865eaefb4e753aab9
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 47ffdfc6cbd54524498784522b2feb01, type: 2}
+          cannonId: 99af923fa07ee58bf94cbd202645518b
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 8.1
+          interval: 10
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+        - spawnerId: 2b45c4e9b6287697180aa768bced8ee4
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 47ffdfc6cbd54524498784522b2feb01, type: 2}
+          cannonId: aed3ccbdf1caf91d91de31b74ab081e2
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 8.7
+          interval: 10
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+    - label: Compression Run
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R3-M04
+      enabled: 1
+      mode: 1
+      groups: []
+    - label: Treasure Finish
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R3-M05
+      enabled: 1
+      mode: 1
+      groups: []
+  powerUps:
+    events: []

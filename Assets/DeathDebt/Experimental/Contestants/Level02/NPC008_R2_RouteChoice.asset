@@ -1,0 +1,318 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00e778e408a4c8845803867b68d50fef, type: 3}
+  m_Name: NPC008_R2_RouteChoice
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.DeathDebtLevelDefinition
+  cannons:
+  - cannonId: 5e6108f22d582d55c35d07a52b7b834e
+    enabled: 1
+    label: L02 R2-M01 R2M01-C1
+    hazard: {fileID: 11400000, guid: e49be1794bd45de4da8d25f581e8abfe, type: 2}
+    family: 0
+    position: {x: 696, y: 7.2, z: 15}
+    mountEuler: {x: 180, y: 0, z: 0}
+  - cannonId: be00caacecc2a339db6bab8cf8831294
+    enabled: 1
+    label: L02 R2-M01 R2M01-C2
+    hazard: {fileID: 11400000, guid: e49be1794bd45de4da8d25f581e8abfe, type: 2}
+    family: 0
+    position: {x: 704, y: 7.2, z: 20}
+    mountEuler: {x: 180, y: 0, z: 0}
+  - cannonId: 091aed52c492ddb1919bbcc4946d48eb
+    enabled: 1
+    label: L02 R2-M01 R2M01-C3
+    hazard: {fileID: 11400000, guid: e49be1794bd45de4da8d25f581e8abfe, type: 2}
+    family: 0
+    position: {x: 696, y: 7.2, z: 25}
+    mountEuler: {x: 180, y: 0, z: 0}
+  - cannonId: 5e43051ff6492b435211cee61ba1066d
+    enabled: 1
+    label: L02 R2-M01 R2M01-C4
+    hazard: {fileID: 11400000, guid: e49be1794bd45de4da8d25f581e8abfe, type: 2}
+    family: 0
+    position: {x: 704, y: 7.2, z: 30}
+    mountEuler: {x: 180, y: 0, z: 0}
+  - cannonId: 50600d01c675f4297e4b2c3ee30fb02f
+    enabled: 1
+    label: L02 R2-M02 M02-L
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 690.82, y: 1.5, z: 39.6}
+    mountEuler: {x: -90, y: -90, z: 0}
+  - cannonId: 4f13e3f73893c6e020e3c3d25c725934
+    enabled: 1
+    label: L02 R2-M02 M02-R
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 709.18, y: 1.5, z: 44.6}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: 9868ab2891f1fbe2446d771f37d25c5e
+    enabled: 1
+    label: L02 R2-M03 R2M03-C
+    hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+    family: 2
+    position: {x: 709.18, y: 1.5, z: 66.2}
+    mountEuler: {x: -90, y: 90, z: 0}
+  - cannonId: 59837fd1f022ea014a7e5608798776ee
+    enabled: 1
+    label: L02 R2-M04 S2M04-L
+    hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+    family: 1
+    position: {x: 690.82, y: 1.5, z: 86.6}
+    mountEuler: {x: -90, y: -90, z: 0}
+  externalRulesetId: 
+  levelId: 19f94e5972350c149ff1743ae269b6d3
+  displayName: 'Race 2: Route Choice'
+  formatVersion: 2
+  arena: {fileID: 0}
+  rules:
+    gameMode: 0
+    seed: 0
+    entrySeparationDegrees: 30
+    authoredMaxWaitSeconds: 2
+    authoredReleaseGapSeconds: 0.25
+  objective:
+    type: 0
+    timeLimitSeconds: 120
+    requiredCount: 1
+    requiredSeconds: 10
+    areaMode: 0
+    markerLabels: []
+    order: 0
+    components: []
+  markers:
+  - markerId: bd39905d7d53968f54c79d8a33d13de6
+    label: L02 Final Area
+    kind: 1
+    position: {x: 700, y: 132.6}
+    radius: 2.2
+  damageOverrides: []
+  economy:
+    payout: 15000
+    penalty: 0
+    financialPenalty: 5000
+    healthPenalty: 10
+    briefing: 
+  hazards:
+    waves:
+    - label: Cannon Lane
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R2-M01
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: 4f246b9642ac688ae6a1ca25f8f8c3eb
+        name: Ceiling turrets (4 aimed Cube cannons) over pillar cover
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: de245f749dd04b1b4f225a9c60b74979
+          enabled: 1
+          hazard: {fileID: 11400000, guid: e49be1794bd45de4da8d25f581e8abfe, type: 2}
+          cannonId: 5e6108f22d582d55c35d07a52b7b834e
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 0.8
+          interval: 3.4
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+        - spawnerId: 162001cb0f96bcb7759d888c86f850b6
+          enabled: 1
+          hazard: {fileID: 11400000, guid: e49be1794bd45de4da8d25f581e8abfe, type: 2}
+          cannonId: be00caacecc2a339db6bab8cf8831294
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1.6
+          interval: 3.4
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+        - spawnerId: 44a7558523b785f4c5392cac36a4fa0e
+          enabled: 1
+          hazard: {fileID: 11400000, guid: e49be1794bd45de4da8d25f581e8abfe, type: 2}
+          cannonId: 091aed52c492ddb1919bbcc4946d48eb
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2.4
+          interval: 3.4
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+        - spawnerId: 1ac23dd52fcdb0c101835088722647ad
+          enabled: 1
+          hazard: {fileID: 11400000, guid: e49be1794bd45de4da8d25f581e8abfe, type: 2}
+          cannonId: 5e43051ff6492b435211cee61ba1066d
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 3.2
+          interval: 3.4
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+    - label: Sweeper Hub
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R2-M02
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: d13410a716f8cf34275f24bdf3149d02
+        name: Half-Moon snapshot cannons (2)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: bc4ef106b4bbccfc0e688eafd7a8408f
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: 50600d01c675f4297e4b2c3ee30fb02f
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 1.2
+          interval: 4.2
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+        - spawnerId: 35368145eb16289fd61bfae653e1a9a8
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: 4f13e3f73893c6e020e3c3d25c725934
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 3.2
+          interval: 4.2
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 2
+          seed: 0
+    - label: Twin Sweepers
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R2-M03
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: d911d5a6192797316e55b57c415fff5a
+        name: Cone homing cannon (1)
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 06acfdf63e2ba0d8f88e1cbd655d519f
+          enabled: 1
+          hazard: {fileID: 11400000, guid: 1c5c33f1497422b40b848a759e20492d, type: 2}
+          cannonId: 9868ab2891f1fbe2446d771f37d25c5e
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2.5
+          interval: 6.5
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+    - label: Three Bridges
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R2-M04
+      enabled: 1
+      mode: 1
+      groups:
+      - groupId: aaf8a4e4ebe9286541af1c4ed2dcb7f9
+        name: 'S-route: four offset jump platforms (2.6 m) over water'
+        enabled: 1
+        startTime: 0
+        maxActive: 0
+        spawners:
+        - spawnerId: 69cadacaef69ff1f0afb094d0cefb110
+          enabled: 1
+          hazard: {fileID: 11400000, guid: f8ea598e80ca3664b9b542902fbd6ac3, type: 2}
+          cannonId: 59837fd1f022ea014a7e5608798776ee
+          bearingDegrees: 0
+          angularSweepPerShot: 0
+          aim: 0
+          aimDegrees: 0
+          delay: 2
+          interval: 5
+          count: 0
+          duration: 24
+          speed: 0
+          warningDuration: 0
+          lifetime: 0
+          maxActive: 1
+          seed: 0
+    - label: Spiral Plaza
+      activeSeconds: 24
+      maxActive: 12
+      spawnInterval: 2
+      firstSpawnDelay: 0
+      families: []
+      waveId: R2-M05
+      enabled: 1
+      mode: 1
+      groups: []
+  powerUps:
+    events: []

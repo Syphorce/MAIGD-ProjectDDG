@@ -157,7 +157,9 @@ namespace DeathDebt.Experimental.Contestants
                 if (lv != null && lv.IsLive) l02Frames.Add(Time.unscaledDeltaTime * 1000f);
             }
             bool result = run.State == RunState.Victory || run.State == RunState.Defeat || run.State == RunState.FinaleResult || run.State == RunState.Ending;
-            if (stopAtResult && result && !run.PresentationHeld) Finish(run.State.ToString());
+            // TNC-A7: the Final Gauntlet follows the Race 3 victory (entered automatically): keep recording through the finale result.
+            bool a7FinaleNext = run.State == RunState.Victory && TncA7Show.Active && run.FinaleOffered;
+            if (stopAtResult && result && !run.PresentationHeld && !a7FinaleNext) Finish(run.State.ToString());
             else if (Time.realtimeSinceStartup - start > watchdogSeconds) Finish("TIMEOUT (watchdog)");
         }
 

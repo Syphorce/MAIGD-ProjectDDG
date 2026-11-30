@@ -119,11 +119,14 @@ namespace DeathDebt.Experimental.Contestants
             if (p == null || run == null) return 0;
             var eco = run.EnsureEconomy();
             string runId = run.Session != null ? run.Session.RunId : "run";
-            var r = eco.Payout(ledger.TransactionId(runId, run.MinigameIndex, p.pickupId), p.value);
+            long value = EconomyBoosts.Apply(p.value, A7Economy.Human.cashPickupPercent); // TNC-A7: Cash Boost card (value only)
+            var r = eco.Payout(ledger.TransactionId(runId, run.MinigameIndex, p.pickupId), value);
             if (r == null || !r.IsApplied) { Debug.LogWarning($"[NPC006] human cash pickup {p.pickupId} refused by the economy ({r?.Status})"); return 0; }
-            AddFeed($"YOU +${p.value:N0} cash");
-            Announce($"+${p.value:N0} CASH  ·  carried ${eco.CarriedCash:N0}", 1.6f);
-            PickupLedgerLines.Add($"mg {run.MinigameIndex + 1} | YOU | {p.pickupId} ({p.tier}) value {p.value} → carried +{r.CarriedCashDelta} (debt {r.DebtDelta}) | carried now {eco.CarriedCash}");
+            TncCompetitionAudio.Play(TncCompetitionAudio.Cue.CashDing); // TNC-NPC-007 presentation
+            // TNC-A7: cash events go to the LEFT notification stack (no centre banner obstructing the view) + a world cash pop
+            TncNotificationStack.Push("cash-" + p.pickupId, $"YOU · CASH +${value:N0}{(value != p.value ? " (BOOST)" : "")}", TncNotificationStack.Kind.Cash);
+            if (human != null) TncCashAwardPop.Spawn(human.transform.position + Vector3.up * 2.2f, value, false);
+            PickupLedgerLines.Add($"mg {run.MinigameIndex + 1} | YOU | {p.pickupId} ({p.tier}) value {p.value} boosted {value} → carried +{r.CarriedCashDelta} (debt {r.DebtDelta}) | carried now {eco.CarriedCash}");
             return r.CarriedCashDelta;
         }
 
@@ -136,8 +139,35 @@ namespace DeathDebt.Experimental.Contestants
             var lv = Level02;
             string key = $"{(lv != null ? lv.courseId : "?")}:{ledger.Activation}:{p.pickupId}";
             if (!a.Purse.CreditPickup(key, amount)) return 0;
-            AddFeed($"{a.DisplayName} +${p.value:N0} cash");
+            TncNotificationStack.Push("cash-" + p.pickupId, $"{a.DisplayName} · CASH +${p.value:N0}", TncNotificationStack.Kind.Cash);
             PickupLedgerLines.Add($"mg {run.MinigameIndex + 1} | {a.DisplayName} {a.Archetype} | {p.pickupId} ({p.tier}) value {p.value} → purse +{amount} | purse now {a.Purse.carriedCash}");
+            return amount;
+        }
+
+        /// <summary>TNC-NPC-007: generic human cash credit (treasure, first-place bonus) through the same in-run payout path as pickups:
+        /// carried cash, the automatic deduction, and an idempotent economy transaction id (a repeated id is refused by the economy).
+        /// The ×5 earnings multiplier is never applied here.</summary>
+        public long CreditHumanCash(string transactionId, long value, string what)
+        {
+            if (run == null || value <= 0 || string.IsNullOrEmpty(transactionId)) return 0;
+            var eco = run.EnsureEconomy();
+            var r = eco.Payout(transactionId, value);
+            if (r == null || !r.IsApplied) { Debug.LogWarning($"[NPC007] human credit {transactionId} refused by the economy ({r?.Status})"); return 0; }
+            TncCompetitionAudio.Play(TncCompetitionAudio.Cue.CashDing);
+            // TNC-A7: chest awards are announced by the dig itself (left feed + award pop); other credits (first-place bonus) here.
+            if (!what.StartsWith("TREASURE")) TncNotificationStack.Push("credit-" + transactionId, $"YOU · {what} +${value:N0}", TncNotificationStack.Kind.Cash);
+            PickupLedgerLines.Add($"mg {run.MinigameIndex + 1} | YOU | {what} [{transactionId}] value {value} → carried +{r.CarriedCashDelta} (debt {r.DebtDelta}) | carried now {eco.CarriedCash}");
+            return r.CarriedCashDelta;
+        }
+
+        /// <summary>TNC-NPC-007: generic NPC cash credit into its own purse with the human's deduction, once per key.</summary>
+        public long CreditNpcCash(ContestantAgent a, string key, long value, string what)
+        {
+            if (a == null || value <= 0 || !config.npcHealParity) return 0;
+            var econ = run.BalanceSettings != null ? run.BalanceSettings.ToEconomyConfig() : new Core.Economy.EconomyConfig();
+            long amount = ContinuousCompetition.NpcPickupCredit(value, econ.DeductionRate);
+            if (!a.Purse.CreditPickup(key, amount)) return 0;
+            PickupLedgerLines.Add($"mg {run.MinigameIndex + 1} | {a.DisplayName} {a.Archetype} | {what} [{key}] value {value} → purse +{amount} | purse now {a.Purse.carriedCash}");
             return amount;
         }
 

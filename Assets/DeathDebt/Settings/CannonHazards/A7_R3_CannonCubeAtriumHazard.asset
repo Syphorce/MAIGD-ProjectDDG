@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cea6a3dec5454cd4a90f429fd541da15, type: 3}
+  m_Name: A7_R3_CannonCubeAtriumHazard
+  m_EditorClassIdentifier: DeathDebt.Runtime::DeathDebt.HazardDefinition
+  kind: 0
+  displayName: Cube (R3 atrium, 9 m/s)
+  steering: 0
+  speed: 9
+  lifetime: 2.4444444
+  warningTime: 0.9
+  maxTurnRateDegrees: 120
+  homingSeconds: 0
+  damage: 20
+  reactionKnockbackSpeed: 0
+  reactionKnockbackDamping: 8
+  requestsKnockdown: 0
+  reactionKnockdownSeconds: 1.2
+  reactionKnockdownImmunitySeconds: 1.5
+  size: 0.55
+  color: {r: 1, g: 0.85, b: 0.15, a: 1}
+  cannonPrefab: {fileID: 1000012105359850, guid: 16e71322676cb6840a252ad4f7fc2d26, type: 3}
+  hazardPrefab: {fileID: 4642753473405057032, guid: 0d642a26fd8ba3e4ebd4c8473018ede9, type: 3}
+  warningPrefab: {fileID: 145318887052687159, guid: 691879a2c21021048a1a8ec22bb50e99, type: 3}

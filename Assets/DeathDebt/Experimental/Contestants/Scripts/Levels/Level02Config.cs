@@ -166,6 +166,16 @@ namespace DeathDebt.Experimental.Contestants
         [Tooltip("GD-23 Pursuit: seconds of floor warning (flashing tiles, banner, HUD countdown) before the first tiles of a module drop. " +
                  "The drop then runs over the module's collapse-wave seconds (entry end first) and ends at the escape deadline. TEMP 6.")]
         [Min(1f)] public float collapseWarningSeconds = 6f;
+        [Header("TNC-NPC-007 Workstream B/D (TEMP)")]
+        [Tooltip("Collapse-pressure profile for Pursuit. Custom = use 'Collapse Deadlines' + 'Collapse Warning Seconds' above as typed. " +
+                 "Forgiving 24/48/72/96 s (warn 8), Standard 18/36/54/72 s (warn 7), Aggressive 15/30/45/60 s (warn 6): derived from the NPC-006 " +
+                 "scripted finish distribution (first finisher ≈ 28–38 s, median ≈ 43–46 s ⇒ ≈ 9 s per module for the median contestant, ≈ 14 s for the slowest decile).")]
+        public CollapsePressure collapsePressure = CollapsePressure.Standard;
+        [Tooltip("F2: the start pad starts flashing this many seconds BEFORE the first module's warning (it collapses with the first module — it can never outlive it, or a late leaver would be cut off), with its own named banner.")]
+        [Min(0f)] public float startPadWarnLeadSeconds = 6f;
+        [Tooltip("Workstream D: extra cash for the FIRST contestant to qualify on this course (final cash before the usual deduction; ×5 never applies). Every qualifier keeps its normal stage payout. 0 = off.")]
+        [Min(0)] public long firstPlaceBonus = 10000;
+
         [Tooltip("GD-25: optional cash pickups in this course (only in Stage 1 by default; off in Standard Stage 2). Set on the runtime copy by the experiment.")]
         public bool cashPickups = false;
         [Tooltip("GD-26: a qualified contestant walks into the protected qualified pen behind the finish (Free Race / Pursuit only).")]

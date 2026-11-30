@@ -387,6 +387,7 @@ namespace DeathDebt.Experimental.Contestants
                 if (config.sunIntensity >= 0f && levelRoot != null) // TNC-NPC-004 GD-10 (Level 02's own light lives under its root)
                     foreach (var l in levelRoot.GetComponentsInChildren<Light>(true)) if (l.type == LightType.Directional) l.intensity = config.sunIntensity;
                 if (atmoCam != null) { atmoCam.clearFlags = CameraClearFlags.SolidColor; atmoCam.backgroundColor = config.skyColor; atmoCam.farClipPlane = Mathf.Max(atmoCam.farClipPlane, config.cameraFarClip); }
+                TncStyleMode.ApplyCourseAtmosphere(atmoCam); // TNC-NPC-007: game-show studio atmosphere (no-op in Gritty mode)
             }
             else if (atmoSaved)
             {
@@ -507,7 +508,15 @@ namespace DeathDebt.Experimental.Contestants
             {
                 var hp = human.transform.position;
                 var rule = RuleFor(hp, live, lethal, out var mod);
-                if (rule == PerimeterRule.Lethal)
+                bool qaImmortal = director.config.qaHumanInvulnerable; // QA-only scripted evidence (journey probe runtime copy): never set for players
+                if (rule == PerimeterRule.Lethal && qaImmortal)
+                {
+                    // TNC-A7 QA: the scripted invulnerable human is put back on the first standing module (no elimination), so path /
+                    // presentation journeys do not depend on the autopilot's jumping. Logged as a pit reset.
+                    PitResets++; var qm = QaStandingModule(mod ?? ModuleBelow(hp)); var to = qm != null && qm.spawnPoints.Count > 0 ? qm.spawnPoints[Random.Range(0, qm.spawnPoints.Count)].position : ResetPoint();
+                    director.ResetHumanTo(to, FacingYaw()); RaiseFell(null, hp, PerimeterRule.ResetOnly, qm, false, 0, to);
+                }
+                else if (rule == PerimeterRule.Lethal)
                 {
                     PitEliminations++;
                     director.HumanFell(PitName(hp));
@@ -517,7 +526,7 @@ namespace DeathDebt.Experimental.Contestants
                 {
                     PerimeterFalls++;
                     var cause = "Fell off the edge — " + mod.displayName;
-                    int edgeDmg = EdgeDamage(mod);
+                    int edgeDmg = qaImmortal ? 0 : EdgeDamage(mod);
                     director.humanHealth.ApplyPenaltyDamage(edgeDmg, cause,
                         new PenaltyApplication { canKill = true, ignoresInvulnerability = true, startsInvulnerability = false });
                     director.AddFeed($"YOU fell off {mod.displayName} (−{edgeDmg} HP)");
@@ -632,6 +641,14 @@ namespace DeathDebt.Experimental.Contestants
         public int RepeatFallPlacements { get; private set; }
 
         /// <summary>A re-entry point of <paramref name="m"/> (its spawn points), else the active module's.</summary>
+        /// <summary>TNC-A7 QA: the first module at or after <paramref name="m"/> whose floor still stands.</summary>
+        L02Module QaStandingModule(L02Module m)
+        {
+            int i = m != null ? sequence.IndexOf(m) : 0; if (i < 0) i = 0;
+            for (; i < sequence.Count; i++) if (sequence[i] != null && !sequence[i].Collapsed) return sequence[i];
+            return m;
+        }
+
         Vector3 ResetPoint(L02Module m, Vector3 fallPos, Object who)
         {
             // J6: a fall from a module the competition has already left (its phase is over) resets to the ACTIVE module, never back

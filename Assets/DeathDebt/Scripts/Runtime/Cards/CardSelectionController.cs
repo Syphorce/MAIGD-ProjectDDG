@@ -34,6 +34,8 @@ namespace DeathDebt
         public event Action<CardDefinition> Chosen;
         /// <summary>All picks and effects cleared (retry).</summary>
         public event Action PicksReset;
+        /// <summary>TNC-A7: a card whose effect this controller does not own was applied (card, total picks of it).</summary>
+        public static event Action<CardDefinition, int> ExternalEffectApplied;
 
         public void SetSeed(int seed) => rng = new System.Random(seed);
 
@@ -129,6 +131,7 @@ namespace DeathDebt
                 case CardEffect.SpareLife: health.AddGuardCharge(); break;
                 case CardEffect.EarlyWarning: spawner.warningBonusSeconds = card.amount * n; break;
                 case CardEffect.HeadingTriangle: mapUpgrades.UnlockHeadingTriangle(); break;
+                default: ExternalEffectApplied?.Invoke(card, n); break; // TNC-A7: economy cards are applied by their experiment owner
             }
         }
 

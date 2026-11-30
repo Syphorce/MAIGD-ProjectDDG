@@ -306,8 +306,13 @@ namespace DeathDebt
                 .Replace("{penaltyCash}", LoopHudView.Money(r?.CashTaken ?? 0))
                 .Replace("{penaltyHp}", penaltyHp.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 .Replace("{forfeited}", LoopHudView.Money(s?.Stats.CashForfeited ?? 0))
-                .Replace("{banked}", LoopHudView.Money(s?.Stats.CashBanked ?? 0));
+                .Replace("{banked}", LoopHudView.Money(s?.Stats.CashBanked ?? 0))
+                .Replace("{competition}", CompetitionName != null ? CompetitionName() ?? "the Competition" : "the Competition");
         }
+
+        /// <summary>TNC-A7 (opt-in, null in production): the name of tonight's competition for the {competition} token
+        /// (the TNC experiment returns the active stage title, e.g. "Escape the Collapse").</summary>
+        public static System.Func<string> CompetitionName;
 
         void BuildView(VisualElement root)
         {

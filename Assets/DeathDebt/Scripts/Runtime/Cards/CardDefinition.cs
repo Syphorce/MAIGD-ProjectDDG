@@ -12,6 +12,12 @@ namespace DeathDebt
         EarlyWarning,
         /// <summary>C05: player map dot becomes the Heading Triangle (shown from Gate E).</summary>
         HeadingTriangle,
+        /// <summary>TNC-A7 (appended): + <see cref="CardDefinition.amount"/> (fraction) on the value of cash pickups, per pick.</summary>
+        CashPickupBoost,
+        /// <summary>TNC-A7 (appended): + amount (fraction) on the value of Treasure Dig chests awarded, per pick (odds unchanged).</summary>
+        TreasureBoost,
+        /// <summary>TNC-A7 (appended): + amount (fraction) on the Contract bonus part of a Contract payout, per pick.</summary>
+        ContractBoost,
     }
 
     /// <summary>One temporary upgrade card (GDD v1.1 §6.3). Effects last until retry; nothing persists between attempts.</summary>

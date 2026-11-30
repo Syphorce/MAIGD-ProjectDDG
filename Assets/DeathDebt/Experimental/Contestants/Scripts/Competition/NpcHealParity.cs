@@ -75,7 +75,21 @@ namespace DeathDebt.Experimental.Contestants
             public float daringThreshold;
             /// <summary>Never buy when less than this much health is missing (no wasted purchase).</summary>
             public int minMissing;
-            public static Policy Default => new Policy { cautiousThreshold = 0.80f, daringThreshold = 0.45f, minMissing = 10 };
+            /// <summary>TNC-NPC-007 F6 (TEMP): share of the contestant's stage PAYOUTS it keeps as savings (most cautious → most daring,
+            /// linear in risk tolerance). Only cash above the reserve buys heals, so windfalls (pickups, treasure, first-place bonus) decide
+            /// marginal heals. 0 / 0 = the NPC-006 behaviour (any cash ≥ price).</summary>
+            public float reserveShareCautious, reserveShareDaring;
+            public static Policy Default => new Policy { cautiousThreshold = 0.80f, daringThreshold = 0.45f, minMissing = 10, reserveShareCautious = 0.95f, reserveShareDaring = 0.6f };
+        }
+
+        /// <summary>TNC-NPC-007 F6: the savings reserve = share × (payouts earned excluding windfalls). Never negative.</summary>
+        public static long Reserve(Policy p, Purse purse, float riskTolerance)
+        {
+            if (purse == null) return 0;
+            float r = Math.Max(0f, Math.Min(1f, riskTolerance));
+            float share = Math.Max(0f, Math.Min(1f, p.reserveShareCautious + (p.reserveShareDaring - p.reserveShareCautious) * r));
+            long payouts = System.Math.Max(0L, purse.earned - purse.pickupCash);
+            return (long)System.Math.Round(share * payouts);
         }
 
         public static float ThresholdFraction(Policy p, float riskTolerance)

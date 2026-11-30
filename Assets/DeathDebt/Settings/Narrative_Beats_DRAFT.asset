@@ -37,7 +37,7 @@ MonoBehaviour:
       line is approved)"
     cards:
     - speaker: HOST
-      text: 'Lights up! Our contestant takes the floor. Tonight''s debt: {debt}.'
+      text: 'Lights up! Our contestants take the floor. Tonight''s Competition: {competition}!'
   - id: TNC.PAYOUT.RECEIPT.001
     trigger: 2
     face: 1

@@ -187,6 +187,9 @@ namespace DeathDebt.Core.Run
 
         /// <summary>G4: this path has a final gauntlet (it is offered after the victory bank when the profile has FinalUnlocked).</summary>
         public bool HasFinale { get; private set; }
+        /// <summary>TNC-A7 opt-in (default false): offer this path's finale after the victory bank even without FinalUnlocked (the
+        /// A7 playtest makes the Final Gauntlet mandatory after Race 3, HCD D-A7-01 / R-01). Never changes the profile flag.</summary>
+        public bool OfferFinaleWithoutUnlock { get; set; }
         public FinaleStage Finale { get; private set; }
         public bool FinaleOffered { get { return Finale == FinaleStage.Offered; } }
         /// <summary>The finale is being played (intro or live).</summary>
@@ -379,7 +382,7 @@ namespace DeathDebt.Core.Run
                 Stats.CashBanked = r.WalletDelta;
                 Phase = RunPhase.RunResult;
                 // GDD §5.7: offered only after the bank; the unlock may have happened earlier on this same path.
-                if (HasFinale && eco.FinalUnlocked) Finale = FinaleStage.Offered;
+                if (HasFinale && (eco.FinalUnlocked || OfferFinaleWithoutUnlock)) Finale = FinaleStage.Offered;
             }
             else if (r.Reason == RejectReason.SaveFailed) Pending = PendingCommit.Victory;
             return r;

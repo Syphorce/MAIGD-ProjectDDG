@@ -33,6 +33,9 @@ namespace DeathDebt.Experimental.Contestants
         /// <summary>TNC-NPC-006 GD-20/21: in front of a timed hazard (<see cref="L02RouteNode.hazard"/>: H09 gate, H10 floor). Watch its
         /// telegraph, wait while it is dangerous, cross in an observed safe window (learned by watching, per personality).</summary>
         HazardGate,
+        /// <summary>TNC-A7: a bounce pad (CourseBouncePad). Walk onto its centre without jumping; once launched, steer to the linked
+        /// landing node (the next node). Appended LAST so serialized node kinds keep their values.</summary>
+        Bounce,
     }
 
     /// <summary>TNC-NPC-003 DR-01: what a collapsing floor does to a contestant still on it.</summary>
@@ -81,6 +84,9 @@ namespace DeathDebt.Experimental.Contestants
     /// <item><see cref="Pursuit"/>: GD-23 free traversal plus modules collapsing on a stage-wide elapsed schedule.</item>
     /// </list>
     /// </summary>
+    /// <summary>TNC-NPC-007 Workstream B: collapse-pressure profiles (TEMP values in <c>ContinuousCompetition.ProfileDeadlines</c>).</summary>
+    public enum CollapsePressure { Custom = 0, Forgiving = 1, Standard = 2, Aggressive = 3 }
+
     public enum L02Progression
     {
         TimedGates = 0,

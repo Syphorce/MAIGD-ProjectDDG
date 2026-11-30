@@ -20,6 +20,19 @@ namespace DeathDebt.Experimental.Contestants
         // =============================================================================================================
         // GD-23 collapse schedule
 
+        /// <summary>TNC-NPC-007 Workstream B: the escape deadlines (one per challenge module, stage seconds from GO; a 5th entry ≥ the stage
+        /// deadline keeps the finish module) and warning seconds of a collapse-pressure profile. Custom → null (use the typed config).</summary>
+        public static float[] ProfileDeadlines(CollapsePressure p, out float warningSeconds)
+        {
+            switch (p)
+            {
+                case CollapsePressure.Forgiving: warningSeconds = 8f; return new[] { 24f, 48f, 72f, 96f, 120f };
+                case CollapsePressure.Standard: warningSeconds = 7f; return new[] { 18f, 36f, 54f, 72f, 120f };
+                case CollapsePressure.Aggressive: warningSeconds = 6f; return new[] { 15f, 30f, 45f, 60f, 120f };
+                default: warningSeconds = 0f; return null;
+            }
+        }
+
         public struct CollapseSlot
         {
             /// <summary>Phase index (0 = first challenge module).</summary>
