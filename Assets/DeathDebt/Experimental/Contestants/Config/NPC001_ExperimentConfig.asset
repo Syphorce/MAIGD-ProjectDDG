@@ -240,7 +240,7 @@ MonoBehaviour:
   knockdownMinSeconds: 1.2
   knockdownMaxSeconds: 6
   getUpSeconds: 2
-  knockdownWatchdogSeconds: 12
+  knockdownWatchdogSeconds: 7
   humanRagdoll: 1
   humanKnockdownCamera: 1
   populationMultiplierPerNpc: 0

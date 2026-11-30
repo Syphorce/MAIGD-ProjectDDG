@@ -279,6 +279,7 @@ namespace DeathDebt.Experimental.Contestants
 
         void OnDisable()
         {
+            if (a7KeysSet) { RunStateMachine.ThreeOfferKeyLayout = false; a7KeysSet = false; } // TNC-FINAL-001: production keys again
             if (!ready) return;
             if (registry != null && registry.ContactRouter == (Func<Hazard, FirstPersonPlayerMotor, bool>)RouteContact) registry.ContactRouter = null;
             if (spawner != null)
@@ -578,6 +579,7 @@ namespace DeathDebt.Experimental.Contestants
         /// </summary>
         void ApplyA7Path(NormalPathDefinition p)
         {
+            RunStateMachine.ThreeOfferKeyLayout = true; a7KeysSet = true; // TNC-FINAL-001 D-A7-07: [1][2][3] cards, [4] half, [5] all, [6] save (A7 only)
             if (p.balance != null && !p.balance.name.Contains("(A7"))
             {
                 p.balance = Instantiate(p.balance);
@@ -593,6 +595,7 @@ namespace DeathDebt.Experimental.Contestants
             Debug.Log("[A7] " + A7Report);
         }
         public string A7Report { get; private set; } = "";
+        bool a7KeysSet;
 
         /// <summary>TNC-NPC-006 §11: what the active tuning preset changed (empty for Standard).</summary>
         public string PresetReport { get; private set; } = "";

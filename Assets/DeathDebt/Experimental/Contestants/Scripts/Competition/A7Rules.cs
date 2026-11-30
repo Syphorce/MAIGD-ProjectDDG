@@ -370,7 +370,15 @@ namespace DeathDebt.Experimental.Contestants
     public sealed class CardEconomyModifiers
     {
         public float cashPickupPercent, treasurePercent, contractPercent;
-        public void Reset() { cashPickupPercent = 0f; treasurePercent = 0f; contractPercent = 0f; }
+        /// <summary>TNC-FINAL-001 (TEMP): movement (percent on the human's jump height / slide boost+max / run+sprint speed) and mining
+        /// (percent on dig rate; whole extra blocks per dig action). Written by the card effect application, reset every run.</summary>
+        public float jumpPercent, slidePercent, runPercent, miningSpeedPercent;
+        public int extraBlocks;
+        public void Reset()
+        {
+            cashPickupPercent = 0f; treasurePercent = 0f; contractPercent = 0f;
+            jumpPercent = 0f; slidePercent = 0f; runPercent = 0f; miningSpeedPercent = 0f; extraBlocks = 0;
+        }
     }
 
     public static class EconomyBoosts

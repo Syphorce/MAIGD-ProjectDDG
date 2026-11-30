@@ -110,6 +110,8 @@ namespace DeathDebt.Experimental.Contestants
         public void OnControlRegained() { nav?.RequestRelocalize(); decisionTimer = 0f; }
 
         /// <summary>TNC-NPC-003: explicitly placed (level transition / Finale / reset): fresh route state.</summary>
+        /// <summary>TNC-FINAL-001: the level reports a fall reset (route lesson for the navigator), before the transfer.</summary>
+        public void NoteFallReset() { nav?.NoteRouteFailure(); }
         public void OnTransferred() { nav?.Reset(); heading = Vector3.zero; stuckTimer = 0f; stuckStreak = 0; escapeUntil = 0f; seen.Clear(); decisionTimer = 0f; }
 
         public void ResetForAttempt()
@@ -150,7 +152,7 @@ namespace DeathDebt.Experimental.Contestants
             float dt = Time.deltaTime;
             if (dt <= 0f) return; // frozen (resolve / intermission / pause)
             UpdateStuck(dt);
-            if (L02) { nav.Tick(transform.position, dt); TickSweepJump(transform.position); GuardTraversal(transform.position); }
+            if (L02) { nav.Tick(transform.position, dt); TickSweepJump(transform.position); GuardTraversal(transform.position); RegulateBounceFlight(); }
             decisionTimer -= dt;
             if (decisionTimer <= 0f)
             {
@@ -337,7 +339,7 @@ namespace DeathDebt.Experimental.Contestants
             {
                 // TNC-NPC-005: a committed jump line (take-off run-up or the hop itself): straight at the node, same speed rules.
                 // TNC-A7: in a bounce flight, stop pushing once over the landing (air control would carry the body past it).
-                SetHeading(goalDir, nav.InBounceFlight && goalDist < 1.0f ? 0f : 1f);
+                if (!nav.InBounceFlight) SetHeading(goalDir, 1f); // TNC-A7 CAND2: in a bounce flight RegulateBounceFlight steers every frame
                 if (nav.NoSprint) input.ReleaseSprint(); else input.HoldSprint(traits.decisionInterval * 1.6f);
                 Current = goalAction;
                 Reason = "jump line";
@@ -538,7 +540,9 @@ namespace DeathDebt.Experimental.Contestants
                 if (t < -bodyT || tEdge > 0.8f) { armDecision.Remove(arm.key); continue; } // passed or far: next pass decides again
                 if (!armDecision.TryGetValue(arm.key, out var dec))
                 {
-                    double p = 0.62 + traits.jumpPreference * 0.35 - traits.missChance * 3.0;
+                    // TNC-FINAL-001 (FINAL-BUG-002): miss weight 3.0 → 1.5. With 3.0 a Rookie (missChance 0.12–0.25) ducked/jumped a clearly
+                    // visible sweeper arm on only 6–30 % of passes; now ~45–55 % (still error-prone, no longer near-certain to fail).
+                    double p = 0.62 + traits.jumpPreference * 0.35 - traits.missChance * 1.5;
                     dec = rng.NextDouble() < p ? 1 : -1;
                     armDecision[arm.key] = dec;
                     if (dec < 0) SweepJumpsSkipped++;
@@ -793,6 +797,46 @@ namespace DeathDebt.Experimental.Contestants
                 Reason += " +duck";
             }
         }
+
+        /// <summary>TNC-A7 CAND2: a pad throws straight up, so the horizontal hop to the next landing is the contestant's own air control.
+        /// Every frame of a bounce flight, aim the planar speed at (distance ÷ time left until the body is back at the landing's height):
+        /// steer toward the landing, and steer AGAINST the motion to brake when faster than that (air steering never removes speed on its
+        /// own). A human does the same by holding or releasing the stick. Observable inputs only (own velocity, the landing node).</summary>
+        void RegulateBounceFlight()
+        {
+            if (!nav.InBounceFlight) return;
+            var tn = nav.Target;
+            if (tn == null) return;
+            Vector3 self = transform.position, v = motor.Velocity;
+            Vector3 to = tn.Position - self; float dy = to.y; to.y = 0f;
+            float dist = to.magnitude;
+            Vector3 planar = new Vector3(v.x, 0f, v.z);
+            float g = Mathf.Max(1f, Mathf.Abs(motor.feel != null ? motor.feel.gravity : 20f));
+            // time until y(t) = landing height on the way down: dy = vy t − g t²/2 → t = (vy + sqrt(vy² − 2 g dy)) / g
+            float disc = v.y * v.y - 2f * g * dy;
+            if (disc < 0f) { SetHeading(dist > 0.05f ? to / dist : Vector3.zero, dist > 0.3f ? 1f : 0f); return; } // apex below the landing: best effort
+            float tLeft = Mathf.Max(0.05f, (v.y + Mathf.Sqrt(disc)) / g);
+            float want = dist / tLeft;
+            Vector3 dir = dist > 0.05f ? to / dist : Vector3.zero;
+            float along = Vector3.Dot(planar, dir);
+            Vector3 side = planar - dir * along;
+            if (along > want + 0.4f || side.magnitude > 0.8f)
+            {
+                // too fast (or drifting sideways): push against the excess
+                Vector3 excess = planar - dir * Mathf.Min(along, want);
+                SetHeading(excess.sqrMagnitude > 1e-4f ? -excess.normalized : Vector3.zero, 1f);
+            }
+            else
+            {
+                float cap = Mathf.Max(1f, motor.EffectiveMoveSpeed);
+                SetHeading(dir, Mathf.Clamp01(want / cap));
+            }
+            input.ReleaseSprint();
+            BounceRegulations++;
+        }
+
+        /// <summary>QA: frames of regulated bounce flight (TNC-A7 CAND2).</summary>
+        public int BounceRegulations { get; private set; }
 
         void SetHeading(Vector3 d, float magnitude)
         {

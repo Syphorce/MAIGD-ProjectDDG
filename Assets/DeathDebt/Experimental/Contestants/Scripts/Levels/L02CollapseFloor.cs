@@ -26,6 +26,9 @@ namespace DeathDebt.Experimental.Contestants
         public bool Paused { get; set; }
         public bool IsWarning => Current == State.Warning;
         public bool IsCollapsed => Current == State.Collapsed;
+        /// <summary>TNC-FINAL-001: seconds until this floor's drop window opens (∞ while solid, 0 once collapsed). Observable: the
+        /// warning flash and the module countdown board show the same timing to every contestant.</summary>
+        public float SecondsToDrop => Current == State.Solid ? float.PositiveInfinity : Current == State.Collapsed ? 0f : Mathf.Max(0f, warnStart + warnSeconds - Time.time);
 
         readonly List<Collider> colliders = new List<Collider>();
         readonly List<Renderer> renderers = new List<Renderer>();

@@ -509,10 +509,14 @@ namespace DeathDebt
             var fe = GetComponent<UIDocument>().rootVisualElement.panel?.focusController?.focusedElement as VisualElement;
             string focusedOffer = fe != null && offerRow.Contains(fe) ? fe.name : null;
             if (chosen && fe != healButton && fe != continueButton) intermissionFocusPending = true;
+            bool three = RunStateMachine.ThreeOfferKeyLayout; // TNC-FINAL-001 (D-A7-07): [1][2][3] cards, [4] half, [5] all, [6] save
+            string kHalf = three ? "[4]" : "[3]", kAll = three ? "[5]" : "[4]", kSave = three ? "[6]" : "[5]";
             choiceHint.text = chosen
                 ? $"Choice made: {ChoiceSummary()}. Heal [H] is still open. [Enter] to continue."
-                : debtCleared ? "Choose ONE: buy a card [1] [2] or save [5]. Debt is cleared. Heal [H] is separate."
-                : "Choose ONE: buy a card [1] [2], repay debt [3] [4], or save [5]. Heal [H] is separate.";
+                : debtCleared ? (three ? "Choose ONE: buy a card [1] [2] [3] or save [6]. Debt is cleared. Heal [H] is separate."
+                                       : "Choose ONE: buy a card [1] [2] or save [5]. Debt is cleared. Heal [H] is separate.")
+                : (three ? "Choose ONE: buy a card [1] [2] [3], repay debt [4] [5], or save [6]. Heal [H] is separate."
+                         : "Choose ONE: buy a card [1] [2], repay debt [3] [4], or save [5]. Heal [H] is separate.");
 
             BuildOffers(chosen);
             if (focusedOffer != null && !chosen)
@@ -524,10 +528,10 @@ namespace DeathDebt
             long repayable = System.Math.Min(s.CarriedCash, s.Debt);
             Show(repayRow, !debtCleared);
             repayHalf.text = s.Choice == PrimaryChoice.Repay && run.LastFeedback.action == IntermissionAction.RepayHalf
-                ? $"[3] REPAID {Money(s.Stats.Repaid)}" : $"[3] REPAY HALF · {Money(repayable / 2)}";
+                ? $"{kHalf} REPAID {Money(s.Stats.Repaid)}" : $"{kHalf} REPAY HALF · {Money(repayable / 2)}";
             repayAll.text = s.Choice == PrimaryChoice.Repay && run.LastFeedback.action == IntermissionAction.RepayAll
-                ? $"[4] REPAID {Money(s.Stats.Repaid)}" : $"[4] REPAY ALL · {Money(repayable)}";
-            saveButton.text = s.Choice == PrimaryChoice.Save ? $"[5] SAVED {Money(s.CarriedCash)}" : $"[5] SAVE · keep {Money(s.CarriedCash)}";
+                ? $"{kAll} REPAID {Money(s.Stats.Repaid)}" : $"{kAll} REPAY ALL · {Money(repayable)}";
+            saveButton.text = s.Choice == PrimaryChoice.Save ? $"{kSave} SAVED {Money(s.CarriedCash)}" : $"{kSave} SAVE · keep {Money(s.CarriedCash)}";
             MarkChoice(repayHalf, chosen, s.Choice == PrimaryChoice.Repay && run.LastFeedback.action == IntermissionAction.RepayHalf);
             MarkChoice(repayAll, chosen, s.Choice == PrimaryChoice.Repay && run.LastFeedback.action == IntermissionAction.RepayAll);
             MarkChoice(saveButton, chosen, s.Choice == PrimaryChoice.Save);

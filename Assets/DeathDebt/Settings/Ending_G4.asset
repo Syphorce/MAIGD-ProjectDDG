@@ -60,8 +60,10 @@ MonoBehaviour:
       going to tell them.
     cold: 0
   completionTitle: YOU ARE FREE
-  completionSubtitle: Death Debt - the show is over.
-  credits: 'DEATH DEBT
+  completionSubtitle: The Next Contestant - the show is over.
+  credits: 'THE NEXT CONTESTANT
+
+    Team Soup LLC
 
     Human Creative Director
 

@@ -25,7 +25,7 @@ namespace DeathDebt
         public string displayName = "Freedom Ending (PROVISIONAL)";
         public List<Card> cards = new List<Card>();
         public string completionTitle = "YOU ARE FREE";
-        public string completionSubtitle = "Death Debt - the show is over.";
+        public string completionSubtitle = "The Next Contestant - the show is over.";
         [TextArea(3, 8)] public string credits = "";
         [Tooltip("Shown on the Title once FinaleWon is saved.")]
         public string titleCompletedMark = "[COMPLETED] You escaped the show.";

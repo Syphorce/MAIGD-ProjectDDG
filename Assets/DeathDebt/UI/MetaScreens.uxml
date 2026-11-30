@@ -6,7 +6,7 @@
 
         <ui:VisualElement name="title-overlay" class="meta-overlay">
             <ui:VisualElement class="meta-panel title-panel">
-                <ui:Label name="title-name" class="title-name" text="DEATH DEBT" picking-mode="Ignore" />
+                <ui:Label name="title-name" class="title-name" text="THE NEXT CONTESTANT" picking-mode="Ignore" />
                 <ui:Label name="title-complete" class="meta-status" text="" picking-mode="Ignore" />
                 <ui:Label name="title-playtest" class="meta-feedback" text="" picking-mode="Ignore" />
                 <ui:Label name="title-status" class="meta-status" text="" picking-mode="Ignore" />

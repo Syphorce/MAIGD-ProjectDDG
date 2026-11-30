@@ -35,6 +35,12 @@ namespace DeathDebt.Experimental.Contestants
         [Header("Timings (TEMP)")]
         public float standingsMinSeconds = 3.5f, standingsMaxSeconds = 14f, holdWatchdogSeconds = 24f, finaleEnterDelay = 3.5f;
         public float moduleBannerDistance = 12f;
+        [Tooltip("TNC-FINAL-001 A01 (FINAL-BUG-004): seconds the HUD module banner introduces a module before it is consumed for the run.")]
+        public float moduleBannerSeconds = 4.5f;
+        // A01: each module's HUD banner is a one-time introduction per run (human only): first approach starts it, it ends after
+        // moduleBannerSeconds or when the human enters the module, and never returns this run (resets, look-back, re-approach).
+        readonly Dictionary<L02Module, float> bannerStartedAt = new Dictionary<L02Module, float>();
+        readonly HashSet<L02Module> bannerConsumed = new HashSet<L02Module>();
         [Tooltip("Player-controlled advance from the standings (Enter / Space / gamepad A) after the minimum time; it also auto-advances at the max.")]
         public bool standingsPlayerAdvance = true;
 
@@ -48,6 +54,9 @@ namespace DeathDebt.Experimental.Contestants
         /// <summary>QA: the current presentation beat (None / Intro / Standings / Video / Shop / FinaleWait).</summary>
         public string BeatName => beat.ToString();
         float shopOpenedAt = -1f;
+        // TNC-FINAL-001 (TEMP): the human's movement cards work on a runtime CLONE of the motor's feel profile; the shared asset is never written.
+        CardSelectionController cardsCtl;
+        MovementFeelProfile feelOriginal, feelClone;
         string shopRaceLine = "RACE";
         /// <summary>QA autopilot gate: the intermission may continue only after standings → video → shop (shop open ≥ 2.5 s).</summary>
         public bool QaMayLeaveIntermission => beat == Beat.Shop && Time.unscaledTime - shopOpenedAt > 2.5f;
@@ -84,11 +93,15 @@ namespace DeathDebt.Experimental.Contestants
             status = TncStatusStack.Ensure(); standings = TncCashStandings.Ensure(); rank = TncRankMarkers.Ensure();
             TncNotificationStack.Ensure(); TncControlPrompt.Ensure(); TncModuleBanner.Ensure(); TncLowerThird.Ensure();
             A7DoorBlast.Ensure();
-            if (run != null) { run.StateChanged += OnState; run.RunStarted += OnRunStarted; }
+            A7PlasmaPillar.Ensure();   // TNC-FINAL-001: Atrium plasma pillars on confirmed floor damage (listens to ContestantCourseBridge.DamageApplied)
+            // TNC-FINAL-001 (HCD: the ticker overlapped the host subtitle): open narrative beats only after the ticker has cleared, and never drop our hold.
+            NarrativeDirector.OpenGate = () => !TncLowerThird.Visible;
+            NarrativeDirector.ReleaseOnlyOwnHold = true;
+            if (run != null) { run.StateChanged += OnState; run.RunStarted += OnRunStarted; run.IntermissionChanged += MarkShopDirty; }
             if (contracts != null) contracts.Changed += OnContract;
             CardSelectionController.ExternalEffectApplied += OnCard;
-            var cards = FindFirstObjectByType<CardSelectionController>();
-            if (cards != null) cards.PicksReset += A7Economy.ResetForRun;
+            cardsCtl = FindFirstObjectByType<CardSelectionController>();
+            if (cardsCtl != null) cardsCtl.PicksReset += ResetCards;
             MinigameContractHost.CompactAfterDecision = true;
             MinigameContractHost.MultiplierFilter = m => 1m + (m - 1m) * (1m + (decimal)A7Economy.Human.contractPercent / 100m);
             NarrativeDirector.CompetitionName = () => CurrentTitle(true);
@@ -98,11 +111,14 @@ namespace DeathDebt.Experimental.Contestants
 
         void OnDestroy()
         {
-            if (run != null) { run.StateChanged -= OnState; run.RunStarted -= OnRunStarted; }
+            if (run != null) { run.StateChanged -= OnState; run.RunStarted -= OnRunStarted; run.IntermissionChanged -= MarkShopDirty; }
             if (contracts != null) contracts.Changed -= OnContract;
             CardSelectionController.ExternalEffectApplied -= OnCard;
+            if (cardsCtl != null) cardsCtl.PicksReset -= ResetCards;
+            RestoreMovement();
             MinigameContractHost.CompactAfterDecision = false; MinigameContractHost.MultiplierFilter = null;
             NarrativeDirector.CompetitionName = null; QualificationShow.SuppressCrown = false;
+            NarrativeDirector.OpenGate = null; NarrativeDirector.ReleaseOnlyOwnHold = false;
             if (videoRt != null) videoRt.Release();
             if (Instance == this) Instance = null;
         }
@@ -122,8 +138,10 @@ namespace DeathDebt.Experimental.Contestants
         void OnRunStarted()
         {
             A7Economy.ResetForRun();
+            RestoreMovement();
             markers.Reset();
             taught.Clear(); introDone = false; victoryAt = -1f;
+            bannerStartedAt.Clear(); bannerConsumed.Clear(); // A01: module introductions reset only for a genuinely new run
             TncNotificationStack.ClearAll(); TncControlPrompt.HideAll(); TncModuleBanner.Hide();
             PlanContracts();
             Note("run started: economy boosts reset, contract plan " + (contracts != null ? string.Join(",", contracts.offeredIdsByMinigame.Select(x => x ?? "-")) : "n/a"));
@@ -152,7 +170,45 @@ namespace DeathDebt.Experimental.Contestants
                 case Beat.Standings: case Beat.Video: TickTransition(); break;
                 case Beat.FinaleWait: TickFinale(); break;
             }
-            if (beat == Beat.Shop) StyleShop();
+        }
+
+        // TNC-FINAL-001 FINAL-BUG-001: the shop restyle is event-driven. It runs when the shop opens, after LoopHudView rebuilds the
+        // intermission (run.IntermissionChanged), or when the offer row's cards are replaced. It runs in LateUpdate so it follows
+        // LoopHudView's own refresh in the same frame. It used to run every frame and re-append the hint suffix (text accumulation).
+        void LateUpdate()
+        {
+            if (beat != Beat.Shop) return;
+            if (!shopStyleDirty && ShopRowRebuilt()) shopStyleDirty = true;
+            if (!shopStyleDirty) return;
+            shopStyleDirty = false;
+            StyleShop();
+        }
+
+        void MarkShopDirty() { shopStyleDirty = true; }
+
+        bool ShopRowRebuilt()
+        {
+            var row = shopRow != null && shopRow.panel != null ? shopRow : null;
+            if (row == null) return shopRow != null || loopDoc == null;
+            VisualElement first = row.childCount > 0 ? row[0] : null;
+            return first != shopRowFirst || row.childCount != shopRowCount;
+        }
+
+        /// <summary>QA (FINAL-BUG-001 regression): how many times the shop restyle has run since load.</summary>
+        public int ShopStylePasses { get; private set; }
+        bool shopStyleDirty;
+        VisualElement shopRow, shopRowFirst;
+        int shopRowCount;
+        public const string ThirdCardHintSuffix = " (third card: click / gamepad)";
+
+        /// <summary>The instruction line for three cards, derived from LoopHudView's source text. Idempotent: text that already
+        /// carries the suffix comes back unchanged, so re-styling never grows it.</summary>
+        public static string ThreeCardHint(string source)
+        {
+            const string key = "buy a card [1] [2]";
+            if (string.IsNullOrEmpty(source) || !source.StartsWith("Choose ONE: " + key) || source.Contains(ThirdCardHintSuffix)) return source;
+            if (source.StartsWith("Choose ONE: " + key + " [3]")) return source; // D-A7-07 layout: LoopHudView already names key [3]
+            return source.Replace(key, key + ThirdCardHintSuffix);
         }
 
         // ---- HUD: status stack, module banner, tutorial
@@ -185,7 +241,14 @@ namespace DeathDebt.Experimental.Contestants
                 var m = lv.PhaseModule(i);
                 if (m == null) continue;
                 var l = m.transform.InverseTransformPoint(pos);
-                if (l.z < 0f && l.z > -moduleBannerDistance && Mathf.Abs(l.y) < 6f) { show = m.displayName.ToUpperInvariant(); header = $"MODULE {i + 1} OF {lv.PhaseCount}"; break; }
+                if (bannerConsumed.Contains(m)) continue;
+                if (bannerStartedAt.ContainsKey(m) && l.z >= 0f && Mathf.Abs(l.y) < 6f) { bannerConsumed.Add(m); continue; } // entered: consumed
+                if (l.z < 0f && l.z > -moduleBannerDistance && Mathf.Abs(l.y) < 6f)
+                {
+                    if (!bannerStartedAt.TryGetValue(m, out float t0)) { t0 = Time.unscaledTime; bannerStartedAt[m] = t0; }
+                    if (Time.unscaledTime - t0 > moduleBannerSeconds) { bannerConsumed.Add(m); continue; }
+                    show = m.displayName.ToUpperInvariant(); header = $"MODULE {i + 1} OF {lv.PhaseCount}"; break;
+                }
             }
             if (show != null) TncModuleBanner.Show(header, show); else if (TncModuleBanner.Current != null) TncModuleBanner.Hide();
             // tutorial marks of this course (human only, once per run, in course order)
@@ -336,14 +399,16 @@ namespace DeathDebt.Experimental.Contestants
             }
             showCam.enabled = true;
             hostSet = set;
+            narrative = FindFirstObjectByType<NarrativeDirector>();
             set.PlayHost(set.welcomeState);
             set.Cheer(5f);
-            TncLowerThird.Show("Tonight's Competition", CurrentTitle(true), 6.2f);
+            TncLowerThird.Show("Tonight's Competition", CurrentTitle(true), 2.7f); // TNC-FINAL-001 (HCD CAND1 feedback, CAND2 WP5): ticker lifetime halved (7.0 s → 3.5 s with fades) so it no longer overlaps the host subtitle
             TncCompetitionAudio.Play(TncCompetitionAudio.Cue.CrowdCheer);
             Note($"opening: host + crowd + lower third '{CurrentTitle(true)}' (run held)");
         }
 
         TncHostSet hostSet;
+        NarrativeDirector narrative;
         static readonly float[] Shots = { 2.6f, 2.0f, 2.6f }; // host, threat, course (s, unscaled)
         void TickIntro()
         {
@@ -358,6 +423,10 @@ namespace DeathDebt.Experimental.Contestants
                 showCam.transform.rotation = Quaternion.LookRotation(look.position - showCam.transform.position);
                 if (shot == 2 && local < 0.05f) hostSet.PlayHost(hostSet.handoffState);
             }
+            // TNC-FINAL-001: the host subtitle is gated behind the ticker; do not hand control back (it would start the countdown) while the
+            // RunStart beat is still queued or on screen. The last shot stays; the watchdog still ends the hold.
+            bool subtitleBusy = narrative != null && narrative.isActiveAndEnabled && (narrative.IsOpen || narrative.QueuedCount > 0);
+            if (shot >= 3 && subtitleBusy && Time.unscaledTime - holdStartedAt <= holdWatchdogSeconds) return;
             if (shot >= 3 || Time.unscaledTime - holdStartedAt > holdWatchdogSeconds)
             {
                 if (showCam != null) showCam.enabled = false;
@@ -451,7 +520,7 @@ namespace DeathDebt.Experimental.Contestants
             beat = Beat.Shop;
             run.ReleasePresentation();
             ShopsOpened++; shopOpenedAt = Time.unscaledTime;
-            StyleShop();
+            StyleShop(); shopStyleDirty = true; // and once more after this frame's LoopHudView refresh
             Note($"shop opened ({why}); offers {run.Offers.Count}");
         }
 
@@ -498,7 +567,9 @@ namespace DeathDebt.Experimental.Contestants
             ov.BringToFront();
             // A7 presentation pass (seg4 evidence): the production shop is laid out for TWO offers ([1] [2]; key [3] = repay half).
             // Three cards: shrink them to fit the row; the third is bought by click or gamepad focus (labelled so), never by key 3.
+            ShopStylePasses++;
             var row = ov.Q("offer-row");
+            shopRow = row; shopRowFirst = row != null && row.childCount > 0 ? row[0] : null; shopRowCount = row != null ? row.childCount : 0;
             if (row != null)
             {
                 row.style.flexWrap = Wrap.NoWrap;
@@ -508,17 +579,23 @@ namespace DeathDebt.Experimental.Contestants
                     if (!card.ClassListContains("offer-card")) continue;
                     card.style.flexGrow = 1; card.style.flexShrink = 1; card.style.flexBasis = new StyleLength(new Length(31f, LengthUnit.Percent));
                     card.style.minWidth = 0; card.style.maxWidth = new StyleLength(new Length(33f, LengthUnit.Percent));
-                    if (i == 2) { var key = card.Q<Label>(className: "offer-key"); if (key != null && key.text == "[3]") key.text = "[CLICK / PAD]"; }
+                    if (i == 2 && !RunStateMachine.ThreeOfferKeyLayout) { var key = card.Q<Label>(className: "offer-key"); if (key != null && key.text == "[3]") key.text = "[CLICK / PAD]"; } // D-A7-07: with the layout on, [3] buys the third card
                     i++;
                 }
             }
-            // Stale production text: no "SURVIVAL" in the A7 shop; the instruction line matches the three cards.
+            ApplyShopText(ov, shopRaceLine);
+        }
+
+        /// <summary>Stale production text: no "SURVIVAL" in the A7 shop; the instruction line matches the three cards.
+        /// Idempotent (FINAL-BUG-001): running it again on its own output changes nothing. It only replaces text and never creates elements.</summary>
+        public static void ApplyShopText(VisualElement ov, string raceLine)
+        {
             ov.Query<Label>().ForEach(l =>
             {
                 if (l.text == null) return;
-                if (l.text.StartsWith("MINIGAME ") && l.text.Contains("COMPLETE")) l.text = shopRaceLine + " · COMPLETE";
-                else if (l.text.StartsWith("MINIGAME ") && l.text.Contains("FAILED")) l.text = shopRaceLine + " · OUT";
-                else if (l.text.StartsWith("Choose ONE: buy a card [1] [2]")) l.text = l.text.Replace("buy a card [1] [2]", "buy a card [1] [2] (third card: click / gamepad)");
+                if (l.text.StartsWith("MINIGAME ") && l.text.Contains("COMPLETE")) l.text = raceLine + " · COMPLETE";
+                else if (l.text.StartsWith("MINIGAME ") && l.text.Contains("FAILED")) l.text = raceLine + " · OUT";
+                else { var h = ThreeCardHint(l.text); if (h != l.text) l.text = h; }
             });
         }
 
@@ -537,14 +614,64 @@ namespace DeathDebt.Experimental.Contestants
         void OnCard(CardDefinition card, int picks)
         {
             float pct = card.amount * 100f * picks;
+            string what = $"+{pct:0}%";
             switch (card.effect)
             {
                 case CardEffect.CashPickupBoost: A7Economy.Human.cashPickupPercent = pct; break;
                 case CardEffect.TreasureBoost: A7Economy.Human.treasurePercent = pct; break;
                 case CardEffect.ContractBoost: A7Economy.Human.contractPercent = pct; break;
+                // TNC-FINAL-001 (TEMP, HCD-approved scope): movement cards (human only; the NPCs' motors are untouched).
+                case CardEffect.JumpHeight: A7Economy.Human.jumpPercent = pct; ApplyMovement(); break;
+                case CardEffect.SlideSpeed: A7Economy.Human.slidePercent = pct; ApplyMovement(); break;
+                case CardEffect.RunSpeed: A7Economy.Human.runPercent = pct; ApplyMovement(); break;
+                // mining cards: read by TreasureDig (dig time, extra blocks per dig)
+                case CardEffect.MiningSpeed: A7Economy.Human.miningSpeedPercent = pct; break;
+                case CardEffect.MultiBlockMining:
+                    A7Economy.Human.extraBlocks = A7CardMath.ExtraBlocks(picks, Mathf.RoundToInt(card.amount));
+                    what = $"+{A7Economy.Human.extraBlocks} blocks per dig";
+                    break;
                 default: return;
             }
-            Note($"card {card.displayName} ×{picks}: {card.effect} = +{pct:0}%");
+            Note($"card {card.displayName} ×{picks}: {card.effect} = {what}");
+        }
+
+        /// <summary>The cards were reset (retry): economy, mining and movement boosts all return to nothing.</summary>
+        void ResetCards() { A7Economy.ResetForRun(); RestoreMovement(); }
+
+        /// <summary>Scales the human's movement from a runtime clone of its feel profile (first call swaps the clone in; later calls only
+        /// re-scale it from the ORIGINAL values, so picks never compound). Jump Height: jumpHeight. Run Speed: moveSpeed and sprintSpeed.
+        /// Slide Speed: slideBoost and slideMaxSpeed (friction and duration unchanged, so slide distance changes too).</summary>
+        void ApplyMovement()
+        {
+            var m = director != null ? director.human : null;
+            if (m == null || m.feel == null) return;
+            var eco = A7Economy.Human;
+            if (eco.jumpPercent <= 0f && eco.slidePercent <= 0f && eco.runPercent <= 0f) { RestoreMovement(); return; }
+            if (feelClone == null || m.feel != feelClone)
+            {
+                if (feelClone != null) Destroy(feelClone); // someone replaced the profile: start again from what is there now
+                feelOriginal = m.feel;
+                feelClone = Instantiate(feelOriginal);
+                feelClone.name = feelOriginal.name + " (A7 cards runtime)";
+                m.feel = feelClone;
+            }
+            var o = feelOriginal;
+            feelClone.jumpHeight = A7CardMath.Scale(o.jumpHeight, eco.jumpPercent);
+            feelClone.moveSpeed = A7CardMath.Scale(o.moveSpeed, eco.runPercent);
+            feelClone.sprintSpeed = A7CardMath.Scale(o.sprintSpeed, eco.runPercent);
+            feelClone.slideBoost = A7CardMath.Scale(o.slideBoost, eco.slidePercent);
+            feelClone.slideMaxSpeed = A7CardMath.Scale(o.slideMaxSpeed, eco.slidePercent);
+            Note($"movement clone '{feelClone.name}': jump {feelClone.jumpHeight:0.00} m, run {feelClone.moveSpeed:0.00}, sprint {feelClone.sprintSpeed:0.00}, slide x{feelClone.slideBoost:0.00} max {feelClone.slideMaxSpeed:0.0}");
+        }
+
+        /// <summary>Puts the original profile back on the human (only if the clone is still the one in use) and drops the clone.</summary>
+        void RestoreMovement()
+        {
+            if (feelClone == null) return;
+            var m = director != null ? director.human : null;
+            if (m != null && m.feel == feelClone) m.feel = feelOriginal;
+            Destroy(feelClone);
+            feelClone = null; feelOriginal = null;
         }
 
         // =========================================================================================== contracts

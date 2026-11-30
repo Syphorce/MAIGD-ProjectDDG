@@ -236,7 +236,7 @@ namespace DeathDebt.Editor
                 C("CONTESTANT", "They watched us long enough. Now everyone gets to see what happens in there."),
                 C("", "You walk toward the road and the city beyond. You are free. And you are going to tell them."),
             };
-            e.credits = "DEATH DEBT\nHuman Creative Director\nMulti-agent production (Claude)\nOriginal placeholder art and procedural audio\nThank you for playing.";
+            e.credits = "THE NEXT CONTESTANT\nTeam Soup LLC\nHuman Creative Director\nMulti-agent production (Claude)\nOriginal placeholder art and procedural audio\nThank you for playing.";
             AssetDatabase.CreateAsset(e, EndingPath);
             return e;
         }

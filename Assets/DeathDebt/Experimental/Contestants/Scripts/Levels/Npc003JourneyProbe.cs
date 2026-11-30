@@ -70,6 +70,26 @@ namespace DeathDebt.Experimental.Contestants
         int humanRagdolls;
         long walletStart, debtStart;
 
+        // TNC-FINAL-001: every journey report counts the errors/exceptions logged while it ran (a run with an error flood is not clean).
+        int logErrors, logExceptions;
+        readonly Dictionary<string, int> errorKinds = new Dictionary<string, int>();
+        void OnEnable() { Application.logMessageReceived += CountLog; }
+        void OnDisable() { Application.logMessageReceived -= CountLog; }
+        void CountLog(string msg, string stack, LogType t)
+        {
+            if (t != LogType.Error && t != LogType.Exception && t != LogType.Assert) return;
+            if (t == LogType.Exception) logExceptions++; else logErrors++;
+            string k = msg == null ? "" : msg.Length > 120 ? msg.Substring(0, 120) : msg;
+            k = k.Replace('\n', ' ');
+            if (errorKinds.Count < 12 || errorKinds.ContainsKey(k)) errorKinds[k] = errorKinds.TryGetValue(k, out var c) ? c + 1 : 1;
+        }
+        string ErrorSummary()
+        {
+            var e = new StringBuilder($"log errors {logErrors}, exceptions {logExceptions}; ragdoll orphan rebuilds {DeathDebt.Experimental.RuntimeRagdollRig.OrphanRebuilds}\n");
+            foreach (var kv in errorKinds) e.Append($"  {kv.Value}x {kv.Key}\n");
+            return e.ToString();
+        }
+
         void Start()
         {
             start = Time.realtimeSinceStartup;
@@ -182,6 +202,7 @@ namespace DeathDebt.Experimental.Contestants
             var sb = new StringBuilder();
             sb.Append($"# TNC-NPC-003 journey '{label}' — SCRIPTED (QA autopilot), not a playtest\n");
             sb.Append($"outcome: {outcome}; real {Time.realtimeSinceStartup - start:0.0}s; final cause '{run.FinalCause}'; living at end {director.LivingContestants}/{director.AttemptPopulation}\n");
+            sb.Append(ErrorSummary());
             sb.Append($"config: {director.Level02Report}\n");
             sb.Append($"frames (Wave, all levels): {Pct(frames)}\nframes (Level 02 live): {Pct(l02Frames)}\n");
             sb.Append($"ragdoll starts (NPC) {ragdollStarts}; human ragdolls {humanRagdolls}; max down at once {maxDown}; max airborne at once {maxAirborne}\n");

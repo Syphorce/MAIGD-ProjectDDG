@@ -87,6 +87,9 @@ namespace DeathDebt.Experimental.Contestants
                 return cashTarget.Position;
             }
             if (Urgent || Time.time < nextCashThink || Time.time < cashCooldownUntil) return null;
+            // TNC-FINAL-001 (FINAL-BUG-002): no cash detour while the route is mid stone-hopping (a detour off a jump line walked
+            // contestants off the Stepping Stones).
+            if (target != null && (target.kind == L02NodeKind.JumpGap || target.kind == L02NodeKind.Bounce)) return null;
             nextCashThink = Time.time + 0.6f + traits.reactionDelay;
             var here = lv.ModuleAlong(pos);
             if (here == null) return null;

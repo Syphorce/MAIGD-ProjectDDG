@@ -18,6 +18,16 @@ namespace DeathDebt
         TreasureBoost,
         /// <summary>TNC-A7 (appended): + amount (fraction) on the Contract bonus part of a Contract payout, per pick.</summary>
         ContractBoost,
+        /// <summary>TNC-A7 (appended, TEMP): + amount (fraction) on the human's jump height per pick (runtime clone of the movement profile).</summary>
+        JumpHeight,
+        /// <summary>TNC-A7 (appended, TEMP): + amount (fraction) on the human's slide boost and slide top speed per pick.</summary>
+        SlideSpeed,
+        /// <summary>TNC-A7 (appended, TEMP): + amount (fraction) on the human's run and sprint speed per pick.</summary>
+        RunSpeed,
+        /// <summary>TNC-A7 (appended, TEMP): + amount (fraction) on the human's Treasure Dig mining rate per pick.</summary>
+        MiningSpeed,
+        /// <summary>TNC-A7 (appended, TEMP): + amount (whole blocks) extra blocks removed per human dig action, per pick.</summary>
+        MultiBlockMining,
     }
 
     /// <summary>One temporary upgrade card (GDD v1.1 §6.3). Effects last until retry; nothing persists between attempts.</summary>

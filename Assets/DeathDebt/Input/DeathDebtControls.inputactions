@@ -512,6 +512,16 @@
                     "priority": 0
                 },
                 {
+                    "name": "Choice6",
+                    "type": "Button",
+                    "id": "5b0e6c1a-3d47-4f29-9a8e-61c2d7f0a4b3",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "Heal",
                     "type": "Button",
                     "id": "a2f1722c-94e4-4e49-96c1-95ec589f64cf",
@@ -618,6 +628,17 @@
                     "processors": "",
                     "groups": "",
                     "action": "Choice5",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e41d8a52-7c9b-4b60-8f13-2a5d09c7b6e8",
+                    "path": "<Keyboard>/6",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Choice6",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

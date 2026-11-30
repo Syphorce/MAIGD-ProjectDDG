@@ -1195,6 +1195,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4578946627122150234}
   - component: {fileID: 2165667197832160501}
+  - component: {fileID: 2828604909362489540}
   m_Layer: 0
   m_Name: R2_StartPad
   m_TagString: Untagged
@@ -1239,7 +1240,7 @@ Transform:
   - {fileID: 1343546009662062078}
   - {fileID: 8582295257790779379}
   - {fileID: 5752360081754785431}
-  - {fileID: 4447895699162412175}
+  - {fileID: 3288540959578394604}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2165667197832160501
@@ -1303,6 +1304,30 @@ MonoBehaviour:
   perimeterDamage: 20
   catalogStatus: A7 copy of S2-START (TNC-A7) - HCD review pending
   difficultyNotes: 
+--- !u!114 &2828604909362489540
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 908651058320387813}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e653b7e159a47047bca8e6ca51df64f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeathDebt.Experimental.Contestants::DeathDebt.Experimental.Contestants.TncModuleTitle
+  module: {fileID: 2165667197832160501}
+  titles:
+  - {fileID: 2298383556822861887}
+  extraRenderers: []
+  approachDistance: 24
+  showSeconds: 4.5
+  fadeSeconds: 0.6
+  consumeDepth: 9
+  minVisibleSeconds: 2
+  corridorHalfWidth: 24
+  corridorHalfHeight: 12
+  checkInterval: 0.15
 --- !u!1 &942476358900136102
 GameObject:
   m_ObjectHideFlags: 0
@@ -2729,7 +2754,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &2233099999324587543
 Transform:
   m_ObjectHideFlags: 0
@@ -5821,37 +5846,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &4901116580827759440
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4447895699162412175}
-  m_Layer: 0
-  m_Name: A7 PATCH water+signs
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4447895699162412175
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4901116580827759440}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 4578946627122150234}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5013721281132405821
 GameObject:
   m_ObjectHideFlags: 0
@@ -9274,6 +9268,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &7990182534904674200
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3288540959578394604}
+  m_Layer: 0
+  m_Name: A7 PATCH water+signs
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3288540959578394604
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7990182534904674200}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4578946627122150234}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7999627921041749162
 GameObject:
   m_ObjectHideFlags: 0

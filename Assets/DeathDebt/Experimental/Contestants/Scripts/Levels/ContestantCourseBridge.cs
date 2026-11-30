@@ -29,6 +29,13 @@ namespace DeathDebt.Experimental.Contestants
         bool wasDown;
         int serial;
 
+        /// <summary>
+        /// TNC-FINAL-001 (opt-in, no subscriber = no effect): raised exactly where course damage was CONFIRMED applied to this contestant's HP
+        /// (applied &gt; 0, after the health model's i-frames / invulnerability / qualified / Live-only rules), i.e. never for an ignored,
+        /// duplicate, immune, i-frame-blocked or zero-damage impact. (bridge, the impact, HP actually applied, lethal).
+        /// </summary>
+        public static event Action<ContestantCourseBridge, CourseImpact, int, bool> DamageApplied;
+
         public int CourseHits { get; private set; }
         public int CourseRagdolls { get; private set; }
         public int CourseDamage { get; private set; }
@@ -105,7 +112,7 @@ namespace DeathDebt.Experimental.Contestants
             }
             if ((knock && !d.rehit) || died)
             {
-                if (reaction == null || !reaction.Ready) return;
+                if (reaction == null || !reaction.Ready) { RaiseDamageApplied(impact, applied, died); return; }
                 // The same shared Hazard Lab profile as projectiles (NPC-002: 600 N·s, bias 0.8): one ragdoll rule for every hazard.
                 reaction.RequestRagdoll(new HazardLabImpact
                 {
@@ -126,7 +133,13 @@ namespace DeathDebt.Experimental.Contestants
                 });
                 CourseRagdolls++;
             }
+            RaiseDamageApplied(impact, applied, died);   // after the ragdoll request, so a listener can add its own ragdoll velocity
             if (died && agent != null) agent.Eliminate("Course: " + (impact.source ?? "impact"), impact.sourcePosition, true);
+        }
+
+        void RaiseDamageApplied(in CourseImpact impact, int applied, bool died)
+        {
+            if (applied > 0) DamageApplied?.Invoke(this, impact, applied, died);
         }
 
         void Update()

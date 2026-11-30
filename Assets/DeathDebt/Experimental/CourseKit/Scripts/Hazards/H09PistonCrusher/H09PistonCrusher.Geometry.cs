@@ -33,11 +33,11 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
         MaterialPropertyBlock mpb;
 
         // ---- dimensions ----------------------------------------------------------------------------------------------------
-        float JawHeadDepth { get { return jawStroke + 0.2f; } }                   // 0.2 m tail always stays inside the housing
+        float JawHeadDepth { get { return (fullClosure ? Mathf.Max(jawStroke, laneWidth * 0.5f) : jawStroke) + 0.2f; } }                   // 0.2 m tail always stays inside the housing
         float JawCavity { get { return JawHeadDepth + windUp + 0.05f; } }
         float HeadZ { get { return gateLength - 0.04f; } }
         float CeilingHeadX { get { return laneWidth - 0.04f; } }
-        float CeilingHeadH { get { return ceilingStroke + 0.2f; } }
+        float CeilingHeadH { get { return (fullClosure ? Mathf.Max(ceilingStroke, RestUnderside) : ceilingStroke) + 0.2f; } }
         float CeilingCavityTop { get { return RestUnderside + CeilingHeadH + windUp + 0.05f; } }
 
         static float SideSign(int i) { return i == 0 ? -1f : 1f; }   // piston 0 = left (−X), 1 = right (+X)

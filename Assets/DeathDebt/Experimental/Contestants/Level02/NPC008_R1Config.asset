@@ -20,20 +20,20 @@ MonoBehaviour:
   sequence:
   - module: {fileID: 4996436967948925635, guid: 78020f135e3156949a6478663a6e6ed9, type: 3}
     enabled: 1
-    phaseSeconds: 26
+    phaseSeconds: 34
   - module: {fileID: 674505376474115517, guid: b6c0e670645fa534aabf097593c0fd8a, type: 3}
     enabled: 1
-    phaseSeconds: 14
+    phaseSeconds: 18
   - module: {fileID: 2264786932198179987, guid: 461e58259bfc97d4eb992804f055fedc, type: 3}
     enabled: 1
-    phaseSeconds: 16
+    phaseSeconds: 21
   - module: {fileID: 2693708668042090755, guid: f9134322d91687b4fad66476523476bc, type: 3}
     enabled: 1
-    phaseSeconds: 16
+    phaseSeconds: 21
   - module: {fileID: 3754052141178913675, guid: d28650e41ddfa3d429c6763da83e61d7, type: 3}
     enabled: 1
-    phaseSeconds: 18
-  totalSeconds: 90
+    phaseSeconds: 23
+  totalSeconds: 117
   levelOrigin: {x: 610, y: 0, z: 0}
   collapseEnabled: 1
   collapseConsequence: 0
@@ -86,11 +86,11 @@ MonoBehaviour:
   jumpTakeoffDistance: 0.9
   progression: 2
   collapseDeadlines:
-  - 26
-  - 40
-  - 56
-  - 72
-  - 90
+  - 34
+  - 52
+  - 73
+  - 94
+  - 117
   collapseWarningSeconds: 6
   collapsePressure: 0
   startPadWarnLeadSeconds: 6

@@ -60,7 +60,22 @@ namespace DeathDebt
         AudioSource audioSource;
         static AudioClip publicCue, privateCue, narrationCue;
 
+        /// <summary>
+        /// TNC-FINAL-001 (opt-in, default null = unchanged): a queued beat opens only while this returns true (checked every Update, before the
+        /// presentation hold is requested). TNC-A7 sets it so the RunStart subtitle opens only after the opening ticker has cleared.
+        /// </summary>
+        public static System.Func<bool> OpenGate;
+        /// <summary>
+        /// TNC-FINAL-001 (opt-in, default false = unchanged): <see cref="Close"/> releases the run's presentation hold only if THIS director took it.
+        /// <c>RunStateMachine.PresentationHeld</c> is a single bool, so without this a beat opened inside someone else's hold (TNC-A7's opening or shop)
+        /// dropped that hold when confirmed, starting the countdown under the show camera.
+        /// </summary>
+        public static bool ReleaseOnlyOwnHold;
+        bool tookHold, gateLogged;
+
         public bool IsOpen => current != null;
+        /// <summary>Beats waiting for their state / hold / gate (QA and TNC-A7: the opening waits for the RunStart subtitle).</summary>
+        public int QueuedCount => queue.Count;
         public string CurrentBeatId => current != null ? current.beat.id : "";
         public int Card => card;
         public int CardCount => current != null ? current.beat.cards.Count : 0;
@@ -155,7 +170,15 @@ namespace DeathDebt
             if (queue.Count == 0) return;
             var p = queue[0];
             if (run.State != p.state || p.title && !view.IsTitleOpen) return;
+            if (OpenGate != null && !OpenGate())
+            {
+                if (!gateLogged) { gateLogged = true; Debug.Log($"[Narrative] {p.beat.id} waiting for the opening gate t={Time.realtimeSinceStartup:0.00}"); }
+                return;
+            }
+            bool heldBefore = run.PresentationHeld;
             if (!run.HoldForPresentation()) return;
+            tookHold = !heldBefore;
+            gateLogged = false;
             queue.RemoveAt(0);
             Open(p);
         }
@@ -174,7 +197,7 @@ namespace DeathDebt
             overlay.style.backgroundColor = cold ? new Color(0.02f, 0.03f, 0.06f, 0.72f) : new Color(0.06f, 0.03f, 0.02f, 0.55f);
             skip.style.display = skippable ? DisplayStyle.Flex : DisplayStyle.None;
             audioSource.PlayOneShot(Cue(p.beat.face));
-            Debug.Log($"[Narrative] {p.beat.id} shown ({p.beat.trigger}, {p.beat.reviewStatus}, {(skippable ? "seen before: skippable" : "first view: not skippable")})");
+            Debug.Log($"[Narrative] t={Time.realtimeSinceStartup:0.00} {p.beat.id} shown ({p.beat.trigger}, {p.beat.reviewStatus}, {(skippable ? "seen before: skippable" : "first view: not skippable")})");
             ShowCard();
         }
 
@@ -227,7 +250,8 @@ namespace DeathDebt
                 catch (System.Exception e) { Debug.LogWarning($"[Narrative] seen flag for {p.beat.id} not saved: {e.Message}"); }
             }
             bool sameState = run.State == p.state;
-            run.ReleasePresentation();
+            if (!ReleaseOnlyOwnHold || tookHold) run.ReleasePresentation();   // opt-in: never drop a hold another system (TNC-A7) took
+            tookHold = false;
             if (!sameState) return;
             if (p.title) { if (view.IsTitleOpen) view.ShowTitle(); } // re-arms the Title and puts focus back on START RUN
             else if (focusBefore is VisualElement fe && fe.panel != null && fe.enabledInHierarchy) fe.Focus();

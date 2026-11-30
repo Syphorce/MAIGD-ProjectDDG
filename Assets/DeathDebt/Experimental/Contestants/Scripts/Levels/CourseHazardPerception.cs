@@ -112,7 +112,7 @@ namespace DeathDebt.Experimental.Contestants
                 center = t.TransformPoint(new Vector3(0f, top * 0.5f, 0f)),
                 halfExtents = new Vector3(h.laneWidth * 0.5f, top * 0.5f, h.gateLength * 0.5f),
                 rotation = t.rotation, state = st, piece = h, zoneId = 0,
-                crouchPasses = h.variant == H09PistonCrusher.Variant.Ceiling, openness = open,
+                crouchPasses = h.variant == H09PistonCrusher.Variant.Ceiling && !h.fullClosure, openness = open,   // fullClosure: flush to the floor = a timing gate
                 label = "H09 " + (string.IsNullOrEmpty(h.pieceId) ? h.name : h.pieceId),
             });
         }

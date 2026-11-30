@@ -78,9 +78,38 @@ namespace DeathDebt.Experimental
             if (rig == null && animator.GetComponentInChildren<Rigidbody>(true) != null) return null;
             if (rig == null) rig = animator.gameObject.AddComponent<RuntimeRagdollRig>();
             if (rig == null) return null;
+            // TNC-FINAL-001 (D-FINAL-03): a rig component with no parts while its bones still carry ragdoll bodies (a body whose part
+            // list was lost, e.g. a copied hierarchy) made Build fail on the first AddComponent<Rigidbody> every FixedUpdate: ~300k
+            // "Can't add component 'Rigidbody' to Hips" errors in one race and a stalled level clock. Strip the orphaned ragdoll
+            // components once and rebuild; a failed build backs off instead of retrying every physics step.
+            if (Time.frameCount < rig.retryAfterFrame) return null;
+            if (rig.StripOrphanedParts(animator) > 0) OrphanRebuilds++;
             try { rig.Build(animator, profile); }
-            catch (System.InvalidOperationException) { return null; } // body torn down mid-build (scene exit / outfit swap)
+            catch (System.InvalidOperationException) { rig.parts.Clear(); rig.retryAfterFrame = Time.frameCount + 120; return null; } // body torn down mid-build (scene exit / outfit swap)
             return rig;
+        }
+
+        /// <summary>QA (TNC-FINAL-001): rigs rebuilt after orphaned ragdoll components were found on their bones.</summary>
+        public static int OrphanRebuilds { get; private set; }
+        int retryAfterFrame;
+
+        /// <summary>Removes ragdoll bodies, joints and their bone colliders below the animator (never on the animator's own object)
+        /// left without a part list. Returns the number of bodies removed.</summary>
+        int StripOrphanedParts(Animator animator)
+        {
+            int n = 0;
+            foreach (var rb in animator.GetComponentsInChildren<Rigidbody>(true))
+            {
+                if (rb == null || rb.gameObject == animator.gameObject) continue;
+                var go = rb.gameObject;
+                foreach (var j in go.GetComponents<Joint>()) DestroyImmediate(j);
+                foreach (var c in go.GetComponents<Collider>()) DestroyImmediate(c);
+                DestroyImmediate(rb);
+                n++;
+            }
+            own.Clear();
+            parts.Clear();
+            return n;
         }
 
         void Build(Animator animator, HazardLabProfile p)

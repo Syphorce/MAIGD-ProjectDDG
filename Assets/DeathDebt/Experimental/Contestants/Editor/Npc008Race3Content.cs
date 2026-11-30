@@ -82,6 +82,7 @@ namespace DeathDebt.Experimental.Contestants.Editor
             sb.Append(Npc004Builder.ApplyHazardGeometry(R3ConfigPath, R3Spec.sweeperPrefabs, R3Spec.dispenserPrefabs));
             foreach (var kv in R3CashSpots()) sb.AppendLine(ApplyCash($"{ModulesDir}/{kv.Key}", kv.Value));
             sb.AppendLine(A7FinishArena("R3_M05_TreasureFinish", "R3"));
+            sb.AppendLine(TncModuleTitleInstaller.InstallOnCoursePrefabs("R3_")); // TNC-FINAL-001 A01: R3 module titles (if any) are human-only, one-time
             if (cfg != null) AssetDatabase.SaveAssetIfDirty(cfg);
             return sb.ToString();
         }
@@ -478,7 +479,7 @@ namespace DeathDebt.Experimental.Contestants.Editor
         // Exp02Layout.cs (Logic assembly, TEMP values) restated: lane geometry :138-:147, H09 geometry :150-:161, timings :162,
         // gates :201-:209 (green wave L, the composition preset: Exp02CompressionRunBuilder.cs:26), alcoves :230-:235.
         const float R3LaneHalf = 1.5f, R3LaneOuter = 3.5f, R3LaneWallH = 3.2f, R3AlcoveDepth = 1.0f, R3AlcoveLintel = 2.4f, R3BayClear = 0.05f;
-        const float R3H09Stroke = 1.2f, R3H09WindUp = 0.05f, R3H09GateLen = 2.0f, R3H09Lane = 3.0f;
+        const float R3H09Stroke = 1.5f /* TNC-FINAL-001: lane/2, the jaws meet (was 1.2) */, R3H09WindUp = 0.05f, R3H09GateLen = 2.0f, R3H09Lane = 3.0f;
         static readonly float[] R3LaneX = { -4.5f, 4.5f };   // A7: two parallel corridors (source: one)
         const float R3RunOffset = 2f;                         // source z 0 → module z 2 (entry plaza)
         const float R3RunEnd = 32f;                           // source corridor kept to z 32 (source exit run to 40)
@@ -518,7 +519,7 @@ namespace DeathDebt.Experimental.Contestants.Editor
             m.hazardGroups.Add(new L02Module.HazardGroup { label = "H09 Piston Crusher ×6 per corridor (jaws ×3, slot ×1, ceiling ×2; green wave)", source = "CourseKit H09PistonCrusher (A6 R02 EXP-02 Compression Run), 2 parallel corridors", skill = "timing, slide, crouch" });
             m.perimeterRule = PerimeterRule.ResetOnly;
             m.catalogStatus = "NEW (TNC-A7, from A6 R02 EXP-02 Compression Run) - HCD review pending";
-            m.difficultyNotes = "2 corridors 3.0 m (x ±4.5) · gates every 5 m · warning 1.0 / advance 0.36 / dwell 0.6 / retract 0.8 / idle 1.2 s (3.96 s) · green wave delays k × 0.769 s · slot bottom 1.15 m · ceiling dwell 1.60 m · Medium hits";
+            m.difficultyNotes = "2 corridors 3.0 m (x ±4.5) · gates every 5 m · warning 1.0 / advance 0.36 / dwell 0.6 / retract 0.8 / idle 1.2 s (3.96 s) · green wave delays k × 0.769 s · slot bottom 1.15 m · FULL CLOSURE (jaws meet, ceilings flush to the floor = timing gates; hit ejects to the entry side) · Medium hits";
             var t = go.transform;
             Tiles(t, "Floor", -W * 0.5f, W * 0.5f, 0f, L, 0f, 2f, Pink, Purple);
             SideWall(t, -1f, 0f, R3RunOffset); SideWall(t, 1f, 0f, R3RunOffset); SideWall(t, -1f, runEnd, L); SideWall(t, 1f, runEnd, L);
@@ -551,10 +552,13 @@ namespace DeathDebt.Experimental.Contestants.Editor
                     p.windUp = R3H09WindUp; p.jawStroke = R3H09Stroke;
                     p.jawBottom = g.kind == 1 ? 1.15f : 0.05f;
                     p.jawTop = 2.65f; p.jawHousingTop = 3.2f; p.gantryUnderside = 3.6f;
-                    p.ceilingDwellUnderside = 1.60f; p.ceilingStroke = 1.2f;
+                    // TNC-FINAL-001 (HCD D-A7-06 + A3): the stamps press flush to the floor (underside 0), the jaws meet, nothing halts halfway.
+                    // The G4 slot keeps jawBottom 1.15 (its slide passage). Ceilings are timing gates (no crouch passage).
+                    p.fullClosure = true;
+                    p.ceilingDwellUnderside = 0f; p.ceilingStroke = 2.8f;
                     p.probeSkin = 0.05f;
                     p.haltRelease = H09PistonCrusher.HaltRelease.RetractEarly;
-                    p.holdOpenWhileActorDown = true;
+                    p.holdOpenWhileActorDown = false;   // fullClosure ignores it anyway
                     p.severity = H09PistonCrusher.Severity.Medium;
                     p.hitScope = H09PistonCrusher.HitScope.PerGate;
                     p.logLevel = H09PistonCrusher.LogLevel.Off;

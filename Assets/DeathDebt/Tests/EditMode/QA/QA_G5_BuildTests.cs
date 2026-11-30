@@ -51,8 +51,8 @@ namespace DeathDebt.Tests.QA
         [Test]
         public void G5E02_PlayerIdentity_DeathDebtCapstone_DeathDebt()
         {
-            Assert.AreEqual("DeathDebtCapstone", PlayerSettings.companyName);
-            Assert.AreEqual("DeathDebt", PlayerSettings.productName);
+            Assert.AreEqual("Team Soup LLC", PlayerSettings.companyName); // TNC-FINAL-001 A01: HCD identity change
+            Assert.AreEqual("The Next Contestant", PlayerSettings.productName); // TNC-FINAL-001 A01
         }
 
         [Test]

@@ -349,8 +349,9 @@ namespace DeathDebt.Experimental.Contestants
             w.t += dt; w.lastTick = stageClock; w.strikeT += dt;
             var s = StatOf(who); s.working += dt;
             SetTool(who, body, true, true, human);
-            float need = chest != null ? openSeconds : digSeconds;
-            if (chest == null && w.strikeT >= digSeconds * 0.5f) { w.strikeT = 0f; Strike(CellCenter(cell), false); }
+            float dig = human ? HumanDigSeconds : digSeconds; // TNC-FINAL-001: Mining Speed card (human only; NPC timing unchanged)
+            float need = chest != null ? openSeconds : dig;
+            if (chest == null && w.strikeT >= dig * 0.5f) { w.strikeT = 0f; Strike(CellCenter(cell), false); }
             if (w.t >= need)
             {
                 work.Remove(who);
@@ -361,7 +362,20 @@ namespace DeathDebt.Experimental.Contestants
             work[who] = w;
         }
 
+        /// <summary>The human's dig time after the Mining Speed card (equals <see cref="digSeconds"/> with no pick).</summary>
+        float HumanDigSeconds => A7CardMath.DigSeconds(digSeconds, A7Economy.Human.miningSpeedPercent);
+
         void Dig(string who, int cell)
+        {
+            // TNC-FINAL-001 Multi-Block card (human only): extra eligible neighbours are chosen BEFORE the primary is removed, by a pure
+            // deterministic helper that never selects a chest cell. Each goes through the same removal as the primary.
+            List<int> extras = who == Level02Controller.HumanId && A7Economy.Human.extraBlocks > 0
+                ? A7MultiBlock.SelectExtra(rules, cell, A7Economy.Human.extraBlocks) : null;
+            RemoveBlock(who, cell);
+            if (extras != null) foreach (var idx in extras) if (rules.CanDig(idx)) RemoveBlock(who, idx);
+        }
+
+        void RemoveBlock(string who, int cell)
         {
             var pos = CellCenter(cell);
             var found = rules.Remove(cell, stageClock);
@@ -596,7 +610,7 @@ namespace DeathDebt.Experimental.Contestants
             for (int i = 0; i < 16; i++) pts[i] = Corner(path[i]);
             aimBox.positionCount = 16; aimBox.SetPositions(pts);
             float p = 0f;
-            if (work.TryGetValue(Level02Controller.HumanId, out var w)) p = Mathf.Clamp01(w.t / (w.chest != 0 ? openSeconds : digSeconds));
+            if (work.TryGetValue(Level02Controller.HumanId, out var w)) p = Mathf.Clamp01(w.t / (w.chest != 0 ? openSeconds : HumanDigSeconds));
             ring.enabled = p > 0f;
             if (p > 0f)
             {

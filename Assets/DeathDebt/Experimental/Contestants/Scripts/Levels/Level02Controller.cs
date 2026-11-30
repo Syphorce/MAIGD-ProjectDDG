@@ -557,10 +557,10 @@ namespace DeathDebt.Experimental.Contestants
                     a.ApplyPerimeterFall(edgeDmg, "Fell off the edge — " + mod.displayName,
                         new PenaltyApplication { canKill = true, ignoresInvulnerability = true, startsInvulnerability = false }, out bool died);
                     var ap = a.transform.position; var to = ap;
-                    if (!died) { to = ResetPoint(mod, ap, a); a.TransferTo(to, FacingYaw()); }
+                    if (!died) { to = ResetPoint(mod, ap, a); if (a.Brain != null) a.Brain.NoteFallReset(); a.TransferTo(to, FacingYaw()); }
                     RaiseFell(a, ap, rule, mod, died, edgeDmg, to);
                 }
-                else { PitResets++; var ap = a.transform.position; var to = ResetPoint(mod, ap, a); a.TransferTo(to, FacingYaw()); RaiseFell(a, ap, rule, mod, false, 0, to); }
+                else { PitResets++; var ap = a.transform.position; var to = ResetPoint(mod, ap, a); if (a.Brain != null) a.Brain.NoteFallReset(); a.TransferTo(to, FacingYaw()); RaiseFell(a, ap, rule, mod, false, 0, to); }
             }
             // Ragdolled bodies that fell: the reaction moves the root under the body on get-up; a body far below is eliminated by the
             // root test above after the get-up, or by the watchdog reset placing it there. Nothing is teleported up silently.

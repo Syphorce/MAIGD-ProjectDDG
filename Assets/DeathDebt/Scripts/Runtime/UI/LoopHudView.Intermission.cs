@@ -74,9 +74,13 @@ namespace DeathDebt
                 : $"Debt {Money(s.Debt)} outstanding";
 
             string summary = VisitSummary();
+            bool three = RunStateMachine.ThreeOfferKeyLayout; // TNC-FINAL-001 (D-A7-07)
+            string kHalf = three ? "[4]" : "[3]", kAll = three ? "[5]" : "[4]", kSave = three ? "[6]" : "[5]";
             string how = debtCleared
-                ? "Buy any cards you can afford [1] [2]. Debt is cleared. Heal [H] once. [5] Save keeps your cash. [Enter] Continue when done."
-                : "Buy any cards you can afford [1] [2], repay debt [3] [4] as often as you like, Heal [H] once. [5] Save keeps your cash. [Enter] Continue when done.";
+                ? (three ? "Buy any cards you can afford [1] [2] [3]. Debt is cleared. Heal [H] once. [6] Save keeps your cash. [Enter] Continue when done."
+                         : "Buy any cards you can afford [1] [2]. Debt is cleared. Heal [H] once. [5] Save keeps your cash. [Enter] Continue when done.")
+                : (three ? "Buy any cards you can afford [1] [2] [3], repay debt [4] [5] as often as you like, Heal [H] once. [6] Save keeps your cash. [Enter] Continue when done."
+                         : "Buy any cards you can afford [1] [2], repay debt [3] [4] as often as you like, Heal [H] once. [5] Save keeps your cash. [Enter] Continue when done.");
             choiceHint.text = summary.Length > 0 ? $"This visit: {summary}.\n{how}" : how;
 
             BuildOffersMulti();
@@ -90,9 +94,9 @@ namespace DeathDebt
 
             long repayable = System.Math.Min(s.CarriedCash, s.Debt);
             Show(repayRow, !debtCleared);
-            repayHalf.text = $"[3] REPAY HALF · {Money(System.Math.Min(s.CarriedCash / 2, s.Debt))}";
-            repayAll.text = $"[4] REPAY ALL · {Money(repayable)}";
-            saveButton.text = s.SavedThisIntermission ? $"[5] SAVED · keep {Money(s.CarriedCash)}" : $"[5] SAVE · keep {Money(s.CarriedCash)}";
+            repayHalf.text = $"{kHalf} REPAY HALF · {Money(System.Math.Min(s.CarriedCash / 2, s.Debt))}";
+            repayAll.text = $"{kAll} REPAY ALL · {Money(repayable)}";
+            saveButton.text = s.SavedThisIntermission ? $"{kSave} SAVED · keep {Money(s.CarriedCash)}" : $"{kSave} SAVE · keep {Money(s.CarriedCash)}";
             MarkChoice(repayHalf, false, false);
             MarkChoice(repayAll, false, false);
             MarkChoice(saveButton, false, s.SavedThisIntermission);

@@ -45,6 +45,8 @@ namespace DeathDebt
         /// <summary>Intermission shortcuts (G2): keys 4 and 5, H (Heal) and Enter (Continue).</summary>
         public InputAction MenuChoice4 { get; private set; }
         public InputAction MenuChoice5 { get; private set; }
+        /// <summary>TNC-FINAL-001 (D-A7-07): key 6 (Save in the opt-in three-offer layout). Null if the asset predates the binding.</summary>
+        public InputAction MenuChoice6 { get; private set; }
         public InputAction MenuHeal { get; private set; }
         public InputAction MenuContinue { get; private set; }
 
@@ -71,6 +73,7 @@ namespace DeathDebt
             MenuCards = new[] { menu.FindAction("Card1", true), menu.FindAction("Card2", true), menu.FindAction("Card3", true) };
             MenuChoice4 = menu.FindAction("Choice4", true);
             MenuChoice5 = menu.FindAction("Choice5", true);
+            MenuChoice6 = menu.FindAction("Choice6", false);
             MenuHeal = menu.FindAction("Heal", true);
             MenuContinue = menu.FindAction("Continue", true);
         }

@@ -27,15 +27,15 @@ namespace DeathDebt.Tests.QA
         [Test]
         public void I01_ProfileIdentity_IsDeathDebtCapstone_NotTheSharedTemplateIdentity()
         {
-            Assert.AreEqual("DeathDebtCapstone", PlayerSettings.companyName);
-            Assert.AreEqual("DeathDebt", PlayerSettings.productName);
+            Assert.AreEqual("Team Soup LLC", PlayerSettings.companyName); // TNC-FINAL-001 A01: HCD identity change
+            Assert.AreEqual("The Next Contestant", PlayerSettings.productName); // TNC-FINAL-001 A01
             string p = ProfileHost.PathForSlot(ProfileHost.DefaultSlot);
-            StringAssert.Contains("DeathDebtCapstone", p);
+            StringAssert.Contains("Team Soup LLC", p); // TNC-FINAL-001 A01
             StringAssert.DoesNotContain("DefaultCompany", p);
             StringAssert.DoesNotContain("ProjectDDG", p, "must not collide with LocalLow/DefaultCompany/ProjectDDG");
             StringAssert.EndsWith(Path.Combine("profiles", "profile.json"), p);
             string pdp = Application.persistentDataPath.Replace('\\', '/');
-            StringAssert.EndsWith("DeathDebtCapstone/DeathDebt", pdp);
+            StringAssert.EndsWith("Team Soup LLC/The Next Contestant", pdp); // TNC-FINAL-001 A01
             StringAssert.DoesNotContain("DefaultCompany/ProjectDDG", pdp);
         }
 

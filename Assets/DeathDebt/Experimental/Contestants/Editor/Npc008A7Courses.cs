@@ -109,6 +109,12 @@ namespace DeathDebt.Experimental.Contestants.Editor
             Card(sb, "C06_CashBoost", "C06", "Cash Boost", "+25% value on cash pickups", "CASH+", CardEffect.CashPickupBoost, 0.25f, 5000);
             Card(sb, "C07_TreasureBoost", "C07", "Treasure Boost", "+25% value on treasure chests you claim", "GOLD+", CardEffect.TreasureBoost, 0.25f, 7500);
             Card(sb, "C08_ContractBoost", "C08", "Contract Boost", "+50% Contract bonus", "DEAL+", CardEffect.ContractBoost, 0.5f, 6000);
+            // TNC-FINAL-001 (HCD-approved scope, values TEMP / unapproved): movement and mining cards, human only.
+            Card(sb, "C09_JumpHeight", "C09", "Jump Height", "+15% jump height", "JUMP+", CardEffect.JumpHeight, 0.15f, 6000);
+            Card(sb, "C10_SlideSpeed", "C10", "Slide Speed", "+20% slide speed", "SLIDE+", CardEffect.SlideSpeed, 0.20f, 5000);
+            Card(sb, "C11_RunSpeed", "C11", "Run Speed", "+12% run and sprint speed", "RUN+", CardEffect.RunSpeed, 0.12f, 5000);
+            Card(sb, "C12_MiningSpeed", "C12", "Mining Speed", "+50% dig rate", "DIG+", CardEffect.MiningSpeed, 0.5f, 5000);
+            Card(sb, "C13_MultiBlock", "C13", "Multi-Block", "+2 blocks per dig", "BLOCK+", CardEffect.MultiBlockMining, 2f, 7500, "+2 blocks");
             var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
             if (scene.path != Npc001SceneBuilder.ScenePath) return sb.Append("  scene not wired (open the experiment scene)").ToString();
             var director = UnityEngine.Object.FindFirstObjectByType<ContestantDirector>();
@@ -122,7 +128,7 @@ namespace DeathDebt.Experimental.Contestants.Editor
             return sb.ToString();
         }
 
-        static void Card(StringBuilder sb, string file, string id, string name, string text, string chip, CardEffect effect, float amount, long price)
+        static void Card(StringBuilder sb, string file, string id, string name, string text, string chip, CardEffect effect, float amount, long price, string unit = null)
         {
             string path = $"{A7CardsDir}/{file}.asset";
             var c = AssetDatabase.LoadAssetAtPath<CardDefinition>(path);
@@ -130,7 +136,8 @@ namespace DeathDebt.Experimental.Contestants.Editor
             c.id = id; c.displayName = name; c.effectText = text + " (TEMP)"; c.chipLabel = chip; c.effect = effect; c.amount = amount;
             c.maxPicks = 2; c.alwaysOffer = false; c.rarity = Core.Run.CardRarity.Common; c.price = price;
             EditorUtility.SetDirty(c); AssetDatabase.SaveAssetIfDirty(c);
-            sb.AppendLine($"  card {id} {name}: {effect} +{amount * 100f:0}% per pick, ${price:N0}, max 2 (TEMP)");
+            string per = unit ?? $"+{amount * 100f:0}%";
+            sb.AppendLine($"  card {id} {name}: {effect} {per} per pick, ${price:N0}, max 2 (TEMP)");
         }
 
         // ===================================================================================== the A7 build
@@ -162,7 +169,7 @@ namespace DeathDebt.Experimental.Contestants.Editor
                     sb.AppendLine($"  generated {path}");
                 }
             // ---- configs (A7-owned fields rewritten every time)
-            A7Config(R1Spec, sb, total: 90f, deadlines: new List<float> { 26f, 40f, 56f, 72f, 90f }, warn: 6f, /* A7 journey retune (TEMP): Stepping Stones +4 s (20 start together) */ progression: L02Progression.Pursuit, cash: true);
+            A7Config(R1Spec, sb, total: 117f, deadlines: new List<float> { 34f, 52f, 73f, 94f, 117f }, warn: 6f, /* TNC-FINAL-001 D-F-01 (HCD): +30 % (was 90 s, 26/40/56/72/90), same for every contestant, after the traversal fixes */ /* A7 journey retune (TEMP): Stepping Stones +4 s (20 start together) */ progression: L02Progression.Pursuit, cash: true);
             A7Config(R2Spec, sb, total: 120f, deadlines: new List<float> { 24f, 48f, 72f, 96f, 120f }, warn: 7f, progression: L02Progression.FreeRace, cash: true);
             // ---- hazard geometry (low/high arms from the R config; dispensers) on the R prefabs only
             sb.Append(Npc004Builder.ApplyHazardGeometry(R1ConfigPath, R1Spec.sweeperPrefabs, R1Spec.dispenserPrefabs));
@@ -180,6 +187,7 @@ namespace DeathDebt.Experimental.Contestants.Editor
             sb.AppendLine(PatchWaterAndSigns("R2_M01_CannonLane", false));
             sb.AppendLine(PatchWaterAndSigns("R2_M02_SweeperHub", true));
             sb.AppendLine(PatchWaterAndSigns("R2_M04_ThreeBridges", true));
+            sb.AppendLine(TncModuleTitleInstaller.InstallOnCoursePrefabs("R1_", "R2_")); // TNC-FINAL-001 A01: every R1/R2 module title is human-only, one-time
             // ---- cash (A7 spot tables replace the copied GD-25 cash)
             foreach (var kv in A7CashSpots()) sb.AppendLine(ApplyCash($"{ModulesDir}/{kv.Key}", kv.Value));
             // ---- finish: pen + Treasure Dig (2× area, 2× depth, 10 chests), lifted to the finish height
@@ -299,8 +307,9 @@ namespace DeathDebt.Experimental.Contestants.Editor
             var sb = new StringBuilder();
             EditA7(file, (root, m, tag) =>
             {
-                foreach (var tm in root.GetComponentsInChildren<TextMesh>(true))
-                    if (tm.gameObject.name.StartsWith("Sign: ") && LooksLikeModuleTitle(tm.text)) tm.gameObject.SetActive(false);
+                // TNC-FINAL-001 A01 (FINAL-BUG-004): module title signs are no longer hidden for good; TncModuleTitle shows each ONCE to the human
+                // on first approach, fades it, and keeps it hidden for the rest of the run (geometry/hazards/nodes untouched).
+                TncModuleTitle.Install(root, out _);
                 var ab = root.transform.Find("Abyss (no collider)");
                 if (water)
                 {
@@ -365,7 +374,7 @@ namespace DeathDebt.Experimental.Contestants.Editor
             m.exitGate = Gate(t, 9f, 0f, "", Magenta);
             SpawnGrid(m, t, 2.0f, 0f, 5, 4, 3f, 1.5f);
             m.holdNode = Node(t, "R1-START-HOLD", L02NodeKind.Hold, new Vector3(0f, 0f, 5.5f), 3f);
-            var exit = Node(t, "R1-START-EXIT", L02NodeKind.Waypoint, new Vector3(0f, 0f, 8.3f), 1.5f);
+            var exit = Node(t, "R1-START-EXIT", L02NodeKind.Waypoint, new Vector3(0f, 0f, 8.3f), 4.0f); // TNC-FINAL-001: wide (no centre funnel into M01)
             Link(m.holdNode, exit); m.entryNodes.Add(m.holdNode); m.exitNodes.Add(exit);
             Abyss(t, -12f, 9f, 0f);
             var tut = Empty(t, "TUTORIAL move+sprint", new Vector3(0f, 0f, 3f)).AddComponent<TncTutorialMark>();
@@ -458,7 +467,7 @@ namespace DeathDebt.Experimental.Contestants.Editor
                 ("C", 0f, new[] { 3.0f, 7.9f, 12.8f, 17.7f, 22.6f, 27.5f, 32.4f }, 2.6f, 3.0f, true, 0.45f),
                 ("R", 5.5f, new[] { 2.6f, 9.3f, 16.0f, 22.7f, 29.4f }, 2.8f, 3.0f, false, 0.75f),
             };
-            var n0 = Node(t, "R1M01-IN", L02NodeKind.Waypoint, new Vector3(0f, 0f, 1.2f), 1.4f);
+            var n0 = Node(t, "R1M01-IN", L02NodeKind.Waypoint, new Vector3(0f, 0f, 1.2f), 3.0f); // TNC-FINAL-001: wide (no centre funnel)
             m.holdNode = Node(t, "R1M01-HOLD", L02NodeKind.Hold, new Vector3(0f, 0f, 37.3f), 1.4f);
             foreach (var ln in lanes)
             {
@@ -477,11 +486,18 @@ namespace DeathDebt.Experimental.Contestants.Editor
                         // (5.5 m/s + 6.5 m/s run) carried contestants ~10 m, past the next stone (4.9 m). The pad now throws almost straight up
                         // (vy 8.9 m/s, apex 2.0 m, 0.89 s airtime, +0.9 m/s forward): at run speed the landing is the next yellow stone
                         // (~6.6 m vs 4.9 ± 1.3), a sprint over-shoots (skill), a standing contestant bounces in place.
-                        if (bounce) BouncePadOn(t, $"R1M01-PAD-{i}", new Vector3(ln.x, 0f, z), new Vector2(ln.wid - 0.4f, ln.len - 0.4f), new Vector3(0f, 1f, 0.1f), 9.0f);
+                        // TNC-A7 CAND2 (HCD: bounce on every contact, in place when hands-off): straight up at the same 9 m/s (apex 2.0 m).
+                        if (bounce) BouncePadOn(t, $"R1M01-PAD-{i}", new Vector3(ln.x, 0f, z), new Vector2(ln.wid - 0.4f, ln.len - 0.4f), Vector3.up, 9.0f);
                     }
                     var j = Node(t, $"R1M01-{ln.id}-{i}", bounce ? L02NodeKind.Bounce : L02NodeKind.JumpGap, new Vector3(ln.x, 0f, z), 0.7f, ln.risk);
                     j.hop = ln.hop;
-                    if (prev == null) Link(n0, j); else Link(prev, j);
+                    if (prev == null)
+                    {
+                        // TNC-FINAL-001 (FINAL-BUG-002, CAND2 WP1 #2): lane line-up node on the start ledge, in line with the first take-off.
+                        var up = Node(t, $"R1M01-{ln.id}-UP", L02NodeKind.Waypoint, new Vector3(ln.x, 0f, Mathf.Max(0.5f, z - 2.2f)), 1.3f, ln.risk);
+                        Link(n0, up); Link(up, j);
+                    }
+                    else Link(prev, j);
                     prev = j;
                 }
                 var land = Node(t, $"R1M01-{ln.id}-LAND", L02NodeKind.Waypoint, new Vector3(ln.x, 0f, far + 2.0f), 1.4f);
@@ -513,7 +529,9 @@ namespace DeathDebt.Experimental.Contestants.Editor
             var bc = go.AddComponent<BoxCollider>(); bc.isTrigger = true; bc.size = new Vector3(footprint.x, 0.5f, footprint.y);
             var pad = go.AddComponent<CourseBouncePad>();
             pad.pieceId = id; pad.localLaunchDirection = dir; pad.playerLaunchSpeed = speed; pad.horizontalDamping = 0f;
-            pad.ragdollLaunchSpeed = 5f; pad.rigidbodyLaunchSpeed = 6f; pad.cooldownSeconds = 0.35f;
+            // TNC-A7 CAND2 (HCD: "there shouldn't be a cooldown"): one launch per fresh landing, no timer. A character re-arms when it has
+            // left the trigger (separation 0.08 s, keyed per CourseActor so capsule + ragdoll parts count once); prolonged contact never re-launches.
+            pad.ragdollLaunchSpeed = 5f; pad.rigidbodyLaunchSpeed = 6f; pad.cooldownSeconds = 0f;
             var rim = UnlitMat("A7_PadGlow", new Color(2.6f, 2.1f, 0.4f));
             Box(go.transform, "PadRing (paint)", new Vector3(0f, -0.235f, 0f), new Vector3(footprint.x * 0.75f, 0.02f, footprint.y * 0.75f), rim, false);
             Box(go.transform, "PadChevron (paint)", new Vector3(0f, -0.225f, 0f), new Vector3(footprint.x * 0.32f, 0.02f, footprint.x * 0.32f), White, false, Quaternion.Euler(0f, 45f, 0f));
@@ -911,7 +929,10 @@ namespace DeathDebt.Experimental.Contestants.Editor
         /// central column is too tall to climb, and a missed landing drops into water (reset to the ground pad).</summary>
         static GameObject BuildR2M05()
         {
-            const float step = 3f, plat = 3.6f, topY = 12f, top0 = 26.5f, L = 35f;
+            // TNC-A7 CAND2 (HCD CAND1 playtest + A2): pad impulse 1.5× the CAND1 value, thrown STRAIGHT UP (a hands-off player bounces on the
+            // same pad), and the level step raised 3 → 5 m so the landing after next (+10 m) is above the new apex (9.45 m): no skip is
+            // physically possible with any movement upgrade (a pad SETS the vertical speed; the best jump is 1.82 m). TEMP values.
+            const float step = 5f, plat = 3.6f, topY = 20f, top0 = 26.5f, L = 35f;
             var go = NewModule("R2-M05", "Spiral Plaza", 3, L, out var m);
             m.collapses = false;
             m.primaryChallenge = "Bounce up the spiral: four pads, in order, each throwing you to the next landing, up to the Treasure Dig. Miss a landing and you swim back to pad 1.";
@@ -921,9 +942,9 @@ namespace DeathDebt.Experimental.Contestants.Editor
             var t = go.transform;
             Tiles(t, "Ground", -W * 0.5f, W * 0.5f, 0f, 13f, 0f, 3f, Purple, DeepPurple);
             SideWall(t, -1f, 0f, L); SideWall(t, 1f, 0f, L);
-            foreach (float side in new[] { -1f, 1f }) InvisiblePanel(t, "TallPanel (invisible)", new Vector3(side * (W * 0.5f + 0.25f), 9f, L * 0.5f), new Vector3(0.3f, 18f, L));
-            // central column (decor + anti-climb: smooth, taller than every landing)
-            Cyl(t, "Spiral column", new Vector3(0f, 8f, 18f), 1.3f, 16f, Mat("A7_MarqueeGold", new Color(1f, 0.78f, 0.2f), 0.7f));
+            foreach (float side in new[] { -1f, 1f }) InvisiblePanel(t, "TallPanel (invisible)", new Vector3(side * (W * 0.5f + 0.25f), 15f, L * 0.5f), new Vector3(0.3f, 30f, L));
+            // TNC-A7 CAND2 (HCD: "a giant pole in the way"): the central column is removed. It stood in the pad 2 → landing 2 flight line and
+            // pierced landing 2 (0.3 m from pad 3); skipping is now prevented by the 5 m level step instead.
             var spots = new Vector3[] { new Vector3(0f, 0f, 10.8f), new Vector3(-4.6f, step, 15.2f), new Vector3(0f, step * 2f, 19.6f), new Vector3(4.6f, step * 3f, 23.6f) };
             var landings = new List<L02RouteNode>();
             var n0 = Node(t, "R2M05-IN", L02NodeKind.Waypoint, new Vector3(0f, 0f, 1.5f), 1.4f);
@@ -945,9 +966,10 @@ namespace DeathDebt.Experimental.Contestants.Editor
                 // ballistic throw + a held direction over-shot the 3.6 m landing (198 falls, 0 finishers). The pad now throws almost
                 // straight up (apex 1.2 m above the next landing, ~1.0 s airtime) with a 1.5 m/s nudge toward it: the jumper steers onto
                 // it (run speed covers the 4.6–6.3 m), and the apex is far below the landing after next (no skipping).
-                float g = 20f, vy = Mathf.Sqrt(2f * g * (dh + 1.2f)), vh = 1.5f;
-                var dirW = new Vector3(d.x / horiz * vh, vy, d.z / horiz * vh);
-                var pad = BouncePadOn(t, $"R2M05-PAD-{i + 1}", p, new Vector2(1.9f, 1.9f), dirW.normalized, dirW.magnitude);
+                // TNC-A7 CAND2: CAND1 threw vy = sqrt(2g(3 + 1.2)) = 12.96 m/s with a 1.5 m/s nudge; HCD: impulse × 1.5, every contact bounces.
+                // Now vy = 1.5 × 12.96 = 19.44 m/s straight up (apex 9.45 m: 4.45 m over the next landing, 0.55 m under the one after).
+                float g = 20f, vy = 1.5f * Mathf.Sqrt(2f * g * (3f + 1.2f));
+                var pad = BouncePadOn(t, $"R2M05-PAD-{i + 1}", p, new Vector2(1.9f, 1.9f), Vector3.up, vy);
                 var bn = Node(t, $"R2M05-PAD-{i + 1}", L02NodeKind.Bounce, p, 0.5f, 0.5f);
                 Link(prev, bn);
                 var land = Node(t, i < 3 ? $"R2M05-LAND-{i + 1}" : "R2M05-TOP", L02NodeKind.Waypoint, i < 3 ? spots[i + 1] + (spots[i + 1] - p).normalized * 0.0f : new Vector3(0f, topY, top0 + 2.2f), i < 3 ? 1.2f : 1.6f);
@@ -968,7 +990,7 @@ namespace DeathDebt.Experimental.Contestants.Editor
             for (int i = 0; i < 20; i++) m.spawnPoints.Add(Empty(sg, $"Spawn_{i}", new Vector3(-6.75f + (i % 10) * 1.5f, 0.05f, 2.5f + (i / 10) * 1.6f)).transform);
             Abyss(t, 0f, L, 0f);
             Water(t, new Vector3(0f, -1.6f, 22f), new Vector2(W + 6f, 22f));
-            m.difficultyNotes = "A7: pads at y 0/3/6/9 → plateau 12 · near-vertical pads, apex 1.2 m over the next landing, the jumper steers (TEMP) · water below = reset to the ground";
+            m.difficultyNotes = "A7 CAND2: pads at y 0/5/10/15 → plateau 20 · vertical pads 19.44 m/s (1.5× CAND1), apex 9.45 m = 4.45 m over the next landing, the jumper steers; no skip possible (TEMP) · water below = reset to the ground";
             return go;
         }
 

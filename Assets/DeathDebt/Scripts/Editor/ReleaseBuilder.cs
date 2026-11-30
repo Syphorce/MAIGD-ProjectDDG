@@ -21,7 +21,7 @@ namespace DeathDebt.Editor
     /// </summary>
     public static class ReleaseBuilder
     {
-        public const string ExeName = "DeathDebt.exe";
+        public const string ExeName = "TheNextContestant.exe";
 
         [MenuItem("Death Debt/Build/Windows Release Candidate...")]
         static void BuildReleaseMenu() => BuildMenu(false);
@@ -47,7 +47,7 @@ namespace DeathDebt.Editor
         }
 
         public static string DefaultBuildId(bool development) =>
-            $"DeathDebt-G5-RC-{Git("rev-parse --short=8 HEAD")}{(development ? "-dev" : "")}";
+            $"TNC-G5-RC-{Git("rev-parse --short=8 HEAD")}{(development ? "-dev" : "")}";
 
         /// <summary>ART-03 review candidate scenes (first = entry scene), passed as a scenes override so Build Settings are never changed.</summary>
         public static readonly string[] Art03Scenes =
@@ -61,7 +61,7 @@ namespace DeathDebt.Editor
         {
             string dir = EditorUtility.SaveFolderPanel("ART-03 build output folder (outside the repo)", "", "");
             if (string.IsNullOrEmpty(dir)) return;
-            Build(dir, "DeathDebt-ART03-" + Git("rev-parse --short=8 HEAD"), false, Art03Scenes, true);
+            Build(dir, "TNC-ART03-" + Git("rev-parse --short=8 HEAD"), false, Art03Scenes, true);
         }
 
         public static BuildReport Build(string outDir, string buildId, bool development, string[] scenesOverride = null, bool allowDirty = false)
@@ -73,7 +73,7 @@ namespace DeathDebt.Editor
             // The folder is wiped before building, so only an empty folder or a previous build of this game may be reused.
             if (Directory.Exists(outDir) && Directory.EnumerateFileSystemEntries(outDir).Any()
                 && !(File.Exists(Path.Combine(outDir, ExeName)) && File.Exists(Path.Combine(outDir, "BUILD_INFO.txt"))))
-                throw new ArgumentException("Build output folder is not empty and is not a previous Death Debt build; choose a new folder: " + outDir);
+                throw new ArgumentException("Build output folder is not empty and is not a previous The Next Contestant build (TheNextContestant.exe + BUILD_INFO.txt); choose a new folder: " + outDir);
             // A player build packs the Editor's in-memory assets, so unsaved Inspector edits would ship without being in
             // any commit (found at G5 start). The Release Candidate must come from exactly the committed source.
             string unsaved = UnsavedChanges();
@@ -117,13 +117,13 @@ namespace DeathDebt.Editor
                 // Burst debug symbols are named "DoNotShip" by Unity; never part of a player distribution.
                 foreach (var d in Directory.GetDirectories(outDir, "*_DoNotShip")) Directory.Delete(d, true);
                 File.WriteAllText(Path.Combine(outDir, "Play - QA Classmate Playtest Profile.bat"),
-                    "@echo off\r\nrem Death Debt: separate, labeled test profile (debt $0, Final Gauntlet unlocked). Never touches the normal save.\r\nstart \"\" \"%~dp0" + ExeName + "\" -ddPlaytest\r\n");
+                    "@echo off\r\nrem The Next Contestant: separate, labeled test profile (debt $0, Final Gauntlet unlocked). Never touches the normal save.\r\nstart \"\" \"%~dp0" + ExeName + "\" -ddPlaytest\r\n");
                 File.WriteAllText(Path.Combine(outDir, "Play - Reset QA Classmate Playtest Profile.bat"),
-                    "@echo off\r\nrem Death Debt: resets ONLY the labeled test profile to debt $0 / Final Gauntlet unlocked, then starts the game.\r\nstart \"\" \"%~dp0" + ExeName + "\" -ddPlaytest -ddPlaytestReset\r\n");
+                    "@echo off\r\nrem The Next Contestant: resets ONLY the labeled test profile to debt $0 / Final Gauntlet unlocked, then starts the game.\r\nstart \"\" \"%~dp0" + ExeName + "\" -ddPlaytest -ddPlaytestReset\r\n");
                 File.WriteAllText(Path.Combine(outDir, "Play - QA FRESH NORMAL RULES (isolated slot qa_normal).bat"),
-                    "@echo off\r\nrem Death Debt QA: NORMAL rules (debt $1,000,000, finale locked until earned, no invulnerability, normal timing) in the isolated slot qa_normal. Never touches the normal save or the seeded playtest slot. Delete profiles\\qa_normal.json to start over.\r\nstart \"\" \"%~dp0" + ExeName + "\" -ddProfile qa_normal\r\n");
+                    "@echo off\r\nrem The Next Contestant QA: NORMAL rules (debt $1,000,000, finale locked until earned, no invulnerability, normal timing) in the isolated slot qa_normal. Never touches the normal save or the seeded playtest slot. Delete profiles\\qa_normal.json to start over.\r\nstart \"\" \"%~dp0" + ExeName + "\" -ddProfile qa_normal\r\n");
                 File.WriteAllText(Path.Combine(outDir, "Play - QA SEEDED ENDING (slot playtest, debt 0).bat"),
-                    "@echo off\r\nrem Death Debt QA: SEEDED profile (debt $0, finale unlocked) in slot playtest, reset at launch. Tests the finale/ending quickly; it does NOT prove normal economy/unlock progression.\r\nstart \"\" \"%~dp0" + ExeName + "\" -ddPlaytest -ddPlaytestReset\r\n");
+                    "@echo off\r\nrem The Next Contestant QA: SEEDED profile (debt $0, finale unlocked) in slot playtest, reset at launch. Tests the finale/ending quickly; it does NOT prove normal economy/unlock progression.\r\nstart \"\" \"%~dp0" + ExeName + "\" -ddPlaytest -ddPlaytestReset\r\n");
                 File.WriteAllText(Path.Combine(outDir, "ASSEMBLY_INCLUSION_AUDIT.txt"), auditText.ToString(), new UTF8Encoding(false));
                 File.WriteAllText(Path.Combine(outDir, "BUILD_INFO.txt"), Info(outDir, buildId, development, scenes, s), new UTF8Encoding(false));
             }
@@ -134,7 +134,7 @@ namespace DeathDebt.Editor
         static string Info(string outDir, string buildId, bool development, string[] scenes, BuildSummary s)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("DEATH DEBT - Windows build");
+            sb.AppendLine("THE NEXT CONTESTANT (TNC) - Windows build - Team Soup LLC");
             sb.AppendLine($"Build id:        {buildId}");
             sb.AppendLine($"Build type:      {(development ? "DEVELOPMENT (QA harness; not for distribution)" : "Release Candidate (non-development player)")}");
             // buildEndedAt is already UTC (Kind unspecified); ToUniversalTime() shifted it by the local offset (+4 h in EDT).
@@ -150,7 +150,7 @@ namespace DeathDebt.Editor
             sb.AppendLine("Scenes:          " + string.Join(", ", scenes));
             sb.AppendLine();
             sb.AppendLine("HOW TO PLAY");
-            sb.AppendLine("  Extract the whole folder anywhere, then run DeathDebt.exe (no Unity install needed).");
+            sb.AppendLine("  Extract the whole folder anywhere, then run TheNextContestant.exe (no Unity install needed).");
             sb.AppendLine("  Your progress saves automatically to the save folder above (profiles\\profile.json).");
             sb.AppendLine("  'Play - QA Classmate Playtest Profile.bat' starts a separate, labeled test profile with the debt at $0");
             sb.AppendLine("  and the Final Gauntlet unlocked. It never reads or writes your normal save.");

@@ -915,13 +915,21 @@ namespace DeathDebt
 
         // ---- intermission requests (UI buttons and keys) ----
 
+        /// <summary>
+        /// TNC-FINAL-001 (D-A7-07, opt-in, default false = production keys unchanged): three offers on [1] [2] [3], [4] Repay Half,
+        /// [5] Repay All, [6] Save. Set by the TNC A7 director when it applies the A7 path and cleared when it is disabled.
+        /// </summary>
+        public static bool ThreeOfferKeyLayout;
+
         void ReadIntermissionKeys()
         {
+            bool three = ThreeOfferKeyLayout;
             if (input.MenuCards[0].WasPressedThisFrame()) BuyOffer(0);
             else if (input.MenuCards[1].WasPressedThisFrame()) BuyOffer(1);
-            else if (input.MenuCards[2].WasPressedThisFrame()) Repay(IntermissionAction.RepayHalf);
-            else if (input.MenuChoice4.WasPressedThisFrame()) Repay(IntermissionAction.RepayAll);
-            else if (input.MenuChoice5.WasPressedThisFrame()) SaveCash();
+            else if (input.MenuCards[2].WasPressedThisFrame()) { if (three) BuyOffer(2); else Repay(IntermissionAction.RepayHalf); }
+            else if (input.MenuChoice4.WasPressedThisFrame()) Repay(three ? IntermissionAction.RepayHalf : IntermissionAction.RepayAll);
+            else if (input.MenuChoice5.WasPressedThisFrame()) { if (three) Repay(IntermissionAction.RepayAll); else SaveCash(); }
+            else if (three && input.MenuChoice6 != null && input.MenuChoice6.WasPressedThisFrame()) SaveCash();
             else if (input.MenuHeal.WasPressedThisFrame()) BuyHeal();
             else if (input.MenuContinue.WasPressedThisFrame() && !(UiOwnsSubmit?.Invoke() ?? false))
             {

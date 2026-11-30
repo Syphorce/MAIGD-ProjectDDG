@@ -17,14 +17,16 @@ namespace DeathDebt.Experimental.Contestants.Editor
     public static class Npc006BatchRunner
     {
         const string K = "npc006.batch.";
-        public const string StatusFile = @"D:\3 - MAIGD\MAIGD-ProjectDDG-logs\TNC-NPC-006_2026-11-28\addendum\runs\BATCH_status.txt";
+        const string DefaultStatusFile = @"D:\3 - MAIGD\MAIGD-ProjectDDG-logs\TNC-NPC-006_2026-11-28\addendum\runs\BATCH_status.txt";
+        /// <summary>TNC-A7 CAND2: per-machine EditorPref "TNC.BatchStatusFile" overrides the NPC-006 default (QA tool only).</summary>
+        public static string StatusFile { get { var p = EditorPrefs.GetString("TNC.BatchStatusFile", ""); return string.IsNullOrEmpty(p) ? DefaultStatusFile : p; } }
 
         [Serializable] class Job { public string label, file; public int experiment, seed; public float clock = 3f, watchdog = 280f; public bool invulnerable; public int launch = (int)CompetitionLaunch.FullCompetition, stage = 1; public string record = ""; public float recordSeconds = 0f; public bool moments; public float humanTargetWeight = -1f; }
         [Serializable] class Queue { public List<Job> jobs = new List<Job>(); }
 
         static Npc006BatchRunner() { EditorApplication.update -= Tick; EditorApplication.update += Tick; }
 
-        /// <summary>Spec lines: "label|file|experiment|seed|clock|invulnerable|launch|stage[|record|recordSeconds|moments|humanTargetWeight]" (experiment/launch as int; humanTargetWeight -1 = config value, TNC-NPC-007 P0-A).</summary>
+        /// <summary>Spec lines: "label|file|experiment|seed|clock|invulnerable|launch|stage[|record|recordSeconds|moments|humanTargetWeight|watchdog]" (experiment/launch as int; humanTargetWeight -1 = config value, TNC-NPC-007 P0-A).</summary>
         public static string Start(string[] specs)
         {
             if (SessionState.GetBool(K + "active", false)) return "REFUSED: a batch is already active";
@@ -33,7 +35,8 @@ namespace DeathDebt.Experimental.Contestants.Editor
             {
                 var p = s.Split('|');
                 q.jobs.Add(new Job { label = p[0], file = p[1], experiment = int.Parse(p[2]), seed = int.Parse(p[3]), clock = float.Parse(p[4], System.Globalization.CultureInfo.InvariantCulture), invulnerable = p[5] == "1", launch = p.Length > 6 ? int.Parse(p[6]) : (int)CompetitionLaunch.FullCompetition, stage = p.Length > 7 ? int.Parse(p[7]) : 1,
-                                   record = p.Length > 8 ? p[8] : "", recordSeconds = p.Length > 9 ? float.Parse(p[9], System.Globalization.CultureInfo.InvariantCulture) : 0f, moments = p.Length > 10 && p[10] == "1", humanTargetWeight = p.Length > 11 ? float.Parse(p[11], System.Globalization.CultureInfo.InvariantCulture) : -1f });
+                                   record = p.Length > 8 ? p[8] : "", recordSeconds = p.Length > 9 ? float.Parse(p[9], System.Globalization.CultureInfo.InvariantCulture) : 0f, moments = p.Length > 10 && p[10] == "1", humanTargetWeight = p.Length > 11 ? float.Parse(p[11], System.Globalization.CultureInfo.InvariantCulture) : -1f,
+                                   watchdog = p.Length > 12 ? float.Parse(p[12], System.Globalization.CultureInfo.InvariantCulture) : 280f }); // TNC-FINAL-001: [12] watchdog s (long journeys, HCD D-F-02)
             }
             SessionState.SetString(K + "queue", JsonUtility.ToJson(q));
             SessionState.SetInt(K + "index", 0);

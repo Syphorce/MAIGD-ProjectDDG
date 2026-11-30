@@ -89,6 +89,9 @@ namespace DeathDebt.Experimental.Contestants
 
         public void Reset()
         {
+            // TNC-FINAL-001: a fall reset keeps this course's route lessons; any other placement (run start, transfer) forgets them.
+            if (!fallResetPending) { failedRoute.Clear(); lastBranch = null; }
+            fallResetPending = false;
             target = from = null;
             relocalize = true;
             waitStart = -1f;
@@ -121,6 +124,7 @@ namespace DeathDebt.Experimental.Contestants
             knownFake.Clear(); seenBumps.Clear(); armAngle.Clear(); armOmega.Clear(); armSeenAt.Clear(); moverLast.Clear(); moverVel.Clear(); moverSeenAt.Clear();
             watch.Clear(); realign = false;
             cashTarget = null; cashSince = -1f;
+            failedRoute.Clear(); lastBranch = null; fallResetPending = false;
             State = "new course";
         }
 
@@ -150,7 +154,7 @@ namespace DeathDebt.Experimental.Contestants
             if (lv == null || lv.AllNodes.Count == 0) return null;
             if (lv != lastLevel) { ForgetCourse(); lastLevel = lv; } // TNC-NPC-005: a new course (stage) - nothing learned on the last one applies
             Observe(pos);
-            if (relocalize || target == null || target.module == null || target.module.Collapsed && !target.module.Contains(pos)) Relocalize(pos);
+            if (relocalize || target == null || target.module == null || NodeGone(target) && !target.module.Contains(pos)) Relocalize(pos);
             if (target == null) return null;
             if (Time.time - targetSince > 9f && !Waiting) { Relocalize(pos); targetSince = Time.time; }
 
@@ -207,7 +211,9 @@ namespace DeathDebt.Experimental.Contestants
                 case L02NodeKind.JumpGap:
                     WantsSprint = !target.hop && d < 7f; // TNC-NPC-005: hops are taken at run speed
                     // TNC-NPC-006 GD-19: line up behind the take-off node first (a diagonal run-up carried contestants off the stones' sides).
-                    if (!realign && !Urgent && d < 4f && d > 0.6f && Misaligned(pos)) BeginRealign("approach not lined up");
+                    // TNC-FINAL-001 (FINAL-BUG-002): the line-up is for jumps across a real gap; a hurdle on solid floor is jumped from any
+                    // reasonable angle (R1 Slide Gate losers spent their time re-lining up at the hurdles until the floor dropped).
+                    if (!realign && !Urgent && d < 4f && d > 0.6f && GapJump(target) && Misaligned(pos)) BeginRealign("approach not lined up");
                     if (realign)
                     {
                         var ap = ApproachPoint();
@@ -264,7 +270,9 @@ namespace DeathDebt.Experimental.Contestants
             }
             if (target == null) return null;
             // TNC-A7: a bounce lane is taken at run speed even when urgent (a sprinting bounce flies ~8 m and over-shoots the 2.6 m stone).
-            if (Urgent && target.kind != L02NodeKind.Bounce && Time.time >= bounceFlightUntil) WantsSprint = true;
+            // TNC-FINAL-001 (FINAL-BUG-002): hops are taken at run speed even when urgent (NPC-005 rule); an urgent sprint made the hop
+            // overshoot the 4 m blue Stepping Stones.
+            if (Urgent && target.kind != L02NodeKind.Bounce && !(target.kind == L02NodeKind.JumpGap && target.hop) && Time.time >= bounceFlightUntil) WantsSprint = true;
             if (State.StartsWith("hold") || State.StartsWith("final")) State = "route";
             State = (Urgent ? "URGENT " : "") + target.kind + " " + target.nodeId;
             arriveRadius = 0.3f;
@@ -307,13 +315,33 @@ namespace DeathDebt.Experimental.Contestants
             }
             // TNC-A7: launched by the pad we were walking onto: the landing node becomes the target (steered exactly, no jump input).
             if (target != null && target.kind == L02NodeKind.Bounce && !motor.IsGrounded && motor.Velocity.y > 2.5f && Flat(target.Position - pos).magnitude < 3.2f)
-            { BounceLaunches++; bounceFlightUntil = Time.time + 1.8f; Advance(pos); State = "bounce flight"; }
+            {
+                // TNC-A7 CAND2: the flight lasts as long as the actual launch (R2 pads now throw 19.4 m/s straight up: ~1.6–1.9 s), not a fixed 1.8 s.
+                float g = Mathf.Max(1f, Mathf.Abs(motor.feel != null ? motor.feel.gravity : 20f));
+                BounceLaunches++; bounceFlightUntil = Time.time + 2f * motor.Velocity.y / g + 0.4f; Advance(pos); State = "bounce flight";
+            }
             // Missed the platform / fell off a beam: when the ground under us is far, look for the route again once landed.
-            if (motor.IsGrounded && target != null && pos.y < target.Position.y - 2.5f) relocalize = true;
+            // TNC-FINAL-001 (FINAL-BUG-002): only when the target is ABOVE us, not up a slope ahead. On the R1 45° Tumble Ramp every
+            // lane node is 4–6 m above the contestant walking up to it, so this fired every frame: ~100 re-localisations per climber,
+            // each re-pointing it at the node behind/below (it oscillated on the ramp until the 90 s deadline).
+            if (motor.IsGrounded && target != null && pos.y < target.Position.y - 2.5f
+                && Flat(target.Position - pos).magnitude < (target.Position.y - pos.y) * 0.6f) relocalize = true;
         }
 
         // =====================================================================================================
         // TNC-NPC-006 GD-19: take-off validation (observable: own velocity, the landing node, the floor under the predicted landing)
+
+        readonly Dictionary<L02RouteNode, bool> gapJumpCache = new Dictionary<L02RouteNode, bool>();
+        /// <summary>TNC-FINAL-001: true when the jump from <paramref name="n"/> to its landing crosses real empty space (cached per node).</summary>
+        bool GapJump(L02RouteNode n)
+        {
+            if (n == null || n.next.Count == 0 || n.next[0] == null) return true;
+            if (!gapJumpCache.TryGetValue(n, out bool v)) { v = GapBetween(n.Position, n.next[0].Position); gapJumpCache[n] = v; }
+            return v;
+        }
+
+        bool FloorDropsSoon(Vector3 pos) =>
+            !director.GroundBelow(pos + Vector3.up * 0.5f, 1.2f, out var f) || f != null && f.SecondsToDrop < 1.5f;
 
         L02RouteNode LandingNode => target != null && target.next.Count > 0 ? target.next[0] : null;
 
@@ -364,7 +392,7 @@ namespace DeathDebt.Experimental.Contestants
             {
                 var toLand = Flat(nxt.Position - pos);
                 if (v.magnitude < 1.0f) why = "too slow";
-                else if (toLand.sqrMagnitude > 1e-4f && Vector3.Angle(v, toLand) > cfg.jumpAlignDegrees) why = "not lined up";
+                else if (GapJump(target) && toLand.sqrMagnitude > 1e-4f && Vector3.Angle(v, toLand) > cfg.jumpAlignDegrees) why = "not lined up"; // TNC-FINAL-001: gaps only
                 else
                 {
                     // Floor at the predicted landing, or within a body radius beyond it (the capsule lands on the lip).
@@ -383,7 +411,10 @@ namespace DeathDebt.Experimental.Contestants
                 abortsAtNode++;
                 // Lined up but the landing looks short: gamble after 2 refusals; any other reason: after 4 (or at once when the floor is
                 // collapsing). The jump is still the shared motor's jump from where the contestant is.
-                if (abortsAtNode > (why == "no floor at the landing" ? 2 : 4) || Urgent && why != "not lined up")
+                // TNC-FINAL-001 (FINAL-BUG-002): under collapse urgency a contestant still takes ONE quick run-up when the landing is out
+                // of reach (red-lane NPCs jumped from a standstill at 3.9 m/s and fell); it gambles at once only when its own floor drops
+                // within 1.5 s.
+                if (abortsAtNode > (why == "no floor at the landing" ? 2 : 4) || Urgent && why != "not lined up" && (why != "no floor at the landing" || abortsAtNode > 1 || FloorDropsSoon(pos)))
                 { LastAbort = $"committed ({why})"; abortsAtNode = 0; return true; }
             }
             TakeoffAborts++;
@@ -469,7 +500,7 @@ namespace DeathDebt.Experimental.Contestants
             options.Sort((x, y) => Mathf.Abs(x.routeRisk - traits.riskTolerance).CompareTo(Mathf.Abs(y.routeRisk - traits.riskTolerance)));
             foreach (var n in options)
             {
-                if (n == null || n.module == null || n.module.Collapsed) continue;
+                if (n == null || n.module == null || NodeGone(n)) continue;
                 // The crossing is this leg plus, for a lane entry (one onward node), the lane itself (H10: down one tile column).
                 var b = n.Position;
                 if (n.kind == L02NodeKind.Waypoint && n.next.Count == 1 && n.next[0] != null) b = n.next[0].Position;
@@ -520,6 +551,42 @@ namespace DeathDebt.Experimental.Contestants
             return since >= HesitationSeconds() || m.CollapseWarning;
         }
 
+        /// <summary>TNC-FINAL-001 (FINAL-BUG-002, CAND2 WP1 #1): a route node is unusable only when ITS floor has dropped. A module's
+        /// floors crumble entry-end first over its drop window, and the old module-wide test (`module.Collapsed` = any tile down)
+        /// threw away every node of the module at the first dropped tile: contestants still on the far stones were re-pointed at
+        /// the next module's entry straight across the water (21 lethal falls at 24–27 s in the CAND1 logs).</summary>
+        bool NodeGone(L02RouteNode n)
+        {
+            if (n == null || n.module == null) return true;
+            if (!n.module.Collapsed) return false;
+            if (!director.FloorBelow(n.Position + Vector3.up * 1.2f, 2.6f, out var f)) return true;
+            return f != null && f.IsCollapsed;
+        }
+
+        // ---- TNC-FINAL-001 (FINAL-BUG-002): route lessons. A contestant that falls off a route branch (a Stepping Stones lane,
+        // a bridge, a door row) prefers another branch on its next attempt at that module, as a player would. Only its own falls
+        // count, nothing is shared, and the lesson lasts for this course in this run. Noise and risk taste still apply.
+        const double RouteLessonPenalty = 1.2;
+        readonly Dictionary<L02RouteNode, int> failedRoute = new Dictionary<L02RouteNode, int>();
+        L02RouteNode lastBranch;
+        bool fallResetPending;
+        public int RouteLessons { get; private set; }
+
+        /// <summary>Called by the level just before a fall reset (DamageAndReset): the branch this contestant last chose, and the
+        /// single-path nodes after it, count as failed once more.</summary>
+        public void NoteRouteFailure()
+        {
+            fallResetPending = true;
+            var n = lastBranch;
+            if (n == null) return;
+            RouteLessons++;
+            for (int i = 0; i < 16 && n != null; i++)
+            {
+                failedRoute[n] = failedRoute.TryGetValue(n, out int c) ? c + 1 : 1;
+                n = n.next.Count == 1 ? n.next[0] : null;
+            }
+        }
+
         void Advance(Vector3 pos)
         {
             from = target;
@@ -547,7 +614,7 @@ namespace DeathDebt.Experimental.Contestants
             int options = 0;
             foreach (var s in n.next)
             {
-                if (s == null || s.module == null || s.module.Collapsed) continue;
+                if (s == null || s.module == null || NodeGone(s)) continue;
                 options++;
                 double score;
                 if (s.kind == L02NodeKind.Door && s.door != null)
@@ -565,11 +632,13 @@ namespace DeathDebt.Experimental.Contestants
                     // Personality: a contestant prefers routes whose risk matches its tolerance.
                     score = 1.0 - Mathf.Abs(s.routeRisk - traits.riskTolerance) * 1.6;
                 }
+                if (failedRoute.TryGetValue(s, out int fails)) score -= RouteLessonPenalty * fails; // TNC-FINAL-001: learned from its own falls
                 score += (rng.NextDouble() - 0.5) * (0.4 + traits.decisionNoise * 4.0);
                 if (score > bestScore) { bestScore = score; best = s; }
             }
             if (options > 1 && best != null)
             {
+                lastBranch = best;
                 RouteChoices++;
                 if (best.kind == L02NodeKind.Door) DoorTries++;
                 if (ChoiceLog.Count < 24) ChoiceLog.Add($"{n.nodeId}→{best.nodeId}");
@@ -617,7 +686,7 @@ namespace DeathDebt.Experimental.Contestants
             foreach (var n in lv.AllNodes)
             {
                 if (n == null || n.module == null || !n.isActiveAndEnabled) continue;
-                if (n.module.Collapsed || n.module.SequenceIndex > frontier) continue;
+                if (NodeGone(n) || n.module.SequenceIndex > frontier) continue;
                 if (n.kind == L02NodeKind.PlatformRide && !OnMover(n.mover, pos)) continue;
                 // TNC-NPC-006 GD-19: never re-localise onto a door this contestant already knows is fake (C6: 22 bumps at one fake door
                 // after 9 s timeouts / escapes re-targeted it; with no choice node behind, nothing sent the contestant back).
@@ -627,6 +696,7 @@ namespace DeathDebt.Experimental.Contestants
                 if (here != null && n.module != here) cost += 6f;
                 if (Mathf.Abs(v.y) > 2.2f) cost += 30f;
                 if (Blocked(pos, n.Position)) cost += 25f;
+                if (failedRoute.TryGetValue(n, out int nf)) cost += 8f * nf; // TNC-FINAL-001: route lesson (see NoteRouteFailure)
                 if (cost < bestCost) { bestCost = cost; best = n; }
             }
             target = best;
@@ -844,10 +914,15 @@ namespace DeathDebt.Experimental.Contestants
             float speed = Mathf.Max(2f, motor.EffectiveMoveSpeed);
             float cross = Flat(next.Position - pos).magnitude / speed;
             float margin = director.Level02Cfg.sweeperGapSeconds * Mathf.Clamp(1.2f - traits.riskTolerance, 0.25f, 1.2f) + traits.reactionDelay;
+            // TNC-FINAL-001 (FINAL-BUG-002): with this module's floor collapsing (Urgent), a contestant takes a tighter gap and waits at
+            // most 3 s, as a hurried player would; cautious Rookies otherwise waited the full 10 s for a wide gap at the R1 Slide Gate
+            // sweeper and dropped with the floor. The arm still hits whoever misjudges it.
+            if (Urgent) margin *= 0.35f;
+            float maxWait = Urgent ? 3f : 10f;
             // Only the step-in bearing is checked: the arms sweep the whole disc, so inside it the brain jumps them (evasion).
             bool safe = SweeperClear(r, pos, pos, omega, Mathf.Min(cross, 2.4f) * 0.5f + margin);
             State = safe ? "sweeper gap: go" : $"wait sweeper ({omega:0}°/s)";
-            if (safe || Time.time - waitStart > 10f)
+            if (safe || Time.time - waitStart > maxWait)
             {
                 SweeperCrossings++;
                 Advance(pos);

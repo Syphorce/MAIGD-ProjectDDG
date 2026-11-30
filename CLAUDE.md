@@ -3,7 +3,7 @@
 Operational rules for agents working in this repository. These rules are self-contained; do not rely on agent memory.
 
 ## Identity and isolation
-- This repo is the canonical Death Debt Unity project: `D:\3 - MAIGD\MAIGD-ProjectDDG` (Unity 6000.3.22f1, URP 17.3, Input System 1.20). Company `DeathDebtCapstone`, Product `DeathDebt` (HCD-approved at G2).
+- This repo is the canonical Death Debt Unity project: `D:\3 - MAIGD\MAIGD-ProjectDDG` (Unity 6000.3.22f1, URP 17.3, Input System 1.20). Company `Team Soup LLC`, Product `The Next Contestant` (HCD Addendum A01, 2026-11-30; was `DeathDebtCapstone` / `DeathDebt` from G2 — DEVIATIONS DV-16). Internal namespaces, folders and menus keep the legacy `DeathDebt` name.
 - `D:\3 - MAIGD\ProjectDDG` is an unrelated template project. Never write to, build, open or test it; read-only inspection is allowed only to verify isolation (e.g. that profile/persistent-data identities don't collide). Never touch RogueDot or any other Team Soup project or asset.
 - Work stays on branch `Claude-Playground`. Don't create branches unless the HCD asks.
 

@@ -42,6 +42,7 @@ namespace DeathDebt.Experimental.Contestants
             l.titleText.text = title ?? "";
             l.holdUntil = Time.unscaledTime + l.slideIn + Mathf.Max(0f, seconds);
             l.active = true; l.exiting = false;
+            Debug.Log($"[A7] ticker show t={Time.realtimeSinceStartup:0.00} '{title}' hold={seconds:0.0}s (visible until about t={Time.realtimeSinceStartup + l.slideIn + Mathf.Max(0f, seconds) + l.slideOut:0.00})");
             l.gold.gameObject.SetActive(true); l.purple.gameObject.SetActive(true);
         }
 
@@ -89,6 +90,7 @@ namespace DeathDebt.Experimental.Contestants
             if (exiting && p <= 0f)
             {
                 active = false; exiting = false;
+                Debug.Log($"[A7] ticker clear t={Time.realtimeSinceStartup:0.00}");
                 gold.gameObject.SetActive(false); purple.gameObject.SetActive(false);
             }
         }

@@ -108,6 +108,15 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
         [Range(0.4f, 3f)] public float downWatchMargin = 1.0f;
         public bool holdOpenWhileActorDown = true;
 
+        [Header("Full closure (TNC-FINAL-001, HCD D-A7-06 + A3) - opt-in, default OFF = behaviour unchanged")]
+        [Tooltip("Off (default): every behaviour of this piece is exactly as before (halt on obstruction, hold open, early retract). " +
+                 "On: the heads press the whole way - jaws meet (stroke = lane width / 2, gap 0), a ceiling goes flush to the floor (underside 0) - " +
+                 "and there is NO halfway halt. A contestant in the swept volume takes the normal keyed hit, is moved to the gate's ENTRY side " +
+                 "(never forward: no shortcut) before the head arrives, and any capsule still inside during Dwell is relocated there too. " +
+                 "The clearance/slot validation is skipped and hold-open-while-down is ignored. The ceiling's crouch passage no longer exists, " +
+                 "so contestant perception treats it as a timing gate (CourseHazardPerception).")]
+        public bool fullClosure = false;
+
         [Header("Consequence (HCD B-6)")]
         [Tooltip("H09.P12 Medium (default): CourseRuleset Medium = TEMP 10 HP + ragdoll. Light: push only, 0 HP (operator option).")]
         public Severity severity = Severity.Medium;
@@ -199,7 +208,16 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
         public bool PistonHalted(int i) { return i >= 0 && i < act.Length && act[i].Halted; }
         public PistonObstruction PistonHaltCause(int i) { return i >= 0 && i < act.Length ? act[i].HaltCause : PistonObstruction.None; }
         public BoxCollider HeadCollider(int i) { return i >= 0 && i < heads.Length ? heads[i] : null; }
-        public float Stroke { get { return variant == Variant.Ceiling ? ceilingStroke : jawStroke; } }
+        public float Stroke
+        {
+            get
+            {
+                return (float)PistonFullClosure.Stroke(fullClosure, variant == Variant.Ceiling,
+                    variant == Variant.Ceiling ? ceilingStroke : jawStroke, laneWidth, RestUnderside);
+            }
+        }
+        /// <summary>fullClosure only: contestants moved to the entry side (hit ejections + entrapment relocations) since the last FullRestart.</summary>
+        public int FullClosureEjections { get; private set; }
         public float RestUnderside { get { return ceilingDwellUnderside + ceilingStroke; } }
         /// <summary>Ceiling: current underside height above the piece origin (m). Jaws: NaN.</summary>
         public float CeilingUnderside { get { return variant == Variant.Ceiling ? RestUnderside - PistonOffset(0) : float.NaN; } }
@@ -243,7 +261,7 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
             ApplyPendingGeometry();
             if (scope == CourseResetScope.FullRestart)
             {
-                Halts = DownHolds = WaitedSteps = HitsIssued = HitsAccepted = EntrapmentGuardTrips = 0;
+                Halts = DownHolds = WaitedSteps = HitsIssued = HitsAccepted = EntrapmentGuardTrips = FullClosureEjections = 0;
                 LastKey = default(CourseHitKey);
                 LastDecision = default(ImpactDecision);
                 LastHaltBy = "";
@@ -418,7 +436,12 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
                     CourseActor who;
                     Collider col;
                     var cause = ProbeExtension(i, a.Offset, want, out who, out col);
-                    if (cause != PistonObstruction.None)
+                    if (cause != PistonObstruction.None && fullClosure && hitWindow)
+                    {
+                        // TNC-FINAL-001: no latch, no halt - the hit/ejection is issued and the head keeps its scheduled pose.
+                        FullClosureObstruction(i, a, cause, who, col);
+                    }
+                    else if (cause != PistonObstruction.None)
                     {
                         if (hitWindow)
                         {
@@ -455,6 +478,43 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
             if (moved) CourseMotionSync.MarkDirty();
         }
 
+        /// <summary>
+        /// fullClosure obstruction during Advance/Dwell: one keyed hit per gate (the normal PerGate/PerPiston rules), with the
+        /// capsule moved to the entry side first (see <see cref="ApplyHit"/>); a second jaw that still finds a controlled
+        /// capsule relocates it without a second hit. Bodies without an actor are not halted for (the Dwell guard retracts early).
+        /// </summary>
+        void FullClosureObstruction(int i, PistonActuator a, PistonObstruction cause, CourseActor who, Collider col)
+        {
+            if (cause != PistonObstruction.Actor || who == null) return;
+            if (!a.HitIssued && !(hitScope == HitScope.PerGate && GateHitIssued()))
+            {
+                a.HitIssued = true;
+                ApplyHit(i, who, col);
+            }
+            else if (!who.IsDown) RelocateToEntry(who, "second piston");
+        }
+
+        /// <summary>
+        /// fullClosure: put an actor on the gate's ENTRY side (piece-local -Z, clamped to the lane), never forward. A controlled
+        /// capsule is teleported with the motor only (so the hit that follows is not blocked by the post-respawn immunity); a
+        /// downed body is respawned (ends the ragdoll: a safe recovery, used only by the Dwell guard). Yaw is kept.
+        /// </summary>
+        void RelocateToEntry(CourseActor actor, string why)
+        {
+            if (actor == null) return;
+            Vector3 lp = transform.InverseTransformPoint(actor.Position);
+            double x, z;
+            PistonFullClosure.EntrySidePoint(lp.x, laneWidth, gateLength, out x, out z);
+            Vector3 world = transform.TransformPoint(new Vector3((float)x, 0f, (float)z));
+            float yaw = actor.transform.eulerAngles.y;
+            if (actor.IsDown) actor.Respawn(world, yaw);
+            else if (actor.motor != null) actor.motor.Teleport(world, yaw);
+            else return;
+            FullClosureEjections++;
+            if (logLevel >= LogLevel.Hits)
+                Debug.Log("[H09] FULL-CLOSURE relocate " + actor.name + " to the entry side (" + why + ") at " + world.ToString("F2") + " cycle=" + machine.CycleIndex, this);
+        }
+
         bool GateHitIssued()
         {
             for (int k = 0; k < act.Length; k++) if (act[k].HitIssued) return true;
@@ -489,7 +549,7 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
             who = null;
             col = null;
             RefreshActorsIfNeeded();
-            if (holdOpenWhileActorDown && ActorDownNearby())
+            if (holdOpenWhileActorDown && !fullClosure && ActorDownNearby())
             {
                 lastProbeBlocked = true;
                 lastBlocker = "actor down nearby";
@@ -642,6 +702,15 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
                 int ka = ControlledCapsuleIn(wc, wh);
                 if (ka >= 0)
                 {
+                    if (fullClosure)
+                    {
+                        // TNC-FINAL-001: the head must stay closed; the capsule goes to the entry side instead.
+                        RelocateToEntry(knownActors[ka], "entrapment guard");
+                        EntrapmentGuardTrips++;
+                        lastBlocker = knownControllers[ka].name + " (capsule)";
+                        RaiseSafety(i, PistonObstruction.Actor);
+                        continue;
+                    }
                     act[i].ForceRetract(perStep);
                     EntrapmentGuardTrips++;
                     haltRimUntil[i] = Time.time + 0.5f;
@@ -659,6 +728,13 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
                     var cls = Classify(overlap[k], out a);
                     if (cls == PistonObstruction.None) continue;
                     lastBlocker = overlap[k].name;
+                    if (fullClosure && cls == PistonObstruction.Actor && a != null)
+                    {
+                        RelocateToEntry(a, "entrapment guard (" + overlap[k].name + ")");
+                        EntrapmentGuardTrips++;
+                        RaiseSafety(i, cls);
+                        break;
+                    }
                     act[i].ForceRetract(perStep);
                     EntrapmentGuardTrips++;
                     haltRimUntil[i] = Time.time + 0.5f;
@@ -692,6 +768,7 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
             Vector3 local = transform.InverseTransformPoint(actor.Position);
             float side = Mathf.Abs(local.z) > 0.01f ? Mathf.Sign(local.z) : 1f;
             Vector3 dir = transform.forward * side;                       // SafeAxis: along the lane, toward the nearer exit
+            if (fullClosure) dir = -transform.forward;                    // TNC-FINAL-001 (A3): always the ENTRY side - ejection can never be a forward shortcut
             Vector3 headCentre = HeadWorldCentre(i);
             var key = PistonHitKeys.For(GetInstanceID(), hitScope == HitScope.PerPiston, i, activation);
             var impact = new CourseImpact
@@ -707,7 +784,13 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
                 pushDamping = lightPushDamping,
                 hitKey = key
             };
+            // fullClosure: move a controlled capsule out of the swept volume BEFORE the hit (the head is about to close on this spot);
+            // the knockdown then starts at the entry side, heading away from the gate.
+            int respawnsBefore = actor.Respawns;
+            if (fullClosure && !actor.IsDown) RelocateToEntry(actor, "hit");
             var d = actor.ApplyImpact(impact);
+            if (fullClosure && actor.IsDown && actor.Respawns == respawnsBefore && actor.Ragdoll != null)
+                actor.Ragdoll.AddVelocity(dir.normalized * (float)PistonFullClosure.EjectSpeed + Vector3.up * (float)PistonFullClosure.EjectUp);   // extra clear-away velocity, no extra damage
             HitsIssued++;
             if (!d.ignored) HitsAccepted++;
             LastKey = key;
@@ -957,7 +1040,7 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
 
         void ValidateClearanceOnce()
         {
-            if (clearanceValidated || variant != Variant.Ceiling) return;
+            if (clearanceValidated || variant != Variant.Ceiling || fullClosure) return;
             clearanceValidated = true;
             var r = CeilingClearance();
             if (!r.Ok)
@@ -973,13 +1056,13 @@ namespace DeathDebt.Experimental.CourseKit.Hazards
             if (variant == Variant.OpposingJaws)
             {
                 double gap = PistonClearance.JawFullStrokeGap(laneWidth, jawStroke);
-                if (gap < 0.3) return "H09 jaws: lane width − 2 × stroke = " + gap.ToString("F2") + " m < 0.3 m (heads would meet)";
+                if (!fullClosure && gap < 0.3) return "H09 jaws: lane width − 2 × stroke = " + gap.ToString("F2") + " m < 0.3 m (heads would meet)";
                 if (jawTop <= jawBottom + 1f) return "H09 jaws: head top must be well above the bottom";
                 double slideSweep = PistonClearance.SweepTop(designSlideHeight, PistonClearance.CharacterSkin, designSlideStepOffset);
                 if (jawBottom > 0.05f && jawBottom < slideSweep + 0.10)
                     return "H09 jaws: bottom " + jawBottom.ToString("F2") + " m is neither a full jaw (≤ 0.05) nor a slide slot (≥ " + (slideSweep + 0.10).ToString("F2") + ")";
             }
-            else
+            else if (!fullClosure)   // fullClosure ceilings are timing gates: no crouch/slide clearance exists to validate
             {
                 var r = CeilingClearance();
                 if (!r.Ok) return "H09 ceiling clearance fails (crouch " + r.crouchMargin.ToString("F2") + ", slide " + r.slideMargin.ToString("F2") +
