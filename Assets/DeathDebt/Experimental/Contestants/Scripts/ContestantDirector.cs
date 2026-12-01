@@ -1987,6 +1987,7 @@ namespace DeathDebt.Experimental.Contestants
         /// <summary>QA ledger of the autopilot's purchases ("visit | card | price | result | cash after").</summary>
         public readonly List<string> QaBuyLedger = new List<string>();
         int qaVisitSerial, qaHealDecidedVisit = -1, qaBuysThisVisit;
+        string qaLastOffersLogged;
 
         /// <summary>
         /// QA DRIVER ONLY (RC4, QA-B2 D-B2-06): the scripted driver steers by fixed waypoints and loses control above about ×1.7
@@ -2013,16 +2014,27 @@ namespace DeathDebt.Experimental.Contestants
             if (run.Session == null || run.Economy == null || qaBuysThisVisit >= QaShopMaxBuysPerVisit) return false;
             var cardsCtl = run.cards;
             int best = -1, bestRank = int.MaxValue;
+            var why = new List<string>(); // A03 D-A3-03: every offer and why the driver took or skipped it
             for (int i = 0; i < run.Offers.Count; i++)
             {
                 var c = run.Offers[i];
-                if (c == null || run.Economy.CarriedCash - c.price < QaShopReserve) continue;
-                if (!run.Session.CanBuy(c.id, c.price) || cardsCtl != null && !cardsCtl.IsEligible(c)) continue;
-                if (QaMovementOwnedCap >= 0 && QaIsMovement(c.effect) && cardsCtl != null && cardsCtl.PickCount(c) >= QaMovementOwnedCap) continue;
+                if (c == null) { why.Add("(empty)"); continue; }
+                string tag = $"{c.id} ${c.price:N0}";
+                if (run.Economy.CarriedCash - c.price < QaShopReserve) { why.Add(tag + " skip:cash"); continue; }
+                if (!run.Session.CanBuy(c.id, c.price)) { why.Add(tag + " skip:session"); continue; }
+                if (cardsCtl != null && !cardsCtl.IsEligible(c)) { why.Add(tag + " skip:ineligible"); continue; }
+                if (QaMovementOwnedCap >= 0 && QaIsMovement(c.effect) && cardsCtl != null && cardsCtl.PickCount(c) >= QaMovementOwnedCap) { why.Add(tag + " skip:movement cap"); continue; }
                 int rank = Array.IndexOf(QaBuyPreference, c.effect); if (rank < 0) rank = 99;
                 // RC4 QA DRIVER ONLY: after the last race, money cards earn nothing more; the driver keeps the cash instead.
-                if (run.Session.IsLastMinigame && QaIsEconomy(c.effect)) continue;
+                if (run.Session.IsLastMinigame && QaIsEconomy(c.effect)) { why.Add(tag + " skip:economy after last race"); continue; }
+                why.Add(tag + " rank " + rank);
                 if (rank < bestRank) { bestRank = rank; best = i; }
+            }
+            string offers = string.Join("; ", why);
+            if (offers != qaLastOffersLogged)
+            {
+                qaLastOffersLogged = offers;
+                Debug.Log($"[QA-BUY] visit {qaVisitSerial} offers (cash ${run.Economy.CarriedCash:N0}, guards {(humanHealth != null ? humanHealth.GuardCharges : -1)}): {offers}");
             }
             if (best < 0) return false;
             var card = run.Offers[best];

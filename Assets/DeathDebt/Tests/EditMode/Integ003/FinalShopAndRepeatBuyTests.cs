@@ -57,6 +57,26 @@ namespace DeathDebt.Tests.Integ003
             Assert.IsNull(s.CompleteResolve(100), "no second victory commit");
         }
 
+        [Test] public void ResolvePanel_HiddenForTheBankingResolveAfterTheFinalShop()
+        {
+            // A03 D-UI4-01: Race 3's own Resolve shows its result; the banking step after Shop 3 must not flash OBJECTIVE COMPLETE again
+            var s = NewSession(out _, finalShop: true, repeat: false);
+            PlayAndResolve(s);
+            Assert.IsTrue(s.ContinueToNext());
+            Assert.IsTrue(s.BeginLive());
+            Assert.IsNotNull(s.ResolveObjective(true, 100, 100));
+            Assert.IsTrue(LoopHudView.ResolvePanelShown(RunState.Resolve, s), "the last race's own result is shown");
+            s.CompleteResolve(100);
+            Assert.IsTrue(s.ContinueToNext(), "Continue from the final shop");
+            Assert.IsTrue(s.FinalShopDone);
+            Assert.IsFalse(LoopHudView.ResolvePanelShown(RunState.Resolve, s), "no result panel during the victory bank");
+            Assert.IsFalse(LoopHudView.ResolvePanelShown(RunState.Intermission, s));
+            Assert.IsTrue(LoopHudView.ResolvePanelShown(RunState.Resolve, null), "no session: legacy behaviour");
+            var legacy = NewSession(out _, finalShop: false, repeat: false);
+            PlayAndResolve(legacy);
+            Assert.IsTrue(LoopHudView.ResolvePanelShown(RunState.Resolve, legacy), "without the final shop nothing changes");
+        }
+
         [Test] public void FinalShop_Off_LastMinigameBanksImmediately()
         {
             var s = NewSession(out _, finalShop: false, repeat: false);

@@ -595,6 +595,7 @@ namespace DeathDebt.Experimental.Contestants
             string sub = st != null ? $"AFTER RACE {st.number} · {CurrentTitle(false)}" : "RESULTS";
             shopRaceLine = st != null ? $"RACE {st.number} · {CurrentTitle(false).ToUpperInvariant()}" : "RACE";
             standings.Show(sub, rows, Level02Controller.HumanId, standingsMinSeconds, standingsPlayerAdvance, () => { if (beat == Beat.Standings) BeginVideo(); });
+            EnsureVideo(); // BL-04: load the stinger URL during the standings
             StandingsShown++;
             TncCompetitionAudio.Play(TncCompetitionAudio.Cue.CrowdCheer);
             Note($"standings shown ({rows.Count} rows; human {LastStandingsHumanLine})");
@@ -611,8 +612,19 @@ namespace DeathDebt.Experimental.Contestants
         {
             standings.Hide();
             beat = Beat.Video;
-            var clip = Resources.Load<VideoClip>("TncA7/tnc_shop_stinger");
-            if (clip == null) { VideoFailures++; Note("video clip missing: curtain fallback"); OpenShop("no clip"); return; }
+            // A03 BL-04 / D-03: the WebGL player can't play embedded VideoClips, so the stinger is a StreamingAssets file played by URL
+            // on every platform (one path; the error event and the watchdog still fall back to the curtain).
+            EnsureVideo();
+            videoCanvas.SetActive(true);
+            videoStartedAt = Time.unscaledTime;
+            video.Play();
+            VideoPlays++;
+            Note("stinger video playing");
+        }
+
+        /// <summary>Creates the stinger player and starts loading the URL (called while the standings show, so playback starts at once).</summary>
+        void EnsureVideo()
+        {
             if (video == null)
             {
                 videoCanvas = new GameObject("A7 Stinger Canvas", typeof(RectTransform));
@@ -622,19 +634,21 @@ namespace DeathDebt.Experimental.Contestants
                 var rt = (RectTransform)raw.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
                 videoRt = new RenderTexture(1920, 1080, 0);
                 raw.GetComponent<UnityEngine.UI.RawImage>().texture = videoRt;
-                video = videoCanvas.AddComponent<VideoPlayer>();
+                videoCanvas.SetActive(false); // shown only for the Video beat; the player lives on its own object so it can load meanwhile
+                var player = new GameObject("A7 Stinger Player");
+                player.transform.SetParent(videoCanvas.transform.parent, false);
+                video = player.AddComponent<VideoPlayer>();
                 video.playOnAwake = false; video.isLooping = false; video.renderMode = VideoRenderMode.RenderTexture; video.targetTexture = videoRt;
                 video.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime; video.audioOutputMode = VideoAudioOutputMode.None;
                 video.errorReceived += (vp, msg) => { VideoFailures++; Note("video error: " + msg); if (beat == Beat.Video) OpenShop("video error"); };
                 video.loopPointReached += vp => { if (beat == Beat.Video) OpenShop("video complete"); };
             }
-            videoCanvas.SetActive(true);
-            video.clip = clip;
-            videoStartedAt = Time.unscaledTime;
-            video.Play();
-            VideoPlays++;
-            Note("stinger video playing");
+            if (video.url != StingerUrl) { video.source = VideoSource.Url; video.url = StingerUrl; }
+            if (!video.isPrepared && !video.isPlaying) video.Prepare();
         }
+
+        public const string StingerFile = "TncA7/tnc_shop_stinger.mp4";
+        public static string StingerUrl => Application.streamingAssetsPath + "/" + StingerFile;
 
         float videoStartedAt;
         void TickTransition()

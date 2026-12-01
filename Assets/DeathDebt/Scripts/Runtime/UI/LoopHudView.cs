@@ -148,7 +148,20 @@ namespace DeathDebt
 
         void OnCommitStatusChanged()
         {
-            if (run.State == RunState.Resolve) FillResolve();
+            if (run.State != RunState.Resolve) return;
+            Show(resolvePanel, run.IsPathMode && ResolvePanelShown(run.State, run.Session));
+            FillResolve();
+        }
+
+        /// <summary>
+        /// A03 D-UI4-01: the banking Resolve after the final shop has no objective result of its own (Race 3's was shown before
+        /// the shop), so the panel stays hidden there unless a failed save needs its retry message.
+        /// </summary>
+        public static bool ResolvePanelShown(RunState state, RunSession s)
+        {
+            if (state != RunState.Resolve) return false;
+            if (s == null) return true;
+            return !s.FinalShopDone || s.Finale != FinaleStage.None || s.HasPendingCommit;
         }
 
         /// <summary>
@@ -174,7 +187,7 @@ namespace DeathDebt
             Show(moneyPanel, on && s != RunState.Ending);
             Show(objectivePanel, on && s == RunState.Wave);
             Show(introPanel, on && s == RunState.Intro);
-            Show(resolvePanel, on && s == RunState.Resolve);
+            Show(resolvePanel, on && ResolvePanelShown(s, run.Session));
             Show(intermission, on && s == RunState.Intermission);
             Show(resultOverlay, on && run.IsShowingResults);
             if (!on) return;
