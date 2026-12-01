@@ -161,7 +161,10 @@ namespace DeathDebt
         {
             if (state != RunState.Resolve) return false;
             if (s == null) return true;
-            return !s.FinalShopDone || s.Finale != FinaleStage.None || s.HasPendingCommit;
+            // A successful bank sets Finale = Offered at once (RunSession.CommitVictory), so only a finale that has started or ended
+            // (Intro/Live/Won/Failed) has a result of its own here; Offered/Declined/None do not (QA-IT1: the frame came from Offered).
+            bool finaleResult = s.InFinale || s.Finale == FinaleStage.Won || s.Finale == FinaleStage.Failed;
+            return !s.FinalShopDone || finaleResult || s.HasPendingCommit;
         }
 
         /// <summary>

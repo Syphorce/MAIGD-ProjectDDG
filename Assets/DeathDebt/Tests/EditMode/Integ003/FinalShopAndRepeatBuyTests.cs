@@ -14,7 +14,7 @@ namespace DeathDebt.Tests.Integ003
     /// </summary>
     public class FinalShopAndRepeatBuyTests
     {
-        static RunSession NewSession(out EconomyService eco, bool finalShop, bool repeat, long payout = 30000)
+        static RunSession NewSession(out EconomyService eco, bool finalShop, bool repeat, long payout = 30000, bool finale = false)
         {
             var profile = new ProfileService(new MemoryProfileStore()) { RetryDelay = null, SaveAttempts = 1 };
             profile.Load();
@@ -27,7 +27,7 @@ namespace DeathDebt.Tests.Integ003
                 new MinigameTerms { Name = "r1", Payout = payout, Penalty = PenaltyKind.None },
                 new MinigameTerms { Name = "r2", Payout = payout, Penalty = PenaltyKind.None },
             };
-            var s = new RunSession(eco, config, balance, path, "final-shop") { IntermissionBeforeVictory = finalShop, RepeatBuysPerVisit = repeat };
+            var s = new RunSession(eco, config, balance, path, "final-shop", 0, finale) { IntermissionBeforeVictory = finalShop, RepeatBuysPerVisit = repeat, OfferFinaleWithoutUnlock = finale };
             Assert.IsTrue(s.Start().IsApplied, "Start");
             return s;
         }
@@ -59,8 +59,14 @@ namespace DeathDebt.Tests.Integ003
 
         [Test] public void ResolvePanel_HiddenForTheBankingResolveAfterTheFinalShop()
         {
-            // A03 D-UI4-01: Race 3's own Resolve shows its result; the banking step after Shop 3 must not flash OBJECTIVE COMPLETE again
-            var s = NewSession(out _, finalShop: true, repeat: false);
+            // A03 D-UI4-01: Race 3's own Resolve shows its result; the banking step after Shop 3 must not flash OBJECTIVE COMPLETE again.
+            // QA-IT1 (RC6): the production path has a finale, and the bank sets Finale = Offered at once; that must not count as a result.
+            foreach (bool finale in new[] { true, false }) BankingResolveHidden(finale);
+        }
+
+        static void BankingResolveHidden(bool finale)
+        {
+            var s = NewSession(out _, finalShop: true, repeat: false, finale: finale);
             PlayAndResolve(s);
             Assert.IsTrue(s.ContinueToNext());
             Assert.IsTrue(s.BeginLive());
@@ -69,7 +75,8 @@ namespace DeathDebt.Tests.Integ003
             s.CompleteResolve(100);
             Assert.IsTrue(s.ContinueToNext(), "Continue from the final shop");
             Assert.IsTrue(s.FinalShopDone);
-            Assert.IsFalse(LoopHudView.ResolvePanelShown(RunState.Resolve, s), "no result panel during the victory bank");
+            Assert.AreEqual(finale ? FinaleStage.Offered : FinaleStage.None, s.Finale, "precondition: the bank offers the finale when the run has one");
+            Assert.IsFalse(LoopHudView.ResolvePanelShown(RunState.Resolve, s), $"no result panel during the victory bank (finale {finale})");
             Assert.IsFalse(LoopHudView.ResolvePanelShown(RunState.Intermission, s));
             Assert.IsTrue(LoopHudView.ResolvePanelShown(RunState.Resolve, null), "no session: legacy behaviour");
             var legacy = NewSession(out _, finalShop: false, repeat: false);
